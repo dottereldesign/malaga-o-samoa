@@ -1,0 +1,194 @@
+import "./style.css";
+import { atlas } from "./atlas.js";
+import { places, notes } from "./content.js";
+import { icon } from "./icons.js";
+const $ = (s) => document.querySelector(s);
+const page = $("#page"),
+  explore = $("#explore"),
+  dialog = $("#dialog"),
+  body = $("#dialogbody");
+let selected = places[0],
+  tab = "Explore",
+  pageNo = 0,
+  query = "",
+  searchPage = 0;
+let saved = new Set();
+try {
+  const ids = JSON.parse(localStorage.getItem("malaga-saved") || "[]");
+  saved = new Set(places.filter((p) => ids.includes(p.id)).map((p) => p.id));
+} catch {}
+const maps = atlas(selectPlace);
+const navTabs = [
+  ["Explore", "compass"],
+  ["Field guide", "book"],
+  ["Saved", "bookmark"],
+];
+const byId = (id) => places.find((p) => p.id === id);
+function selectPlace(p, fit = false) {
+  const changed = p.island !== selected.island;
+  selected = p;
+  if (tab !== "Explore") showTab("Explore");
+  if (changed || fit) maps.fit(p.island);
+  maps.select(p);
+  renderCard();
+}
+function renderCard() {
+  const p = selected,
+    has = saved.has(p.id);
+  $("#islands").innerHTML = ["Upolu", "Savaiʻi"]
+    .map(
+      (i) =>
+        `<button data-island="${i}" aria-pressed="${i === p.island}">${i}</button>`,
+    )
+    .join("");
+  $("#card").innerHTML =
+    `<div class="handle"></div><div class="card-head"><span class="kicker">${icon("pin", 13)} Place discovery</span><button class="save round ${has ? "saved" : ""}" data-save aria-label="${has ? "Remove from" : "Add to"} saved places" aria-pressed="${has}">${icon(has ? "check" : "bookmark", 17)}</button></div>
+  <div class="card-copy"><h2>${p.name}</h2><small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
+  <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
+  $("#card").classList.toggle("coastal", p.id === "lalomanu");
+}
+function showTab(next) {
+  tab = next;
+  pageNo = 0;
+  explore.hidden = tab !== "Explore";
+  page.hidden = !explore.hidden;
+  $("#nav").innerHTML = navTabs
+    .map(
+      ([name, glyph]) =>
+        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 21)}<span>${name}</span></button>`,
+    )
+    .join("");
+  if (tab === "Explore") {
+    maps.fit(selected.island);
+    maps.select(selected);
+    renderCard();
+  } else renderPage();
+}
+function pager(index, count, prefix) {
+  return count > 1
+    ? `<div class="pager"><button data-${prefix}="-1" aria-label="Previous page" ${index === 0 ? "disabled" : ""}>${icon("prev")}</button><span>${index + 1} / ${count}</span><button data-${prefix}="1" aria-label="Next page" ${index === count - 1 ? "disabled" : ""}>${icon("next")}</button></div>`
+    : "";
+}
+function placeRow(p) {
+  return `<button class="row" data-place="${p.id}"><i>${icon(p.icon)}</i><span><strong>${p.name}</strong><small>${p.island} · ${p.type}</small></span>${icon("next", 16)}</button>`;
+}
+function modal(content) {
+  body.innerHTML = `<button class="round dismiss" data-close aria-label="Close">${icon("close", 18)}</button>${content}`;
+  body.querySelector("h2").id = "dialog-title";
+  if (!dialog.open) dialog.showModal();
+}
+const link = (url, text) =>
+  `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
+function renderPage() {
+  const guide = tab === "Field guide",
+    list = guide ? notes : places.filter((p) => saved.has(p.id));
+  const pages = Math.ceil(list.length / 3);
+  pageNo = Math.max(0, Math.min(pageNo, pages - 1));
+  page.innerHTML = `<div class="section-title"><span class="kicker">${guide ? "Visitor handbook" : "Your field notes"}</span><h2>${guide ? "Field guide" : "Saved places"}</h2></div>
+  <div class="list">${
+    list
+      .slice(pageNo * 3, pageNo * 3 + 3)
+      .map((item, i) =>
+        guide
+          ? `<button class="row" data-note="${pageNo * 3 + i}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.group}</small></span>${icon("next", 16)}</button>`
+          : placeRow(item),
+      )
+      .join("") ||
+    '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Explore">Explore the islands</button>'
+  }</div>
+  ${pager(pageNo, pages, "page")}<div class="page-art" aria-hidden="true"></div>`;
+}
+function results() {
+  const normalise = (text) =>
+    text.toLocaleLowerCase().replace(/[ʻ’']/g, "").trim();
+  const match = places.filter((p) =>
+    normalise([p.name, p.region, p.type, p.island].join(" ")).includes(
+      normalise(query),
+    ),
+  );
+  $("#results").innerHTML =
+    match
+      .slice(searchPage * 3, searchPage * 3 + 3)
+      .map(placeRow)
+      .join("") || "<p>No places found. Try an island or a place name.</p>";
+  $("#searchpager").innerHTML = pager(
+    searchPage,
+    Math.ceil(match.length / 3),
+    "searchpage",
+  );
+}
+$("#search").innerHTML = icon("search");
+$("#search").onclick = () => {
+  query = "";
+  searchPage = 0;
+  modal(
+    '<span class="kicker">Island index</span><h2>Find a place</h2><input type="search" id="query" aria-label="Search places" placeholder="Place, island or activity" autocomplete="off"><div id="results"></div><div id="searchpager"></div>',
+  );
+  results();
+  $("#query").oninput = (e) => {
+    query = e.target.value;
+    searchPage = 0;
+    results();
+  };
+};
+$("#credits").onclick = () =>
+  modal(
+    `<span class="kicker">Cartography</span><h2>Map credits</h2><p>Coastlines from Natural Earth. Mapzen Terrain Tiles use global SRTM and GMTED2010 elevations courtesy of USGS and ETOPO1 from NOAA. Pins mark approximate visitor areas.</p>${link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth · public domain")}${link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Terrain sources and attribution")}`,
+  );
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.close !== undefined) dialog.close();
+  if (d.tab) showTab(d.tab);
+  if (d.island)
+    selectPlace(
+      places.find((p) => p.island === d.island),
+      true,
+    );
+  if (d.place) {
+    if (dialog.open) dialog.close();
+    selectPlace(byId(d.place), true);
+  }
+  if (d.save !== undefined) {
+    saved.has(selected.id) ? saved.delete(selected.id) : saved.add(selected.id);
+    try {
+      localStorage.setItem("malaga-saved", JSON.stringify([...saved]));
+    } catch {}
+    renderCard();
+    $("#card [data-save]").focus();
+  }
+  if (d.detail) {
+    const story = d.detail === "story";
+    modal(
+      `<span class="kicker">${story ? "Place story" : "Visitor information"} · ${selected.island}</span><h2>${selected.name}</h2><p>${story ? selected.story : selected.visit}</p>${link(story ? selected.storyLink : selected.url, "Samoa Tourism Authority")}`,
+    );
+  }
+  if (d.note !== undefined) {
+    const n = notes[Number(d.note)];
+    modal(
+      `<span class="kicker">${n.group}</span><h2>${n.title}</h2><p>${n.body}</p>${link(n.url, "Read the source")}`,
+    );
+  }
+  if (d.page) {
+    pageNo += Number(d.page);
+    renderPage();
+  }
+  if (d.searchpage) {
+    searchPage += Number(d.searchpage);
+    results();
+  }
+});
+dialog.addEventListener("click", (e) => {
+  if (e.target === dialog) dialog.close();
+});
+showTab("Explore");
+new ResizeObserver(() => {
+  if (tab === "Explore") maps.fit(selected.island);
+}).observe($("#atlas"));
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  window.addEventListener("load", () =>
+    navigator.serviceWorker
+      .register(import.meta.env.BASE_URL + "sw.js")
+      .catch(() => {}),
+  );

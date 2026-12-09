@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4eedb" />
+    <meta
+      name="description"
+      content="A pocket atlas of Samoa. Find places on Upolu and Savaiʻi, save stops and learn the stories behind them."
+    />
+    <title>Malaga o Samoa · Island field guide</title>
+    <link rel="icon" href="./compass.svg" />
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <div class="mast">
+          <img src="./compass.svg" width="39" height="39" alt="" />
+          <div>
+            <h1>Malaga o Samoa</h1>
+            <small>Island field guide</small>
+          </div>
+        </div>
+        <button id="search" class="round" aria-label="Find a place"></button>
+      </header>
+      <section id="explore" aria-label="Explore Samoa">
+        <div id="atlas">
+          <div id="map" aria-label="Interactive map of Samoa"></div>
+          <div id="islands" aria-label="Choose island"></div>
+          <div class="north" aria-hidden="true">N<span>✦</span></div>
+          <div class="zoom">
+            <button id="plus" aria-label="Zoom in">+</button
+            ><button id="minus" aria-label="Zoom out">−</button>
+          </div>
+          <button id="credits" class="credit">Map credits</button>
+        </div>
+        <article id="card" aria-live="polite"></article>
+      </section>
+      <section id="page" hidden></section>
+      <nav aria-label="Main navigation" id="nav"></nav>
+      <dialog id="dialog" aria-labelledby="dialog-title">
+        <div id="dialogbody"></div>
+      </dialog>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

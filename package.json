@@ -1,0 +1,21 @@
+{
+  "name": "malaga-o-samoa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build && node scripts/offline.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/content.test.js",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "lucide": "^1.89.0"
+  }
+}
