@@ -54,3 +54,27 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
     expect(metrics.atlas).toBeGreaterThan(80);
   }
 });
+test("portrait loader cycles ten effects, remembers the selection and exits", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("./");
+  const next = page.getByRole("button", { name: "Next glasses effect" });
+  const previous = page.getByRole("button", { name: "Previous glasses effect" });
+  await page.getByRole("button", { name: "Hold screen" }).click();
+  await page.clock.fastForward(10000);
+  await expect(page.getByRole("button", { name: "Enter guide" })).toBeVisible();
+  await expect(page.locator("#effect-name")).toContainText("01 / 10");
+  await previous.click();
+  await expect(page.locator("#effect-name")).toContainText("10 / 10");
+  const drawings = new Set();
+  for (let i = 1; i <= 10; i++) {
+    await next.click();
+    await expect(page.locator("#effect-name")).toContainText(String(i).padStart(2, "0") + " / 10");
+    drawings.add(await page.locator("#lens-art").innerHTML());
+  }
+  expect(drawings.size).toBe(10);
+  await page.getByRole("button", { name: "Enter guide" }).click();
+  await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#effect-name")).toContainText("Island voyage");
+  await expect(page.locator("#portrait-loader")).toHaveCount(0);
+});

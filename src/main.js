@@ -1,3 +1,4 @@
+import { startLoader } from "./loader.js";
 import "./style.css";
 import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
@@ -17,6 +18,7 @@ try {
   const ids = JSON.parse(localStorage.getItem("malaga-saved") || "[]");
   saved = new Set(places.filter((p) => ids.includes(p.id)).map((p) => p.id));
 } catch {}
+const guideReady = startLoader();
 const maps = atlas(selectPlace);
 const navTabs = [
   ["Explore", "compass"],
@@ -192,3 +194,5 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
       .register(import.meta.env.BASE_URL + "sw.js")
       .catch(() => {}),
   );
+if (document.readyState === "complete") guideReady();
+else window.addEventListener("load", guideReady, { once: true });
