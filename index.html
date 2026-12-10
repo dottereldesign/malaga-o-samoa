@@ -17,20 +17,27 @@
   </head>
   <body>
     <section id="portrait-loader" aria-label="Loading the island guide">
-      <svg class="loader-portrait" viewBox="0 600 627 714" role="img" aria-label="Sunglasses portrait. Loading...">
+      <div class="loader-flag" aria-hidden="true" hidden>
+        <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
+        <canvas width="480" height="240"></canvas>
+      </div>
+      <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
         <defs>
           <clipPath id="lens-mask">
             <path d="M322 862 Q343 841 379 840 Q403 841 409 850 C422 880 407 918 386 927 C361 941 338 921 329 897 Z M455 832 Q478 811 516 817 Q534 817 536 831 C541 864 528 892 510 897 C488 903 467 877 455 854 Z"/>
           </clipPath>
-          <path id="chin-curve" d="M106 1122 C173 1227 308 1283 443 1260 Q538 1243 601 1161"/>
         </defs>
         <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
         <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
-        <text class="loading-word"><textPath href="#chin-curve" startOffset="54%" text-anchor="middle">Loading...</textPath></text>
       </svg>
       <div class="effect-controls">
         <button type="button" data-step="-1" aria-label="Previous glasses effect">&#8592;</button>
-        <div class="effect-caption"><output id="effect-name" aria-live="polite">01 / 10 · Glint</output>
+        <div class="effect-caption">
+          <div class="effect-modes" role="group" aria-label="Choose animation">
+            <button type="button" data-mode="glasses" aria-pressed="true">Glasses Animation</button>
+            <button type="button" data-mode="flag" aria-pressed="false">Flag Animation</button>
+          </div>
+          <output id="effect-name" aria-live="polite">01 / 10 · Glint</output>
           <button type="button" id="loader-action">Hold screen</button>
         </div>
         <button type="button" data-step="1" aria-label="Next glasses effect">&#8594;</button>

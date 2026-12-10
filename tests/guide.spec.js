@@ -76,5 +76,38 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
+  await page.clock.fastForward(7000);
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
+});
+
+
+test("flag appears after three seconds and its ten presets browse independently", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
+  await page.goto("./");
+  const flag = page.locator(".loader-flag");
+  await page.getByRole("button", { name: "Flag Animation" }).click();
+  const lens = await page.locator("#lens-art").innerHTML();
+  await page.clock.fastForward(2999);
+  await expect(flag).toBeHidden();
+  await page.clock.fastForward(1);
+  await expect(flag).toBeVisible();
+  const textures = new Set();
+  for (let i = 0; i < 10; i++) {
+    await page.clock.fastForward(1300);
+    textures.add(await flag.locator("canvas").evaluate(canvas => canvas.toDataURL()));
+    await page.getByRole("button", { name: "Next flag effect" }).click();
+  }
+  expect(textures.size).toBe(10);
+  await expect(page.locator("#effect-name")).toHaveText("01 / 10 · Ink bloom");
+  expect(await page.locator("#lens-art").innerHTML()).toBe(lens);
+  for (const [width, height] of [[320,568], [844,390], [1440,900]]) {
+    await page.setViewportSize({ width, height });
+    const box = await flag.boundingBox();
+    expect(box.width / box.height).toBeCloseTo(2);
+    expect(box.width).toBeLessThanOrEqual(width + 1);
+    expect(box.height).toBeLessThanOrEqual(height + 1);
+  }
+  await page.getByRole("button", { name: "Glasses Animation" }).click();
+  await expect(page.locator("#effect-name")).toContainText("Glint");
 });

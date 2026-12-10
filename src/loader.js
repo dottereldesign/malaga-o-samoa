@@ -1,3 +1,5 @@
+import { flagPainter, paints, revealDelay, paintDuration } from "./flag-paint.js";
+
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
 function strip(width, period, drawing, y = 813) {
   const copies = [];
@@ -28,22 +30,39 @@ export function startLoader() {
   const action = loader.querySelector("#loader-action");
   const caption = loader.querySelector("#effect-name");
   const art = loader.querySelector("#lens-art");
-  let index = 0;
+  const painter = flagPainter(loader.querySelector(".loader-flag"));
+  const arrows = loader.querySelectorAll("[data-step]");
+  const modes = loader.querySelectorAll("[data-mode]");
+  const sets = { glasses: effects, flag: paints };
+  const keys = { glasses: "malaga-lens", flag: "malaga-flag" };
+  const selected = { glasses: 0, flag: 0 };
+  let mode = "glasses";
   let held = false;
   let ready = false;
   let timer;
   try {
-    const last = Number(localStorage.getItem("malaga-lens"));
-    if (Number.isInteger(last) && effects[last]) index = last;
+    for (const group of Object.keys(sets)) {
+      const last = Number(localStorage.getItem(keys[group]));
+      if (Number.isInteger(last) && sets[group][last]) selected[group] = last;
+    }
   } catch {}
 
-  function render() {
-    const [name, drawing] = effects[index];
+  function renderGlasses() {
+    const drawing = effects[selected.glasses][1];
     art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + drawing + '</g>';
-    caption.textContent = `${String(index + 1).padStart(2, "0")} / 10 · ${name}`;
+  }
+  function renderControls() {
+    const index = selected[mode];
+    caption.textContent = `${String(index + 1).padStart(2, "0")} / 10 · ${sets[mode][index][0]}`;
+    for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    for (const button of arrows) {
+      const direction = button.dataset.step === "1" ? "Next" : "Previous";
+      button.setAttribute("aria-label", `${direction} ${mode} effect`);
+    }
   }
   function close() {
     const restoreFocus = loader.contains(document.activeElement);
+    painter.stop();
     loader.remove();
     document.querySelector("#app").inert = false;
     if (restoreFocus) document.querySelector("#search").focus();
@@ -56,19 +75,31 @@ export function startLoader() {
   }
   function browse(step) {
     hold();
-    index = (index + step + effects.length) % effects.length;
-    render();
-    try { localStorage.setItem("malaga-lens", String(index)); } catch {}
+    const count = sets[mode].length;
+    selected[mode] = (selected[mode] + step + count) % count;
+    if (mode === "glasses") renderGlasses();
+    else painter.select(selected.flag);
+    renderControls();
+    try { localStorage.setItem(keys[mode], String(selected[mode])); } catch {}
   }
-  loader.querySelectorAll("[data-step]").forEach(button => {
+  for (const button of modes) {
+    button.onclick = () => {
+      hold();
+      mode = button.dataset.mode;
+      renderControls();
+    };
+  }
+  arrows.forEach(button => {
     button.onclick = () => browse(Number(button.dataset.step));
   });
   action.onclick = () => held && ready ? close() : hold();
-  render();
+  painter.select(selected.flag);
+  renderGlasses();
+  renderControls();
   const shown = performance.now();
   return function guideReady() {
     ready = true;
     if (held) hold();
-    else timer = setTimeout(close, Math.max(0, 3200 - (performance.now() - shown)));
+    else timer = setTimeout(close, Math.max(0, revealDelay + paintDuration + 900 - (performance.now() - shown)));
   };
 }

@@ -44,3 +44,5 @@ The locally bundled cartography uses the Samoa polygons in **Natural Earth 1:10m
 To reproduce the map, install Python with NumPy, Pillow and SciPy and run `python scripts/make_map.py`. The script extracts the country, decodes elevations, shades ridgelines and produces `public/assets/samoa-relief.webp` and its geographic bounds.
 
 The coastal vignette in `public/assets/fale.webp` was generated with the built-in ImageGen tool as an interpretive illustration. Art direction: “An antique olive-ink engraving of coconut palms and an open-sided Samoan beach fale on a quiet coast, with a distant volcanic island and hatched waves on ivory paper.” Interface icons by Lucide (ISC), map UI by Leaflet (BSD-2-Clause).
+
+The loader reveals the [Samoan flag artwork from Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg) through animated paint masks.
