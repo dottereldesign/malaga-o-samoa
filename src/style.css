@@ -724,7 +724,7 @@ input {
 #app[data-intro="assembling"] #explore, #app[data-intro="docking"] #explore,
 #app[data-intro="tour"] #explore { display: none; }
 #tour-back[hidden] { display: grid !important; visibility: hidden; }
-#tour { grid-row: 2; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 10px clamp(16px, 5vw, 28px); gap: 12px; color: var(--ink); background: white; font-family: var(--sans); }
+#tour { --tour-inset: clamp(16px, 5vw, 28px); grid-row: 2; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 10px var(--tour-inset); gap: 12px; color: var(--ink); background: white; font-family: var(--sans); }
 .nav-footer { grid-row: 3; }
 #tour-back { justify-self: start; display: grid; justify-items: center; gap: 3px; min-width: 44px; padding: 2px; color: var(--ink); font: 600 12px/1.2 var(--sans); }
 #tour-back svg { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border: 1px solid currentColor; border-radius: 50%; }
@@ -783,8 +783,20 @@ input {
 }
 .tour-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 4px; }
 .tour-controls .primary { margin-left: auto; width: 108px; padding-inline: 12px; justify-content: center; }
-.tour-atlas { position: relative; overflow: hidden; border-radius: 16px; margin: 18px 0 10px; }
-.tour-map-camera { position: relative; transform-origin: top left; }
+#tour:has(#tour-location:not([hidden])) { padding-inline: 0; padding-top: 0; }
+#tour:has(#tour-location:not([hidden])) .tour-bottom { margin-inline: var(--tour-inset); }
+#tour-location { position: relative; flex: 1; min-height: 0; margin: 0; padding: 0; }
+.tour-atlas {
+  position: absolute; inset: 0; margin: 0; overflow: hidden; background: #002b7e;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; container-type: size;
+}
+.tour-map-camera {
+  position: relative; width: min(110cqw, 184cqh); transform-origin: top left;
+}
+#tour-locate {
+  position: absolute; left: var(--tour-inset); bottom: 16px;
+  background: white; box-shadow: 0 2px 8px #00183c30;
+}
 .tour-map-camera.focused {
   transform: translate(var(--camera-x), var(--camera-y)) scale(2);
   transition: transform 1250ms cubic-bezier(.38, 0, .18, 1) 250ms;
@@ -836,7 +848,7 @@ input {
   .offer-benefits td { padding-block: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  #tour { padding: 3px 10px; }
+  #tour { --tour-inset: 10px; padding: 3px var(--tour-inset); }
   #tour-membership { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 8px; }
   .offer-heading { display: block; }
   .offer-heading h2 { font-size: 20px; }

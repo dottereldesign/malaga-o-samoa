@@ -791,6 +791,17 @@ test("the location preview flies from the island overview to Apia", async ({ pag
   expect(await scale()).toBeLessThan(2);
   await expect.poll(scale).toBe(2);
   const frame = await page.locator(".tour-atlas").boundingBox();
+  const tour = await page.locator("#tour").boundingBox();
+  const footer = await page.locator(".tour-bottom").boundingBox();
+  expect(frame.x).toBe(tour.x);
+  expect(frame.y).toBe(tour.y);
+  expect(frame.width).toBe(tour.width);
+  expect(footer.y - (frame.y + frame.height)).toBeLessThanOrEqual(12);
+  const locate = page.locator("#tour-locate");
+  await expect(locate).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const button = await locate.boundingBox();
+  expect(button.y).toBeGreaterThan(frame.y);
+  expect(button.y + button.height).toBeLessThan(frame.y + frame.height);
   const dot = await page.locator("#tour-dot").boundingBox();
   expect(Math.abs(dot.x + dot.width / 2 - frame.x - frame.width / 2)).toBeLessThan(2);
   expect(Math.abs(dot.y + dot.height / 2 - frame.y - frame.height / 2)).toBeLessThan(2);
