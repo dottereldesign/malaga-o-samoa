@@ -339,7 +339,13 @@ h2 {
 }
 .location {
   color: var(--olive);
-  letter-spacing: 1.25px;
+  font: 600 10px/1.4 var(--sans);
+  letter-spacing: 1px;
+}
+.card-copy h2 {
+  font-size: clamp(22px, 6cqw, 26px);
+  line-height: 1.12;
+  letter-spacing: -.5px;
 }
 .card-copy {
   overflow-y: auto;
@@ -550,9 +556,6 @@ input {
     font-size: 14px;
     margin: 7px 0 0;
   }
-  .card-copy h2 {
-    font-size: 30px;
-  }
   #nav button {
     min-height: 46px;
   }
@@ -596,7 +599,7 @@ input {
     padding: 8px 13px;
   }
   .card-copy h2 {
-    font-size: 23px;
+    font-size: 22px;
   }
   .actions {
     margin-top: 4px;
