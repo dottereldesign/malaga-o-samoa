@@ -26,7 +26,12 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   const app = byId("app"), tour = byId("tour"), explore = byId("explore");
   const next = byId("intro-next"), locate = byId("tour-locate");
   const back = byId("tour-back");
-  back.insertAdjacentHTML("afterbegin", icon("prev", 18));
+  const controls = tour.querySelector(".tour-controls");
+  const dots = [...controls.querySelectorAll(".tour-dots i")];
+  const nextLabel = controls.querySelector(".tour-next-label");
+  const chevron = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  nextLabel.insertAdjacentHTML("beforeend", chevron);
+  back.innerHTML = chevron;
   const steps = [...tour.querySelectorAll(".tour-step")];
   const progress = byId("tour-progress");
   renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
@@ -120,12 +125,15 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     if (index === 1 && locationShown) mapTips.play();
     else mapTips.stop();
     step = index;
-    back.hidden = index === 0;
+    controls.dataset.expanded = String(index > 0);
+    back.inert = index === 0;
+    dots.forEach((dot, i) => dot.dataset.current = String(i === index - 1));
     steps.forEach((panel, i) => panel.hidden = i !== index);
     progress.value = index + 1;
     byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
     const last = index === steps.length - 1;
-    next.innerHTML = (last ? "Finished" : "Next") + icon("next", 18);
+    nextLabel.firstElementChild.textContent = last ? "Finished" : "Next";
+    next.setAttribute("aria-label", index === 0 ? "Get Started" : last ? "Finished" : "Next");
     const body = tour.querySelector(".tour-body");
     body.scrollTop = 0;
     (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
@@ -170,6 +178,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     back.disabled = next.disabled = true;
     if (step === 0) {
       stopReveal();
+      dots[0].dataset.current = "true";
+      controls.dataset.expanded = "true";
       await dock();
     }
     if (step === steps.length - 1) {

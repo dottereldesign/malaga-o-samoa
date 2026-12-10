@@ -19,7 +19,7 @@ async function enterGuide(page) {
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
   for (let step = 1; step < 4; step++) {
     if (step === 2) await page.getByRole("button", {name: "Use my location"}).click();
-    await page.getByRole("button", {name: "Next", exact: true}).click();
+    await page.getByRole("button", {name: step === 1 ? "Get Started" : "Next", exact: true}).click();
   }
   await page.getByRole("button", {name: "Finished", exact: true}).click();
 }
@@ -606,8 +606,7 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   const second = await rows.nth(1).boundingBox();
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 1);
-  await expect(next).toHaveAccessibleName("Next");
-  await expect(next.locator("svg")).toHaveCount(1);
+  await expect(next).toHaveAccessibleName("Get Started");
   await expect(next).toHaveCSS("font-family", await page.locator("#nav button").first().evaluate(button => getComputedStyle(button).fontFamily));
   await next.click();
   await expect(page.getByRole("heading", {name:"You are here"})).toHaveCount(0);
@@ -622,10 +621,8 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   expect(await locate.evaluate(el => el.getAnimations().some(a =>
     a.effect.getKeyframes().some(frame => frame.backgroundColor === "rgb(249, 220, 224)")))).toBe(true);
   await expect(page.getByLabel("Progress bar style")).toHaveCount(0);
-  const count = await page.locator("#tour-count").boundingBox();
-  const bar = await page.getByRole("progressbar").boundingBox();
-  expect(bar.y).toBeGreaterThan(count.y + count.height);
-  expect(Math.abs(count.x + count.width / 2 - (bar.x + bar.width / 2))).toBeLessThan(1);
+  await expect(next).toHaveAccessibleName("Next");
+  await expect(page.locator(".tour-dots i[data-current='true']")).toBeVisible();
   await locate.click();
   await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
   const camera = page.locator(".tour-map-camera");
@@ -652,25 +649,48 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator(".header-wordmark")).toBeVisible();
 });
 
-test("onboarding progress and forward button stay anchored on every step", async ({page}) => {
+test("onboarding footer stays anchored as the controls and step dots change", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
   await page.locator("#portrait-loader").waitFor({state: "detached"});
   const next = page.locator("#intro-next");
-  const positions = () => Promise.all([next, page.locator("#tour-progress")].map(el => el.boundingBox()));
+  const back = page.locator("#tour-back");
+  const controls = page.locator(".tour-controls");
+  const dots = page.locator(".tour-dots i");
+  const active = page.locator(".tour-dots i[data-current='true']");
+  const progress = page.getByRole("progressbar");
+  async function checkStep(step, initial) {
+    await expect(page.locator("#tour-count")).toHaveText(`Step ${step} of 4`);
+    await expect(progress).toHaveJSProperty("value", step);
+    await expect(next).toHaveAccessibleName(step === 1 ? "Get Started" : step === 4 ? "Finished" : "Next");
+    expect(await controls.boundingBox()).toEqual(initial);
+    if (step === 1) {
+      await expect(back).toBeHidden();
+      return;
+    }
+    await expect(active).toHaveCount(1);
+    await expect(active).toBeVisible();
+    const [left, right] = await Promise.all([back.boundingBox(), next.boundingBox()]);
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+    expect(Math.abs(left.y + left.height / 2 - right.y - right.height / 2)).toBeLessThan(1);
+    return dots.evaluateAll(items => items.findIndex(item => item.dataset.current === "true"));
+  }
   for (const [width, height] of [[480, 990], [320, 568], [844, 390], [568, 320]]) {
     await page.setViewportSize({width, height});
     await expect(next).toBeVisible();
-    const initial = await positions();
+    const initial = await controls.boundingBox();
+    const activeIndices = [];
+    await checkStep(1, initial);
     for (let step = 2; step <= 4; step++) {
       await next.click();
-      await expect(page.locator("#tour-count")).toHaveText(`Step ${step} of 4`);
-      expect(await positions()).toEqual(initial);
+      activeIndices.push(await checkStep(step, initial));
       if (step === 2) await page.locator("#tour-locate").click();
     }
+    expect(activeIndices).toEqual([activeIndices[0], activeIndices[0] + 1, activeIndices[0] + 2]);
     for (let step = 3; step >= 1; step--) {
-      await page.locator("#tour-back").click();
-      expect(await positions()).toEqual(initial);
+      await back.click();
+      const index = await checkStep(step, initial);
+      if (step > 1) expect(index).toBe(activeIndices[step - 2]);
     }
   }
 });
@@ -688,7 +708,6 @@ test("the first tour step fits mobile screens and uses the app emerald", async (
   await expect(page.locator("#tour-navigation")).toHaveCSS("outline-style", "none");
   const emerald = "rgb(0, 131, 77)";
   await expect(next).toHaveCSS("background-color", emerald);
-  await expect(page.locator("#tour-progress")).toHaveCSS("color", emerald);
   for (const [width,height] of [[320,568],[375,667],[390,844],[844,390],[568,320]]) {
     await page.setViewportSize({width,height});
     const body = page.locator(".tour-body");

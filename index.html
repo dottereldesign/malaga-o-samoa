@@ -117,13 +117,15 @@
           </section>
         </div>
         <div class="tour-bottom">
-          <div class="tour-progress">
-            <span id="tour-count"></span>
-            <progress id="tour-progress" aria-label="Onboarding progress" max="4" value="1"></progress>
-          </div>
+          <span id="tour-count" class="visually-hidden"></span>
+          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="4" value="1"></progress>
           <div class="tour-controls">
-            <button type="button" id="tour-back" hidden>Back</button>
-            <button class="primary" id="intro-next">Next</button>
+            <button type="button" id="tour-back" aria-label="Back" inert></button>
+            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <button type="button" class="primary" id="intro-next" aria-label="Get Started">
+              <span class="tour-start-label" aria-hidden="true">Get Started</span>
+              <span class="tour-next-label" aria-hidden="true"><span>Next</span></span>
+            </button>
           </div>
         </div>
       </section>
