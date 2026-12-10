@@ -840,7 +840,7 @@ input {
 @media (max-height: 640px) {
   #tour:has(#tour-membership:not([hidden])) { gap: 4px; padding-block: 4px; }
   #tour-membership { padding: 0; }
-  .offer-heading { margin-bottom: 5px; }
+  .offer-heading { margin-bottom: 2px; }
   .offer-benefits td { padding-block: 1px; font-size: 12px; }
   #tour:has(#tour-membership:not([hidden])) .tour-bottom { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
   #tour:has(#tour-membership:not([hidden])) .tour-progress { gap: 5px; }
@@ -865,7 +865,7 @@ input {
   .offer-heading { position: absolute; left: 10px; top: 60px; display: block; }
   .offer-heading h2 { font-size: 20px; }
   .offer-benefits th { font-size: 13px; padding-block: 2px; }
-  .offer-benefits td { padding-block: 0; line-height: 1.15; }
+  .offer-benefits td { padding-block: 0; line-height: 1.1; }
   .benefit-mark svg { width: 13px; height: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {

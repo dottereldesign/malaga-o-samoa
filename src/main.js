@@ -35,7 +35,7 @@ const navTabs = [
   ["Saved", "frangipani"],
 ];
 const travelPage = "Travel & Accommodation";
-const memberTools = ["Flight Status", "Ferry Times", "Island Weather", "Tide Times"];
+const memberTools = ["Flight Status", "Ferry Times", "Island Weather", "Tide Times", "Events Calendar", "Travel Journal"];
 const travelAgents = [
   { name: "House of Travel", detail: "Explore Samoa resort stays and flight packages.", url: "https://www.houseoftravel.co.nz/deals/pacific-islands/samoa" },
   { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
@@ -173,11 +173,12 @@ function updateNav() {
   }
   const shortcuts = [
     [travelPage, "palm"], ["Getting Around", "bus"],
-    ["Car Hire", "car"], ["Events Calendar", "tickets"],
+    ["Car Hire", "car"],
     ["Trip Planner", "calendar"], ["Trip Budget", "wallet"],
-    ["Packing List", "luggage"], ["Travel Journal", "journal"],
+    ["Packing List", "luggage"],
     ["Flight Status", "plane"], ["Ferry Times", "ship"],
     ["Tide Times", "waves"], ["Island Weather", "weather"],
+    ["Events Calendar", "tickets"], ["Travel Journal", "journal"],
   ];
   $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
     const member = memberTools.includes(name);

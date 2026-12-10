@@ -377,8 +377,8 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await menu.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
-  await expect(dialog.locator(".menu-pages [data-membership]")).toHaveCount(4);
-  await expect(dialog.locator(".menu-pages button:nth-child(n+9) small")).toHaveText(Array(4).fill("Membership Required"));
+  await expect(dialog.locator(".menu-pages [data-membership]")).toHaveCount(6);
+  await expect(dialog.locator(".menu-pages button:nth-child(n+7) small")).toHaveText(Array(6).fill("Membership Required"));
   await expect(dialog.locator(".menu-pages small").first()).toHaveCSS("color", "rgb(206, 17, 38)");
   await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
   await expect(dialog).toBeHidden();
@@ -391,11 +391,11 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await expect(menu).toBeFocused();
   await menu.click();
   await expect(dialog.locator('[data-tab="Handbook"]')).toHaveCount(0);
-  for (const name of ["Flight Status", "Ferry Times", "Tide Times", "Island Weather"]) {
+  for (const name of ["Flight Status", "Ferry Times", "Tide Times", "Island Weather", "Events Calendar", "Travel Journal"]) {
     await dialog.getByRole("button", { name: name + " Membership Required" }).click();
     await expect(page.locator("#membership-preview")).toBeVisible();
     await page.getByRole("button", {name:"Close", exact:true}).click();
-    if (name !== "Island Weather") await menu.click();
+    if (name !== "Travel Journal") await menu.click();
   }
 });
 
@@ -425,28 +425,8 @@ test("free trip tools work offline and keep personal entries after a reload", as
   await content.getByRole("button", {name:"Add item"}).click();
   await content.getByRole("checkbox", {name:"Snorkel"}).check();
   await expect(content).toContainText("1 of 7 packed");
-  await open("Events Calendar");
-  await content.getByLabel("Date", {exact:true}).fill("2099-01-02");
-  await content.getByLabel("Event name").fill("Family dinner");
-  await content.getByRole("button", {name:"Add event"}).click();
-  await expect(content.locator("article").filter({hasText:"Family dinner"})).toBeVisible();
-  await content.getByRole("button", {name:"Edit"}).click();
-  await content.getByLabel("Date", {exact:true}).fill("2000-01-01");
-  await content.getByRole("button", {name:"Save changes"}).click();
-  await expect(content.locator("article").filter({hasText:"Family dinner"})).toHaveCount(0);
-  await open("Travel Journal");
-  await content.getByLabel("Entry title").fill("First swim");
-  await content.getByLabel("Notes").fill("A morning in Savaiʻi");
-  await content.locator("input[type=file]").setInputFiles({
-    name:"lagoon.png", mimeType:"image/png", buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZQAAAABJRU5ErkJggg==","base64"),
-  });
-  await content.getByRole("button", {name:"Save entry"}).click();
-  await expect(content.getByRole("img")).toBeVisible();
   await page.reload();
   await enterGuide(page);
-  await open("Travel Journal");
-  await expect(content).toContainText("A morning in Savaiʻi");
-  await expect(content.getByRole("img")).toHaveAttribute("src", /^data:image\/png/);
   await open("Packing List");
   await expect(content.getByRole("checkbox", {name:"Snorkel"})).toBeChecked();
   await open("Car Hire");
@@ -645,7 +625,7 @@ test("the membership comparison fits short screens and finishes the tour", async
     const body = page.locator(".tour-body");
     expect(await body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     await expect(page.getByRole("heading", {name:"Membership", exact:true})).toBeInViewport();
-    await expect(page.getByRole("row").filter({hasText:"Local tide times"})).toBeInViewport();
+    await expect(page.getByRole("row").filter({hasText:"Travel journal"})).toBeInViewport();
   }
   for (const value of [3, 2, 1]) {
     await back.click();

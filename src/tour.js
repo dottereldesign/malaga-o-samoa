@@ -44,9 +44,9 @@ function setupTourColours(tour, picker) {
 }
 
 function renderPlanComparison(body) {
-  const freeFeatures = ["Offline island maps", "Place stories", "Visitor info", "Saved stops",
-    "Handbook", "Samoan phrases", "Travel &amp; accommodation directory"];
-  const memberExtras = ["Flight status", "Ferry schedules", "Island weather forecasts", "Local tide times"];
+  const freeFeatures = ["Offline island maps", "Stories &amp; visitor tips", "Saved stops",
+    "Handbook &amp; phrases", "Travel &amp; stays directory"];
+  const memberExtras = ["Flight status", "Ferry schedules", "Island weather forecasts", "Local tide times", "Events calendar", "Travel journal"];
   function cell(feature, included) {
     const status = included ? "Included" : "Not included";
     return `<td><span class="benefit"><span class="benefit-mark ${included ? "included" : "excluded"}">
