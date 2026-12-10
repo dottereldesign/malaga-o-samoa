@@ -238,7 +238,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   }
 });
 
-test("rightmost menu opens travel agents and links back to the guide", async ({ page }) => {
+test("rightmost menu lists trip tools and opens travel agents", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
@@ -246,7 +246,7 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await menu.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
-  await expect(dialog.locator(".menu-pages button:disabled")).toHaveCount(5);
+  await expect(dialog.locator(".menu-pages button:disabled")).toHaveCount(11);
   await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".travel-agents a")).toHaveCount(2);
@@ -257,9 +257,8 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await dialog.getByRole("button", { name: "Learn the Language" }).click();
-  await expect(page.locator("[data-section=Language]")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#page h2")).toHaveText("Handbook");
+  await expect(dialog.locator('[data-tab="Handbook"]')).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Flight Status/ })).toBeDisabled();
 });
 
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {

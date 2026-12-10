@@ -139,18 +139,17 @@ function updateNav() {
     else button.removeAttribute("aria-current");
   }
   const shortcuts = [
-    ["Learn the Language", "languages", "Language"], ["Currency Converter", "wallet", "Currency"],
-    ["Local Customs", "house", "Customs"], ["Island History", "landmark", "History"],
-    ["Samoan Food", "basket", "Food"], ["Trip Essentials", "compass", "Essentials"],
-    [travelPage, "palm"], ["Getting Around", "bus"],
+    [travelPage, "palm"], ["Flight Status", "plane"],
+    ["Getting Around", "bus"], ["Car Hire", "car"],
     ["Ferry Times", "ship"], ["Tide Times", "waves"],
-    ["Packing List", "luggage"], ["Trip Planner", "calendar"],
+    ["Island Weather", "weather"], ["Events Calendar", "tickets"],
+    ["Trip Planner", "calendar"], ["Trip Budget", "wallet"],
+    ["Packing List", "luggage"], ["Travel Journal", "journal"],
   ];
-  $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph, topic]) => {
-    const target = topic ? "Handbook" : name === travelPage ? travelPage : "";
-    const active = tab === target && (!topic || topic === section);
-    return `<button ${target ? `data-tab="${target}"` : "disabled"} ${topic ? `data-topic="${topic}"` : ""} ${active ? 'aria-current="page"' : ""}>
-      ${icon(glyph, 21)}<span>${name}${target ? "" : "<small>Coming soon</small>"}</span></button>`;
+  $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
+    const available = name === travelPage;
+    return `<button ${available ? `data-tab="${name}"` : "disabled"} ${available && tab === name ? 'aria-current="page"' : ""}>
+      ${icon(glyph, 21)}<span>${name}${available ? "" : "<small>Coming soon</small>"}</span></button>`;
   }).join("");
 }
 function showTab(next) {
@@ -261,7 +260,6 @@ document.addEventListener("click", (e) => {
   if (d.tab) {
     const fromMenu = b.closest("#menu-sheet") || dialog.open;
     if (dialog.open) dialog.close();
-    if (d.topic) section = d.topic;
     showTab(d.tab);
     if (fromMenu) ($("#nav [aria-current]") || $("#menu-button")).focus();
   }
