@@ -148,7 +148,7 @@ export function atlas(onSelect, onVisibleIsland) {
   }
   map.on("dragstart boxzoomstart", beginExploring);
   map.on("drag moveend", recordView);
-  let zooming = false, afterZoom;
+  let zooming = false, afterZoom, afterCrossing;
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
     zooming = false;
@@ -156,7 +156,14 @@ export function atlas(onSelect, onVisibleIsland) {
     afterZoom = undefined;
     resume?.();
   });
-  function cancelQueuedPan() { afterZoom = undefined; }
+  function cancelArrival() {
+    if (afterCrossing) map.off("moveend", afterCrossing);
+    afterCrossing = undefined;
+  }
+  function cancelQueuedPan() {
+    afterZoom = undefined;
+    cancelArrival();
+  }
   const container = map.getContainer();
   for (const event of ["pointerdown", "wheel", "keydown"]) {
     container.addEventListener(event, beginExploring, { capture: true, passive: true });
@@ -170,6 +177,7 @@ export function atlas(onSelect, onVisibleIsland) {
     return overlap;
   }
   function fit(island, switching = false) {
+    cancelArrival();
     const departure = switching ? visibleCenter() : undefined;
     framedIsland = island;
     exploring = false;
@@ -185,12 +193,13 @@ export function atlas(onSelect, onVisibleIsland) {
     const controlSpace = Math.min(100, fittedFrameHeight * .4);
     const overviewZoom = Math.min(...Object.values(extents).map(extent =>
       map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
-    const zoom = switching ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
+    const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const zoom = animate ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
     // A tall card can put the camera centre south of the artwork. Include the
     // whole canvas at each island stop so Leaflet cannot clamp the pan early.
     const panBounds = L.latLngBounds(bounds);
     const halfSize = fittedSize.divideBy(2).add([2, 2]);
-    const centers = {};
+    let destination;
     for (const [name, extent] of Object.entries(extents)) {
       const islandBounds = L.latLngBounds(extent);
       const midpoint = map.project(islandBounds.getNorthWest(), zoom)
@@ -198,23 +207,31 @@ export function atlas(onSelect, onVisibleIsland) {
       const target = midpoint.add([0, overlap / 2]);
       panBounds.extend(map.unproject(target.subtract(halfSize), zoom));
       panBounds.extend(map.unproject(target.add(halfSize), zoom));
-      centers[name] = map.unproject(target, zoom);
+      if (name === island) destination = map.unproject(midpoint, zoom);
     }
     // The bounds handler is installed at construction. Update its limits before
     // the requested move so setMaxBounds cannot start a competing correction pan.
     map.options.maxBounds = panBounds;
-    const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     function crossToIsland() {
-      map.panTo(centers[island], { animate, duration: 0.48, easeLinearity: 0.4 });
+      map.panTo(cameraCenter(destination, zoom), { animate, duration: 0.48, easeLinearity: 0.4 });
     }
     if (switching) map.closePopup();
     if (animate && map.getZoom() > zoom + .001) {
       afterZoom = crossToIsland;
       map.setView(cameraCenter(departure, zoom), zoom, { animate: true });
     } else if (animate) {
+      if (zoom < overviewZoom - .001) {
+        // Stop the previous pan before listening for this crossing's arrival.
+        map.stop();
+        afterCrossing = () => {
+          cancelArrival();
+          map.setView(cameraCenter(destination, overviewZoom), overviewZoom, { animate: true });
+        };
+        map.on("moveend", afterCrossing);
+      }
       crossToIsland();
     } else {
-      map.setView(centers[island], zoom, { animate: false });
+      map.setView(cameraCenter(destination, zoom), zoom, { animate: false });
     }
   }
   function fitOnResize(island) {

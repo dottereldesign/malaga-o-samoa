@@ -746,6 +746,30 @@ test("both island toggles centre the land in the visible frame above the card", 
   }
 });
 
+test("a zoomed-out crossing pans first and arrives at the destination overview", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const terrain = page.locator(".leaflet-image-layer");
+  const other = page.getByRole("button", {name:"Savaiʻi", exact:true});
+  await other.click();
+  const destination = await terrain.boundingBox();
+  await page.getByRole("button", {name:"Upolu", exact:true}).click();
+  await page.getByRole("button", {name:"Zoom out", exact:true}).click();
+  await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeLessThan(destination.width);
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  const wide = await terrain.boundingBox();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await other.click();
+  await expect.poll(async () => {
+    const frame = await terrain.boundingBox();
+    return frame.x > wide.x + 4 && Math.abs(frame.width - wide.width) < 1;
+  }, {intervals:[16]}).toBe(true);
+  await expect.poll(async () => {
+    const frame = await terrain.boundingBox();
+    return Math.max(...["x","y","width","height"].map(key => Math.abs(frame[key] - destination[key])));
+  }).toBeLessThan(2);
+});
+
 test("zoomed island toggles return to the departure overview before crossing", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
