@@ -537,6 +537,7 @@ test.describe("Handbook tools", () => {
 });
 
 test("four-step onboarding docks the icons and carries a shared location into the guide", async ({ page }) => {
+  test.setTimeout(60000);
   await page.addInitScript(() => localStorage.setItem("malaga-wordmark-style", "1"));
   await page.goto("./");
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
@@ -546,10 +547,20 @@ test("four-step onboarding docks the icons and carries a shared location into th
     await expect(rows.nth(i)).toHaveAttribute("data-reveal", "icon");
     await expect(rows.nth(i).locator("div")).toHaveCSS("opacity", "0");
     if (i < 3) await expect(rows.nth(i + 1)).toHaveAttribute("data-reveal", "pending");
+    await expect(rows.nth(i)).toHaveAttribute("data-reveal", "heading");
+    await expect(rows.nth(i)).toHaveAttribute("data-reveal", "description");
+    if (i < 3) await expect(rows.nth(i)).toHaveAttribute("data-reveal", "divider");
     await expect(rows.nth(i)).toHaveAttribute("data-reveal", "ready");
   }
   const next = page.locator("#intro-next");
   await next.waitFor();
+  await expect(rows.last().locator(".tour-divider")).toHaveCount(0);
+  const picker = page.getByRole("combobox", { name: "Text animation" });
+  await expect(picker.locator("option")).toHaveCount(10);
+  await picker.selectOption("Ink sweep");
+  await expect(rows.first()).toHaveAttribute("data-reveal", "heading");
+  await page.getByRole("button", { name: "Replay row animations" }).click();
+  await expect(rows.first()).toHaveAttribute("data-reveal", "icon");
   await expect(page.locator("#map .leaflet-pane")).toHaveCount(0);
   await expect(page.locator("#card")).toBeHidden();
   await expect(rows).toHaveCount(4);
@@ -591,6 +602,7 @@ test("four-step onboarding docks the icons and carries a shared location into th
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
   await expect(next).toBeVisible();
   await expect(page.locator(".header-wordmark")).toBeVisible();
+  await expect(picker).toHaveValue("Ink sweep");
 });
 
 test("the first tour step fits mobile screens and uses the app emerald", async ({page}) => {

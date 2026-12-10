@@ -1,6 +1,19 @@
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
 
+const textEntrances = [
+  ["Soft fade", {}, {}],
+  ["Gentle rise", { transform: "translateY(10px)" }, { transform: "none" }],
+  ["Drift in", { transform: "translateX(-14px)" }, { transform: "none" }],
+  ["Float down", { transform: "translateY(-9px)" }, { transform: "none" }],
+  ["Come into focus", { filter: "blur(4px)" }, { filter: "blur(0)" }],
+  ["Unfold", { transform: "perspective(380px) rotateX(-26deg)", transformOrigin: "top left" }, { transform: "none", transformOrigin: "top left" }],
+  ["Ink sweep", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
+  ["Curtain lift", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)" }],
+  ["Bloom", { transform: "scale(.93)", transformOrigin: "left center" }, { transform: "none", transformOrigin: "left center" }],
+  ["Open out", { clipPath: "inset(0 48% 0 48%)" }, { clipPath: "inset(0 0% 0 0%)" }],
+];
+
 function renderPlanComparison(body) {
   const freeFeatures = ["Offline island maps", "Stories &amp; visitor tips", "Saved stops",
     "Handbook &amp; phrases", "Travel &amp; stays directory"];
@@ -30,6 +43,59 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   let step = 0, locationRequest = 0;
 
   const rows = [...tour.querySelectorAll(".tour-rows li")];
+  const picker = byId("tour-motion-picker"), choice = byId("tour-text-motion");
+  for (const [index, [name]] of textEntrances.entries()) {
+    choice.add(new Option(`${index + 1}. ${name}`, name));
+  }
+  try {
+    const saved = localStorage.getItem("malaga-tour-text-motion");
+    if (textEntrances.some(([name]) => name === saved)) choice.value = saved;
+  } catch {}
+  rows.slice(0, -1).forEach(row => {
+    const divider = document.createElement("span");
+    divider.className = "tour-divider";
+    divider.setAttribute("aria-hidden", "true");
+    row.append(divider);
+  });
+  let revealRun = 0;
+  function stopReveal() {
+    ++revealRun;
+    rows.forEach(row => {
+      row.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      row.dataset.reveal = "ready";
+    });
+  }
+  async function revealRows() {
+    stopReveal();
+    const run = revealRun;
+    const [, from, to] = textEntrances[choice.selectedIndex];
+    const frames = [{ opacity: 0, ...from }, { opacity: 1, ...to }];
+    rows.forEach(row => row.dataset.reveal = "pending");
+    for (const [index, row] of rows.entries()) {
+      row.dataset.reveal = "icon";
+      await assemble(index);
+      if (run !== revealRun) return;
+      row.dataset.reveal = "heading";
+      await motion(row.querySelector("h3"), frames, 720);
+      if (run !== revealRun) return;
+      row.dataset.reveal = "description";
+      await motion(row.querySelector("p"), frames, 900);
+      if (run !== revealRun) return;
+      const divider = row.querySelector(".tour-divider");
+      if (divider) {
+        row.dataset.reveal = "divider";
+        await motion(divider, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 680);
+        if (run !== revealRun) return;
+      }
+      row.dataset.reveal = "ready";
+    }
+  }
+  choice.onchange = () => {
+    try { localStorage.setItem("malaga-tour-text-motion", choice.value); } catch {}
+    revealRows();
+  };
+  byId("tour-motion-replay").innerHTML = icon("replay", 16);
+  byId("tour-motion-replay").onclick = revealRows;
   const navButtons = icons.map(item => item.closest("button"));
   for (const label of tour.querySelectorAll("[data-glyph]")) {
     label.insertAdjacentHTML("afterbegin", icon(label.dataset.glyph, 15));
@@ -47,7 +113,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     dot.style.top = y * 100 + "%";
     dot.classList.toggle("near-edge", x > .78);
     dot.classList.toggle("near-top", y < .16);
-    // At 2×, one frame of travel keeps the image covering the viewport at every edge.
+    // At 2Ã—, one frame of travel keeps the image covering the viewport at every edge.
     const offset = fraction => Math.max(-100, Math.min(0, 50 - 200 * fraction)) + "%";
     camera.style.setProperty("--camera-x", offset(x));
     camera.style.setProperty("--camera-y", offset(y));
@@ -97,6 +163,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     }
     step = index;
     back.hidden = index === 0;
+    picker.hidden = index !== 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);
     camera.classList.remove("focused");
     const visit = ++locationRequest;
@@ -154,7 +221,12 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
 
   async function advance(skipping) {
     back.disabled = next.disabled = skip.disabled = true;
-    if (step === 0) await dock();
+    if (step === 0) {
+      picker.inert = true;
+      stopReveal();
+      await dock();
+      picker.inert = false;
+    }
     if (skipping || step === steps.length - 1) {
       await finish();
     } else {
@@ -172,6 +244,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       rows.forEach((row, i) => row.querySelector(".tour-art").append(icons[i]));
     }
     showStep(step - 1);
+    if (step === 0) revealRows();
   };
   app.addEventListener("welcome-finished", async () => {
     next.disabled = skip.disabled = true;
@@ -190,11 +263,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     });
     tour.hidden = false;
     showStep(0);
-    for (const [i, row] of rows.entries()) {
-      row.dataset.reveal = "icon";
-      await assemble(i);
-      row.dataset.reveal = "ready";
-    }
+    revealRows();
     next.disabled = skip.disabled = false;
   });
 }

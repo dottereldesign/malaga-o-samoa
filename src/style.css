@@ -755,14 +755,15 @@ input {
 .tour-step p { margin: 0; font: 400 14px/1.5 var(--sans); color: #52594b; }
 .tour-rows { list-style: none; margin: 0; padding: 0; }
 .tour-rows li { position: relative; display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 18px; padding: clamp(9px, 1.8vh, 18px) 0; }
-.tour-rows li:not(:last-child)::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: #e1e5db; transform-origin: left; transition: transform 480ms cubic-bezier(.22,.74,.28,1); }
-.tour-rows li > div { transition: opacity 320ms ease-out; }
+.tour-divider { position: absolute; inset: auto 0 0; height: 1px; background: #e1e5db; transform-origin: left; }
 .tour-rows [data-reveal="pending"] .tour-art,
-.tour-rows li:not([data-reveal="ready"]) > div { opacity: 0; }
-.tour-rows li:not([data-reveal="ready"])::after { transform: scaleX(0); }
-@media (prefers-reduced-motion: reduce) {
-  .tour-rows li > div, .tour-rows li:not(:last-child)::after { transition: none; }
-}
+.tour-rows :is([data-reveal="pending"], [data-reveal="icon"]) > div,
+.tour-rows [data-reveal="heading"] p,
+.tour-rows li:not(:is([data-reveal="divider"], [data-reveal="ready"])) .tour-divider { opacity: 0; }
+#tour-motion-picker { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
+#tour-text-motion, #tour-motion-replay { color: var(--ink); background: white; font: 600 12px var(--sans); border: 0; border-radius: 8px; min-height: 34px; }
+#tour-text-motion { min-width: 0; max-width: 112px; padding-left: 4px; }
+#tour-motion-replay { display: grid; place-items: center; padding: 4px 6px; }
 .tour-art > * { display: block; width: 54px; height: 54px; }
 .tour-rows h3 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
 #tour-navigation:focus { outline: none; }
@@ -770,6 +771,9 @@ input {
   .tour-rows li { grid-template-columns: 44px 1fr; gap: 12px; padding-block: 6px; }
   .tour-art > * { width: 44px; height: 44px; }
   .tour-rows p { line-height: 1.35; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .tour-rows li { padding-block: 3px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .tour-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
@@ -787,6 +791,7 @@ input {
 .tour-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 4px; }
 .tour-controls .primary { margin-left: auto; padding-inline: 20px; }
 #tour-skip { padding: 10px 4px; font-weight: 600; color: var(--emerald); }
+#tour-skip { white-space: nowrap; }
 .tour-atlas { position: relative; overflow: hidden; border-radius: 16px; margin: 18px 0 10px; }
 .tour-map-camera { position: relative; transform-origin: top left; }
 .tour-map-camera.focused {
