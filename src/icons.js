@@ -1,6 +1,5 @@
 import {
   createElement,
-  Menu,
   ShoppingBasket,
   LocateFixed,
   ListFilter,
@@ -28,7 +27,6 @@ import {
   Flower2,
 } from "lucide";
 const shapes = {
-  menu: Menu,
   map: Map,
   basket: ShoppingBasket,
   locate: LocateFixed,
@@ -55,9 +53,10 @@ const shapes = {
   layers: Layers,
   flower: Flower2,
 };
+const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 export const icon = (name, size = 20) => {
-  if (name === "frangipani")
-    return `<img src="${import.meta.env.BASE_URL}assets/frangipani.svg" alt="" width="${size}" height="${size}">`;
+  if (illustrated.has(name))
+    return `<img src="${import.meta.env.BASE_URL}assets/${name}.svg" alt="" width="${size}" height="${size}">`;
   return createElement(shapes[name], {
     width: size,
     height: size,

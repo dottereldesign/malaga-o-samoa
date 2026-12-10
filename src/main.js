@@ -26,8 +26,8 @@ try {
 const guideReady = startLoader();
 const maps = atlas(selectPlace);
 const navTabs = [
-  ["Map", "map"],
-  ["Handbook", "book"],
+  ["Map", "island-map"],
+  ["Handbook", "island-handbook"],
   ["Saved", "frangipani"],
 ];
 const travelPage = "Travel & Accommodation";
@@ -133,12 +133,12 @@ function showTab(next) {
   $("#nav").innerHTML = navTabs
     .map(
       ([name, glyph]) =>
-        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 21)}<span>${name}</span></button>`,
+        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`,
     )
-    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${icon("menu", 21)}<span>Menu</span></button>`;
+    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${icon("woven-menu", 30)}<span>Menu</span></button>`;
   $("#menu-button").onclick = () => {
     modal(`<h2>Menu</h2><div class="menu-pages">${[...navTabs, [travelPage, "palm"]].map(([name, glyph]) =>
-      `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 24)}<span>${name}</span></button>`
+      `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`
     ).join("")}</div>`);
     dialog.classList.add("page-menu");
   };
