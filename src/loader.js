@@ -30,7 +30,12 @@ export function startLoader() {
   const action = loader.querySelector("#loader-action");
   const caption = loader.querySelector("#effect-name");
   const art = loader.querySelector("#lens-art");
-  const painter = flagPainter(loader.querySelector(".loader-flag"));
+  const flag = loader.querySelector(".loader-flag");
+  const app = document.querySelector("#app");
+  const replay = document.querySelector("#replay-welcome");
+  let painter;
+  let shown;
+  let replaying = false;
   const arrows = loader.querySelectorAll("[data-step]");
   const modes = loader.querySelectorAll("[data-mode]");
   const sets = { glasses: effects, flag: paints };
@@ -75,8 +80,9 @@ export function startLoader() {
     const restoreFocus = loader.contains(document.activeElement);
     painter.stop();
     loader.remove();
-    document.querySelector("#app").inert = false;
-    if (restoreFocus) document.querySelector("#search").focus();
+    app.inert = false;
+    if (replaying) replay.focus();
+    else if (restoreFocus) document.querySelector("#search").focus();
   }
   function hold() {
     held = true;
@@ -104,13 +110,32 @@ export function startLoader() {
     button.onclick = () => browse(Number(button.dataset.step));
   });
   action.onclick = () => held && ready ? close() : hold();
-  painter.select(selected.flag);
-  renderGlasses();
-  renderControls();
-  const shown = performance.now();
-  return function guideReady() {
+  function begin() {
+    shown = performance.now();
+    mode = "glasses";
+    held = false;
+    action.disabled = false;
+    action.textContent = "Hold screen";
+    flag.hidden = true;
+    painter = flagPainter(flag);
+    painter.select(selected.flag);
+    renderGlasses();
+    renderControls();
+  }
+  function guideReady() {
     ready = true;
     if (held) hold();
     else timer = setTimeout(close, Math.max(0, revealDelay + paintDuration + 900 - (performance.now() - shown)));
+  }
+  replay.onclick = () => {
+    if (loader.isConnected) return;
+    replaying = true;
+    app.inert = true;
+    app.before(loader);
+    begin();
+    guideReady();
+    action.focus();
   };
+  begin();
+  return guideReady;
 }

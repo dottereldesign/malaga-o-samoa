@@ -81,6 +81,18 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
   await expect(headerArt.locator(".lens-drift")).toHaveCSS("animation-name", "lens-travel");
   await expect(page.locator("#header-lenses")).toHaveCount(1);
+  await page.getByRole("button", { name: "Field guide", exact: true }).click();
+  const replay = page.getByRole("button", { name: "Replay welcome animation" });
+  for (let play = 0; play < 2; play++) {
+    await replay.click();
+    await expect(page.locator(".loader-flag")).toBeHidden();
+    await expect(page.locator("#effect-name")).toContainText("Island voyage");
+    await page.clock.fastForward(3100);
+    await expect(page.locator(".loader-flag")).toBeVisible();
+    await page.clock.fastForward(4000);
+    await expect(replay).toBeFocused();
+    await expect(page.locator("#page h2")).toHaveText("Field guide");
+  }
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
   await page.clock.fastForward(7000);
