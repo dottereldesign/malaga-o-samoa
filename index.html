@@ -76,17 +76,16 @@
               <li><span class="tour-art" aria-hidden="true"></span><div><h3>Menu</h3><p>Open Travel &amp; Accommodation to browse travel agents and start planning your stay.</p></div></li>
             </ul>
           </section>
-          <section class="tour-step" id="tour-location" hidden>
-            <h2 tabindex="-1">You are here</h2>
-            <p>Find your bearings on the islands. Share your location to see where you are on this map of Samoa.</p>
+          <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
             <figure class="tour-atlas">
               <div class="tour-map-camera">
                 <img src="./assets/map-kingdom-hexes-dry.svg" alt="Savaiʻi to the northwest and Upolu to the southeast" />
                 <span class="tour-island savaii">Savaiʻi</span><span class="tour-island upolu">Upolu</span>
-                <span id="tour-dot"><b id="tour-pin-label">Apia</b></span>
+                <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
               </div>
             </figure>
             <button class="secondary" id="tour-locate">Use my location</button>
+            <label id="reminder-choice">Reminder style <select id="location-reminder"></select></label>
             <span role="status" id="tour-position" class="visually-hidden"></span>
           </section>
           <section class="tour-step" id="tour-places" hidden>

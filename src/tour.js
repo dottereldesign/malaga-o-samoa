@@ -30,9 +30,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   const progress = byId("tour-progress");
   renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
   const example = [-13.829, -171.752];
-  let sharedPoint;
-  let previousLocationStatus;
-  let step = 0, locationRequest = 0;
+  let locationShown = false;
+  let step = 0;
 
   const rows = [...tour.querySelectorAll(".tour-rows li")];
   rows.slice(0, -1).forEach(row => {
@@ -96,63 +95,52 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     byId("tour-pin-label").textContent = label;
   }
 
-  function findLocation() {
-    const request = ++locationRequest;
-    const status = byId("tour-position");
-    if (!navigator.geolocation) {
-      status.textContent = "Location is unavailable. The map shows Apia as an example.";
-      return;
-    }
-    locate.disabled = true;
-    previousLocationStatus = status.textContent;
-    status.textContent = "Finding your location…";
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      if (request !== locationRequest) return;
-      camera.style.setProperty("--camera-delay", "0ms");
-      const { latitude, longitude } = coords;
-      const [[south, west], [north, east]] = bounds;
-      if (latitude < south || latitude > north || longitude < west || longitude > east) {
-        sharedPoint = undefined;
-        markLocation(...example, "Apia");
-        status.textContent = "You’re outside this map of Samoa. The marker shows Apia as an example.";
-      } else {
-        sharedPoint = [latitude, longitude];
-        markLocation(latitude, longitude, "You are here");
-        status.textContent = "The blue dot marks your approximate location.";
-      }
-      locate.disabled = false;
-    }, () => {
-      if (request !== locationRequest) return;
-      sharedPoint = undefined;
-      status.textContent = "Your location is unavailable. The marker shows Apia as an example.";
-      markLocation(...example, "Apia");
-      locate.disabled = false;
-    }, { timeout: 10000, maximumAge: 60000 });
+  const reminderStyles = {
+    "Soft pulse": { transform: ["scale(1)", "scale(1.045)", "scale(1)"] },
+    "Side nudge": { transform: ["none", "translateX(-4px)", "translateX(3px)", "none"] },
+    "Gentle lift": { transform: ["none", "translateY(-5px)", "none"] },
+    "Ripple": { boxShadow: ["0 0 0 0 #ce112652", "0 0 0 9px #ce112600"] },
+    "Warm glow": { boxShadow: ["0 0 0 transparent", "0 0 14px #ce11265c", "0 0 0 transparent"] },
+    "Colour wash": { backgroundColor: ["#fff", "#f9dce0", "#fff"] },
+    "Soft tilt": { transform: ["none", "rotate(-2deg)", "rotate(1deg)", "none"] },
+    "Outline echo": { outline: ["2px solid #ce112680", "2px solid #ce112600"], outlineOffset: ["1px", "7px"] },
+    "Press and release": { transform: ["none", "scale(.965)", "none"] },
+    "Compass turn": { transform: ["rotate(0deg)", "rotate(32deg)", "rotate(-8deg)", "rotate(0deg)"] },
+  };
+  const reminderPicker = byId("location-reminder");
+  for (const name of Object.keys(reminderStyles)) reminderPicker.add(new Option(name, name));
+  try {
+    const saved = localStorage.getItem("malaga-location-reminder");
+    if (Object.hasOwn(reminderStyles, saved)) reminderPicker.value = saved;
+  } catch {}
+  let reminderAnimation;
+  function remind() {
+    reminderAnimation?.cancel();
+    locate.classList.add("needs-location");
+    byId("tour-position").textContent = "Choose Use my location to continue.";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const target = reminderPicker.value === "Compass turn" ? locate.querySelector("svg") : locate;
+    reminderAnimation = target.animate(reminderStyles[reminderPicker.value],
+      { duration: 950, easing: "ease-in-out" });
   }
-  locate.onclick = findLocation;
+  reminderPicker.onchange = () => {
+    try { localStorage.setItem("malaga-location-reminder", reminderPicker.value); } catch {}
+    remind();
+  };
+  locate.onclick = () => {
+    locationShown = true;
+    reminderAnimation?.cancel();
+    locate.classList.remove("needs-location");
+    byId("tour-dot").hidden = false;
+    camera.classList.add("focused");
+    byId("tour-position").textContent = "Demo location shown in Apia, Upolu.";
+    byId("reminder-choice").style.visibility = "hidden";
+  };
 
   function showStep(index) {
-    if (locate.disabled) {
-      ++locationRequest;
-      byId("tour-position").textContent = previousLocationStatus;
-      locate.disabled = false;
-    }
     step = index;
     back.hidden = index === 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);
-    camera.classList.remove("focused");
-    const visit = ++locationRequest;
-    if (index === 1) {
-      camera.style.setProperty("--camera-delay", "300ms");
-      camera.getBoundingClientRect(); // Commit the overview before starting the flight.
-      camera.classList.add("focused");
-      // A returning visitor who already granted access can fly straight to their location.
-      if (!sharedPoint && navigator.permissions) {
-        navigator.permissions.query({ name: "geolocation" }).then(permission => {
-          if (permission.state === "granted" && visit === locationRequest) findLocation();
-        }).catch(() => {});
-      }
-    }
     progress.value = index + 1;
     byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
     const last = index === steps.length - 1;
@@ -180,10 +168,9 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   }
 
   async function finish() {
-    ++locationRequest;
     tour.hidden = true;
     app.dataset.intro = "map";
-    openMap(sharedPoint);
+    openMap();
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
     app.dataset.intro = "card";
     await motion(byId("card"), [{transform:"translateY(calc(100% + 16px))"},{transform:"none"}], 620);
@@ -194,6 +181,11 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   }
 
   async function advance() {
+    if (step === 1 && !locationShown) {
+      locate.focus();
+      remind();
+      return;
+    }
     back.disabled = next.disabled = true;
     if (step === 0) {
       stopReveal();
@@ -219,10 +211,14 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   };
   app.addEventListener("welcome-finished", async () => {
     next.disabled = true;
-    sharedPoint = undefined;
-    locate.disabled = false;
+    locationShown = false;
+    reminderAnimation?.cancel();
+    locate.classList.remove("needs-location");
+    camera.classList.remove("focused");
+    byId("tour-dot").hidden = true;
+    byId("reminder-choice").style.visibility = "";
     markLocation(...example, "Apia");
-    byId("tour-position").textContent = "Example location · Apia, Upolu";
+    byId("tour-position").textContent = "";
     app.dataset.intro = "assembling";
     nav.inert = explore.inert = true;
     byId("replay-welcome").disabled = true;
