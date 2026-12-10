@@ -234,6 +234,12 @@ function results() {
     "searchpage",
   );
 }
+const soundSetting = $("#settings-template").content.firstElementChild;
+$("#settings").innerHTML = icon("settings");
+$("#settings").onclick = () => {
+  modal("<h2>Settings</h2>");
+  body.append(soundSetting);
+};
 $("#search").innerHTML = icon("search");
 $("#search").onclick = () => {
   query = "";
@@ -320,7 +326,7 @@ dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
 updateNav();
-setupNavSounds();
+setupNavSounds(soundSetting.querySelector("input"));
 setupNavMotion(() => {
   maps ??= atlas(selectPlace);
   showTab("Map");

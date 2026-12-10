@@ -51,7 +51,10 @@
           </button>
           <h1><img class="header-wordmark" src="./assets/malaga-wordmark.svg" width="232" height="48" alt="Malaga o Samoa — Journey of Samoa" /></h1>
         </div>
-        <button id="search" class="round" aria-label="Find a place"></button>
+        <div class="header-actions">
+          <button id="settings" class="round" aria-label="Settings" aria-haspopup="dialog" aria-controls="dialog"></button>
+          <button id="search" class="round" aria-label="Find a place"></button>
+        </div>
       </header>
       <section id="explore" aria-label="Map of Samoa">
         <div id="atlas">
@@ -78,7 +81,6 @@
         <section id="menu-sheet" role="dialog" aria-labelledby="menu-title" inert>
           <h2 id="menu-title">Menu</h2>
           <div class="menu-pages"></div>
-          <label class="nav-sound-setting"><input id="nav-sound" type="checkbox" checked /> Navigation sounds</label>
         </section>
         <nav aria-label="Main navigation" id="nav" inert></nav>
         <div id="intro-copy" hidden>
@@ -91,6 +93,9 @@
         <button id="word-style" aria-label="Replay wordmark reveal"></button>
         <button id="word-next" aria-label="Next wordmark style">&rarr;</button>
       </div>
+      <template id="settings-template">
+          <label class="nav-sound-setting"><input id="nav-sound" type="checkbox" checked /> Navigation sounds</label>
+      </template>
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>
       </dialog>

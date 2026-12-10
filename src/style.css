@@ -97,7 +97,7 @@ header::before {
   align-items: center;
   min-width: 0;
 }
-header #search { flex: none; }
+.header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .header-portrait { width: 56px; height: 56px; flex: none; }
 #replay-welcome { display: grid; place-items: center; flex: none; border-radius: 6px; }
 .mast h1 {
@@ -697,7 +697,7 @@ input {
 #nav svg { width: 30px; height: 30px; overflow: visible; }
 .mast h1 { position: relative; }
 .word-fragment { position: absolute; inset: 0; pointer-events: none; }
-#app[data-intro] #search, #app[data-intro] #page,
+#app[data-intro] .header-actions, #app[data-intro] #page,
 #app[data-intro="waiting"] .mast h1, #app[data-intro="waiting"] .nav-footer,
 #app[data-intro="waiting"] #explore, #app[data-intro="assembling"] #explore,
 #app[data-intro="docking"] #explore, #app[data-intro="map"] #card { visibility: hidden; }
@@ -739,5 +739,5 @@ input {
 @media (prefers-reduced-motion: reduce) {
   #menu-sheet { transition: none; }
 }
-.nav-sound-setting { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; color: var(--ink); font: 500 13px/1.4 system-ui; cursor: pointer; }
+.nav-sound-setting { display: flex; align-items: center; gap: 7px; min-height: 36px; color: var(--ink); font: 500 13px/1.4 system-ui; cursor: pointer; }
 .nav-sound-setting input { accent-color: var(--olive); }

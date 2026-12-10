@@ -1,5 +1,4 @@
-export function setupNavSounds() {
-  const toggle = document.querySelector("#nav-sound");
+export function setupNavSounds(toggle) {
   const key = "malaga-nav-sound";
   const Context = window.AudioContext || window.webkitAudioContext;
   let context, buffer, gain;
