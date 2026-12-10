@@ -673,3 +673,42 @@ test("both island toggles centre the land in the visible frame above the card", 
     }
   }
 });
+
+test("zoomed island toggles return to the departure overview before crossing", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const terrain = page.locator(".leaflet-image-layer");
+  const start = await terrain.boundingBox();
+  const zoomIn = page.getByRole("button", {name:"Zoom in", exact:true});
+  const other = page.getByRole("button", {name:"Savaiʻi", exact:true});
+  const home = page.getByRole("button", {name:"Upolu", exact:true});
+  const idle = () => expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  await zoomIn.click();
+  await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(start.width);
+  await idle();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await terrain.evaluate(el => {
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth >= el.dataset.closeWidth) return;
+      el.dataset.overviewX = el.getBoundingClientRect().x;
+      observer.disconnect();
+    });
+    el.dataset.closeWidth = el.offsetWidth;
+    observer.observe(el);
+  });
+  await other.click();
+  await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBe(start.width);
+  const departureX = await terrain.evaluate(el => Number(el.dataset.overviewX));
+  expect(Math.abs(departureX - start.x)).toBeLessThan(25);
+  await expect.poll(async () => (await terrain.boundingBox()).x).toBeGreaterThan(start.x + 100);
+
+  await zoomIn.click();
+  await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(start.width);
+  await idle();
+  await home.click();
+  await other.click();
+  await page.waitForTimeout(850);
+  expect((await terrain.boundingBox()).width).toBe(start.width);
+  expect((await terrain.boundingBox()).x).toBeGreaterThan(start.x + 100);
+  await expect(other).toHaveAttribute("aria-pressed","true");
+});

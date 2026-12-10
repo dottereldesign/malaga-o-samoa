@@ -86,6 +86,7 @@ export function atlas(onSelect) {
     control.setAttribute("aria-label", control.title);
   }
   function locate() {
+    cancelQueuedPan();
     clusters.collapse();
     map.setView(cameraCenter(waypoint.getLatLng(), 11), 11, { animate: false });
     waypoint.openPopup();
@@ -126,7 +127,19 @@ export function atlas(onSelect) {
       [-13.425, -172.17],
     ],
   };
-  let fittedSize, fittedFrameHeight;
+  let fittedSize, fittedFrameHeight, overviewZoom, framedIsland;
+  let zooming = false, afterZoom;
+  map.on("zoomstart", () => { zooming = true; });
+  map.on("zoomend", () => {
+    zooming = false;
+    const resume = afterZoom;
+    afterZoom = undefined;
+    resume?.();
+  });
+  function cancelQueuedPan() { afterZoom = undefined; }
+  for (const event of ["pointerdown", "wheel", "keydown"]) {
+    map.getContainer().addEventListener(event, cancelQueuedPan, { capture: true, passive: true });
+  }
   function measureFrame() {
     map.invalidateSize({ pan: false });
     fittedSize = map.getSize();
@@ -136,18 +149,24 @@ export function atlas(onSelect) {
     return overlap;
   }
   function fit(island, switching = false) {
-    clusters.collapse();
     const overlap = measureFrame();
-    // Keep the current scale on a toggle. For an overview, fit both islands
-    // between the top and bottom controls in the uncovered part of the map.
+    if (zooming || afterZoom) {
+      afterZoom = () => fit(island, switching);
+      return;
+    }
+    clusters.collapse();
+    // Both islands share the same overview scale for the crossing.
     const controlSpace = Math.min(100, fittedFrameHeight * .4);
-    const zoom = switching ? map.getZoom() : Math.min(...Object.values(extents).map(extent =>
-      map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
+    if (!switching) {
+      overviewZoom = Math.min(...Object.values(extents).map(extent =>
+        map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
+    }
+    const zoom = switching ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
     // A tall card can put the camera centre south of the artwork. Include the
     // whole canvas at each island stop so Leaflet cannot clamp the pan early.
     const panBounds = L.latLngBounds(bounds);
     const halfSize = fittedSize.divideBy(2).add([2, 2]);
-    let center;
+    const centers = {};
     for (const [name, extent] of Object.entries(extents)) {
       const islandBounds = L.latLngBounds(extent);
       const midpoint = map.project(islandBounds.getNorthWest(), zoom)
@@ -155,20 +174,25 @@ export function atlas(onSelect) {
       const target = midpoint.add([0, overlap / 2]);
       panBounds.extend(map.unproject(target.subtract(halfSize), zoom));
       panBounds.extend(map.unproject(target.add(halfSize), zoom));
-      if (name === island) center = map.unproject(target, zoom);
+      centers[name] = map.unproject(target, zoom);
     }
     // The bounds handler is installed at construction. Update its limits before
     // the requested move so setMaxBounds cannot start a competing correction pan.
     map.options.maxBounds = panBounds;
-    if (switching) {
-      map.closePopup();
-      map.panTo(center, {
-        animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-        duration: 0.48,
-        easeLinearity: 0.4,
-      });
+    const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function crossToIsland() {
+      framedIsland = island;
+      map.panTo(centers[island], { animate, duration: 0.48, easeLinearity: 0.4 });
+    }
+    if (switching) map.closePopup();
+    if (animate && map.getZoom() > zoom + .001) {
+      afterZoom = crossToIsland;
+      map.setView(centers[framedIsland], zoom, { animate: true });
+    } else if (animate) {
+      crossToIsland();
     } else {
-      map.setView(center, zoom, { animate: false });
+      framedIsland = island;
+      map.setView(centers[island], zoom, { animate: false });
     }
   }
   function fitOnResize(island) {
@@ -198,6 +222,7 @@ export function atlas(onSelect) {
     clusters.select(markers.get(p.id));
   }
   function zoomBy(step) {
+    cancelQueuedPan();
     const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + step));
     map.setZoomAround(visibleSize().divideBy(2), zoom);
   }
