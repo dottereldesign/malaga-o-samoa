@@ -538,8 +538,12 @@ test("the membership comparison fits short screens and finishes the tour", async
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
   const next = page.locator("#intro-next");
   await next.click();
-  await page.getByRole("button", {name:"Use my location"}).click();
+  const locate = page.getByRole("button", {name:"Use my location"});
+  await locate.scrollIntoViewIfNeeded();
+  const beforeLocation = await locate.boundingBox();
+  await locate.click();
   await expect(page.locator("#tour-position")).toContainText("outside this map");
+  expect(await locate.boundingBox()).toEqual(beforeLocation);
   await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
   await next.click();
   await next.click();
