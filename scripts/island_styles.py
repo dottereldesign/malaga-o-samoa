@@ -6,6 +6,8 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
+from game_styles import game_styles
+
 import certifi
 import numpy as np
 import rasterio
@@ -216,6 +218,7 @@ def render_islands(styles, base_file, land, height, relief, pixel_bounds, world)
                  "land-cover": thematic_cover, "road-atlas": lambda: roads(False), "river-valleys": rivers,
                  "summit-steps": terraces, "survey": survey, "engraved": engraving,
                  "night-roads": lambda: roads(True), "facets": facets}
+    renderers.update(game_styles(land, elev, cover, lines))
     for style in styles:
         file = style["file"]
         terrain = renderers[file.removeprefix("map-")]()

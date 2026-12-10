@@ -231,7 +231,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   const mapImage = page.locator(".leaflet-image-layer");
   await expect(page.locator("#map")).toHaveCSS("background-color", "rgb(0, 43, 127)");
-  await expect(page.locator("#map-style-name")).toHaveText("1/11 · Island relief");
+  await expect(page.locator("#map-style-name")).toHaveText("1/21 · Island relief");
   const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect.poll(() => mapImage.evaluate(image => image.offsetWidth)).toBeGreaterThan(initialWidth);
@@ -240,20 +240,20 @@ test("map style arrows wrap and remember the map without moving its pins", async
   const previous = page.getByRole("button", { name: "Previous map style" });
   const next = page.getByRole("button", { name: "Next map style" });
   await previous.click();
-  await expect(page.locator("#map-style-name")).toHaveText("11/11 · Faceted peaks");
+  await expect(page.locator("#map-style-name")).toHaveText("21/21 · Treasure trail");
   const images = new Set();
-  for (let i = 0; i < 11; i++) {
+  for (let i = 0; i < 21; i++) {
     await next.click();
     await mapImage.evaluate(image => image.decode());
     images.add(await mapImage.getAttribute("src"));
   }
-  expect(images.size).toBe(11);
+  expect(images.size).toBe(21);
   expect(await mapImage.boundingBox()).toEqual(size);
   await expect(filter).toContainText("Food & markets");
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await page.reload();
   await enterGuide(page);
-  await expect(page.locator("#map-style-name")).toContainText("Faceted peaks");
+  await expect(page.locator("#map-style-name")).toContainText("Treasure trail");
   for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
   }

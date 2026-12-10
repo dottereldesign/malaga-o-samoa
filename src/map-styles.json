@@ -9,5 +9,15 @@
   {"name": "Survey contours", "file": "map-survey"},
   {"name": "Engraved relief", "file": "map-engraved"},
   {"name": "Night roads", "file": "map-night-roads", "dark": true},
-  {"name": "Faceted peaks", "file": "map-facets"}
+  {"name": "Faceted peaks", "file": "map-facets"},
+  {"name": "Kingdom hexes", "file": "map-kingdom-hexes"},
+  {"name": "Pixel grove", "file": "map-pixel-grove"},
+  {"name": "Lava kingdom", "file": "map-lava-kingdom", "dark": true},
+  {"name": "Harvest fields", "file": "map-harvest-fields"},
+  {"name": "Rainforest crowns", "file": "map-rainforest-crowns"},
+  {"name": "Jewel mosaic", "file": "map-jewel-mosaic"},
+  {"name": "Flower festival", "file": "map-flower-festival"},
+  {"name": "Neon routes", "file": "map-neon-routes", "dark": true},
+  {"name": "Patchwork", "file": "map-patchwork"},
+  {"name": "Treasure trail", "file": "map-treasure-trail"}
 ]
