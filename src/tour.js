@@ -1,17 +1,9 @@
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
 
-const textEntrances = [
-  ["Soft fade", {}, {}],
-  ["Gentle rise", { transform: "translateY(10px)" }, { transform: "none" }],
-  ["Drift in", { transform: "translateX(-14px)" }, { transform: "none" }],
-  ["Float down", { transform: "translateY(-9px)" }, { transform: "none" }],
-  ["Come into focus", { filter: "blur(4px)" }, { filter: "blur(0)" }],
-  ["Unfold", { transform: "perspective(380px) rotateX(-26deg)", transformOrigin: "top left" }, { transform: "none", transformOrigin: "top left" }],
-  ["Ink sweep", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
-  ["Curtain lift", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)" }],
-  ["Bloom", { transform: "scale(.93)", transformOrigin: "left center" }, { transform: "none", transformOrigin: "left center" }],
-  ["Open out", { clipPath: "inset(0 48% 0 48%)" }, { clipPath: "inset(0 0% 0 0%)" }],
+const gentleRise = [
+  { opacity: 0, transform: "translateY(10px)" },
+  { opacity: 1, transform: "none" },
 ];
 
 function renderPlanComparison(body) {
@@ -43,14 +35,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   let step = 0, locationRequest = 0;
 
   const rows = [...tour.querySelectorAll(".tour-rows li")];
-  const picker = byId("tour-motion-picker"), choice = byId("tour-text-motion");
-  for (const [index, [name]] of textEntrances.entries()) {
-    choice.add(new Option(`${index + 1}. ${name}`, name));
-  }
-  try {
-    const saved = localStorage.getItem("malaga-tour-text-motion");
-    if (textEntrances.some(([name]) => name === saved)) choice.value = saved;
-  } catch {}
   rows.slice(0, -1).forEach(row => {
     const divider = document.createElement("span");
     divider.className = "tour-divider";
@@ -68,18 +52,16 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   async function revealRows() {
     stopReveal();
     const run = revealRun;
-    const [, from, to] = textEntrances[choice.selectedIndex];
-    const frames = [{ opacity: 0, ...from }, { opacity: 1, ...to }];
     rows.forEach(row => row.dataset.reveal = "pending");
     for (const [index, row] of rows.entries()) {
       row.dataset.reveal = "icon";
       await assemble(index);
       if (run !== revealRun) return;
       row.dataset.reveal = "heading";
-      await motion(row.querySelector("h3"), frames, 720);
+      await motion(row.querySelector("h3"), gentleRise, 720);
       if (run !== revealRun) return;
       row.dataset.reveal = "description";
-      await motion(row.querySelector("p"), frames, 900);
+      await motion(row.querySelector("p"), gentleRise, 900);
       if (run !== revealRun) return;
       const divider = row.querySelector(".tour-divider");
       if (divider) {
@@ -90,12 +72,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       row.dataset.reveal = "ready";
     }
   }
-  choice.onchange = () => {
-    try { localStorage.setItem("malaga-tour-text-motion", choice.value); } catch {}
-    revealRows();
-  };
-  byId("tour-motion-replay").innerHTML = icon("replay", 16);
-  byId("tour-motion-replay").onclick = revealRows;
   const navButtons = icons.map(item => item.closest("button"));
   for (const label of tour.querySelectorAll("[data-glyph]")) {
     label.insertAdjacentHTML("afterbegin", icon(label.dataset.glyph, 15));
@@ -163,7 +139,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     }
     step = index;
     back.hidden = index === 0;
-    picker.hidden = index !== 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);
     camera.classList.remove("focused");
     const visit = ++locationRequest;
@@ -221,10 +196,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   async function advance() {
     back.disabled = next.disabled = true;
     if (step === 0) {
-      picker.inert = true;
       stopReveal();
       await dock();
-      picker.inert = false;
     }
     if (step === steps.length - 1) {
       await finish();

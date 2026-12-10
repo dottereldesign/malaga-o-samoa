@@ -759,10 +759,6 @@ input {
 .tour-rows :is([data-reveal="pending"], [data-reveal="icon"]) > div,
 .tour-rows [data-reveal="heading"] p,
 .tour-rows li:not(:is([data-reveal="divider"], [data-reveal="ready"])) .tour-divider { opacity: 0; }
-#tour-motion-picker { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
-#tour-text-motion, #tour-motion-replay { color: var(--ink); background: white; font: 600 12px var(--sans); border: 0; border-radius: 8px; min-height: 34px; }
-#tour-text-motion { min-width: 0; max-width: 112px; padding-left: 4px; }
-#tour-motion-replay { display: grid; place-items: center; padding: 4px 6px; }
 .tour-art > * { display: block; width: 54px; height: 54px; }
 .tour-rows h3 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
 #tour-navigation:focus { outline: none; }
