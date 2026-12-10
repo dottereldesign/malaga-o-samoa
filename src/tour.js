@@ -31,7 +31,7 @@ function renderPlanComparison(body) {
 export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }) {
   const byId = id => document.getElementById(id);
   const app = byId("app"), tour = byId("tour"), explore = byId("explore");
-  const next = byId("intro-next"), skip = byId("tour-skip"), locate = byId("tour-locate");
+  const next = byId("intro-next"), locate = byId("tour-locate");
   const back = byId("tour-back");
   back.insertAdjacentHTML("afterbegin", icon("prev", 18));
   const steps = [...tour.querySelectorAll(".tour-step")];
@@ -182,7 +182,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
     const last = index === steps.length - 1;
     next.innerHTML = (last ? "Finished" : "Next") + icon("next", 18);
-    skip.hidden = last;
     const body = tour.querySelector(".tour-body");
     body.scrollTop = 0;
     (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
@@ -219,25 +218,24 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     nav.querySelector("[aria-current]").focus({preventScroll:true});
   }
 
-  async function advance(skipping) {
-    back.disabled = next.disabled = skip.disabled = true;
+  async function advance() {
+    back.disabled = next.disabled = true;
     if (step === 0) {
       picker.inert = true;
       stopReveal();
       await dock();
       picker.inert = false;
     }
-    if (skipping || step === steps.length - 1) {
+    if (step === steps.length - 1) {
       await finish();
     } else {
       app.dataset.intro = "tour";
       showStep(step + 1);
     }
-    back.disabled = next.disabled = skip.disabled = false;
+    back.disabled = next.disabled = false;
   }
 
-  next.onclick = () => advance(false);
-  skip.onclick = () => advance(true);
+  next.onclick = advance;
   back.onclick = () => {
     if (step === 1) {
       app.dataset.intro = "assembling";
@@ -247,9 +245,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     if (step === 0) revealRows();
   };
   app.addEventListener("welcome-finished", async () => {
-    next.disabled = skip.disabled = true;
+    next.disabled = true;
     sharedPoint = undefined;
-    skip.hidden = false;
     locate.disabled = false;
     markLocation(...example, "Apia");
     byId("tour-position").textContent = "Example location · Apia, Upolu";
@@ -264,6 +261,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     tour.hidden = false;
     showStep(0);
     revealRows();
-    next.disabled = skip.disabled = false;
+    next.disabled = false;
   });
 }

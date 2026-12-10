@@ -738,7 +738,6 @@ input {
 #app[data-intro="docking"] .tour-controls { visibility: hidden; }
 #tour { grid-row: 2; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 10px clamp(16px, 5vw, 28px); gap: 12px; color: var(--ink); background: white; font-family: var(--sans); }
 .nav-footer { grid-row: 3; }
-#tour:has(#tour-back:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) auto; }
 #tour-back { justify-self: start; display: grid; justify-items: center; gap: 3px; min-width: 44px; padding: 2px; color: var(--ink); font: 600 12px/1.2 var(--sans); }
 #tour-back svg { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border: 1px solid currentColor; border-radius: 50%; }
 .tour-progress { display: flex; gap: 14px; align-items: center; color: #526040; font: 600 12px/1.3 var(--sans); }
@@ -790,8 +789,6 @@ input {
 }
 .tour-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 4px; }
 .tour-controls .primary { margin-left: auto; padding-inline: 20px; }
-#tour-skip { padding: 10px 4px; font-weight: 600; color: var(--emerald); }
-#tour-skip { white-space: nowrap; }
 .tour-atlas { position: relative; overflow: hidden; border-radius: 16px; margin: 18px 0 10px; }
 .tour-map-camera { position: relative; transform-origin: top left; }
 .tour-map-camera.focused {
@@ -840,7 +837,6 @@ input {
   #tour-membership { padding: 0; }
   .offer-heading { margin-bottom: 2px; }
   .offer-benefits td { padding-block: 1px; font-size: 12px; }
-  #tour:has(#tour-membership:not([hidden])) .tour-bottom { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
   #tour:has(#tour-membership:not([hidden])) .tour-progress { gap: 5px; }
 }
 @media (max-height: 640px) and (orientation: portrait) {
@@ -850,15 +846,14 @@ input {
 }
 @media (max-height: 480px) and (orientation: landscape) {
   #tour:has(#tour-membership:not([hidden])) {
-    position: relative; grid-template: minmax(0, 1fr) / 116px minmax(0, 1fr);
+    position: relative; grid-template: minmax(0, 1fr) / 146px minmax(0, 1fr);
     padding: 3px 10px; column-gap: 10px;
   }
-  #tour:has(#tour-membership:not([hidden])) #tour-back { position: absolute; top: 4px; left: 10px; }
   #tour:has(#tour-membership:not([hidden])) .tour-body { grid-area: 1 / 2; }
   #tour:has(#tour-membership:not([hidden])) .tour-bottom { grid-area: 1 / 1; align-self: end; grid-template-columns: 1fr; gap: 0; }
   #tour:has(#tour-membership:not([hidden])) .tour-progress { display: grid; grid-template-columns: auto 1fr; }
   #tour:has(#tour-membership:not([hidden])) .tour-progress progress { width: 100%; }
-  #tour:has(#tour-membership:not([hidden])) .tour-controls .primary { margin-left: 0; }
+  #tour:has(#tour-membership:not([hidden])) .tour-controls .primary { padding-inline: 10px; }
   .offer-heading { position: absolute; left: 10px; top: 60px; display: block; }
   .offer-heading h2 { font-size: 20px; }
   .offer-benefits th { font-size: 13px; padding-block: 2px; }

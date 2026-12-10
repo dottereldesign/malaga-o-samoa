@@ -10,7 +10,8 @@ function mappedPlaces(page) {
 async function enterGuide(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
-  await page.getByRole("button", {name: "Skip tour"}).click();
+  for (let step = 1; step < 4; step++) await page.getByRole("button", {name: "Next", exact: true}).click();
+  await page.getByRole("button", {name: "Finished", exact: true}).click();
 }
 
 test("islands, place notes, search, saved stops and offline reopening", async ({
@@ -253,7 +254,7 @@ test("Double Gleam carries into the header and the welcome advances automaticall
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
     await expect(page.locator("#portrait-loader")).toHaveCount(0);
-    await page.getByRole("button", {name: "Skip tour"}).click();
+    await enterGuide(page);
     await expect(page.locator("#nav [aria-current]")).toBeFocused();
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -626,7 +627,8 @@ test("the first tour step fits mobile screens and uses the app emerald", async (
     await expect(page.locator(".tour-rows li").last()).toBeInViewport();
     await expect(next).toBeInViewport();
   }
-  await page.locator("#tour-skip").click();
+  await expect(page.getByRole("button", {name: "Skip tour"})).toHaveCount(0);
+  await enterGuide(page);
   await expect(page.locator("[data-detail=story]")).toHaveCSS("background-color", emerald);
   await page.locator("[data-save]").click();
   await expect(page.locator("[data-save]")).toHaveCSS("background-color", emerald);

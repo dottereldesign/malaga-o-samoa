@@ -69,7 +69,6 @@
       </section>
       <section id="page" hidden></section>
       <section id="tour" aria-label="Guide introduction" hidden>
-        <button type="button" id="tour-back" hidden>Back</button>
         <div class="tour-body">
           <section class="tour-step" id="tour-navigation" aria-label="Guide navigation" tabindex="-1">
             <ul class="tour-rows">
@@ -122,7 +121,7 @@
             <progress id="tour-progress" aria-label="Onboarding progress" max="4" value="1"></progress>
           </div>
           <div class="tour-controls">
-            <button id="tour-skip">Skip tour</button>
+            <button type="button" id="tour-back" hidden>Back</button>
             <div id="tour-motion-picker">
               <select id="tour-text-motion" aria-label="Text animation"></select>
               <button type="button" id="tour-motion-replay" aria-label="Replay row animations" title="Replay row animations"></button>
