@@ -1,6 +1,5 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import styles from "./map-styles.json";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { icon } from "./icons.js";
@@ -28,31 +27,25 @@ export function atlas(onSelect) {
     const offset = (map.getSize().y - visibleSize().y) / 2;
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
-  let styleIndex = 0;
-  try {
-    const savedStyle = localStorage.getItem("malaga-map-style");
-    styleIndex = Math.max(0, styles.findIndex(({ file }) => file === savedStyle));
-  } catch {}
-  function imageUrl() {
-    const { file, format = "webp" } = styles[styleIndex];
-    return `${import.meta.env.BASE_URL}assets/${file}.${format}`;
+  L.imageOverlay(import.meta.env.BASE_URL + "assets/map-kingdom-hexes-dry.svg", bounds, { interactive: false }).addTo(map);
+  const variants = ["Flag badge", "Blue stripe", "Red tabs", "Pennant", "Outline", "Scoreboard", "Underline", "Classic"];
+  const storageKey = "malaga-island-toggle-style";
+  let variant = 0;
+  try { variant = Math.max(0, variants.indexOf(localStorage.getItem(storageKey))); } catch {}
+  function showToggleStyle() {
+    document.getElementById("islands").dataset.style = variants[variant];
+    document.getElementById("toggle-style-name").textContent = `${variant + 1}/${variants.length} · ${variants[variant]}`;
   }
-  const terrain = L.imageOverlay(imageUrl(), bounds, { interactive: false }).addTo(map);
-  function showStyle() {
-    const { name } = styles[styleIndex];
-    document.querySelector("#map-style-name").textContent = `${styleIndex + 1}/${styles.length} · ${name}`;
-  }
-  for (const [id, direction, step] of [["previous-style", "prev", -1], ["next-style", "next", 1]]) {
+  for (const [id, direction, step] of [["previous-toggle", "prev", -1], ["next-toggle", "next", 1]]) {
     const button = document.getElementById(id);
     button.innerHTML = icon(direction, 17);
     button.onclick = () => {
-      styleIndex = (styleIndex + step + styles.length) % styles.length;
-      terrain.setUrl(imageUrl());
-      showStyle();
-      try { localStorage.setItem("malaga-map-style", styles[styleIndex].file); } catch {}
+      variant = (variant + step + variants.length) % variants.length;
+      showToggleStyle();
+      try { localStorage.setItem(storageKey, variants[variant]); } catch {}
     };
   }
-  showStyle();
+  showToggleStyle();
   L.control
     .scale({ imperial: false, maxWidth: 65, position: "bottomleft" })
     .addTo(map);

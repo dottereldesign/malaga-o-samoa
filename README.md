@@ -2,7 +2,7 @@
 
 A phone-sized field guide to independent Samoa. [Open the live guide](https://dottereldesign.github.io/malaga-o-samoa/).
 
-Explore a relief map of Upolu and Savaiʻi, tap a place, read its story and visitor notes, or keep it in Saved. The bottom navigation, paginated lists and full-height map keep the page stationary. Larger screens display the same narrow layout. The map is for discovery; pins represent approximate visitor areas.
+Explore a hex-tile map of Upolu and Savaiʻi, tap a place, read its story and visitor notes, or keep it in Saved. The bottom navigation, paginated lists and full-height map keep the page stationary. Larger screens display the same narrow layout. The map is for discovery; pins represent approximate visitor areas.
 
 ## Local development
 
@@ -23,7 +23,7 @@ npm run test:browser
 npm run preview
 ```
 
-Pushes to main build and deploy the static site using GitHub Pages Actions. The production worker precaches the shell, indexed places, relief and illustrations after the first successful online load. Saved places stay on the device. Source links open external websites and need a connection.
+Pushes to main build and deploy the static site using GitHub Pages Actions. The production worker precaches the shell, indexed places, island map and illustrations after the first successful online load. Saved places stay on the device. Source links open external websites and need a connection.
 
 ## Research behind the guide
 
@@ -39,11 +39,9 @@ This independent prototype uses published visitor guidance. Local community revi
 
 ## Map and artwork credits
 
-The locally bundled cartography uses the Samoa polygons in **Natural Earth 1:10m Admin 0 Countries**, [public domain](https://www.naturalearthdata.com/about/terms-of-use/), and a shaded relief derived from **Mapzen/Terrain Tiles** on the [Registry of Open Data on AWS](https://registry.opendata.aws/terrain-tiles/). Global GMTED2010 and SRTM elevation data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data from the U.S. National Oceanic and Atmospheric Administration. [Terrain source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The app uses Leaflet to align the map and pins in Web Mercator. It does not contact tile servers at runtime.
+The locally bundled cartography uses the Samoa polygons in **Natural Earth 1:10m Admin 0 Countries**, [public domain](https://www.naturalearthdata.com/about/terms-of-use/), and elevation bands derived from **Mapzen/Terrain Tiles** on the [Registry of Open Data on AWS](https://registry.opendata.aws/terrain-tiles/). Global GMTED2010 and SRTM elevation data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data from the U.S. National Oceanic and Atmospheric Administration. [Terrain source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The app uses Leaflet to align the map and pins in Web Mercator. It does not contact tile servers at runtime.
 
-The satellite and infrared views use the 2021 Sentinel-2 RGB/NIR annual composite. The thematic maps use ESA WorldCover 2021 v200, rendered on the atlas grid. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [Data and CC BY 4.0 licence](https://esa-worldcover.org/en/data-access) · [Zanaga et al., 2022](https://doi.org/10.5281/zenodo.7254221). The road and river layers are rendered from © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), using the [January 2026 Samoa shapefiles](https://download.geofabrik.de/australia-oceania/samoa-260101-free.shp.zip).
-
-To rebuild the island styles, install the Python packages listed in `scripts/make_map.py` and run `python scripts/make_map.py` from the project root. Each WebP contains the original ocean pixels and the new land rendering. The renderer checks the decoded output against the original water mask. All 22 maps ship with the offline guide. Styles 12–22 use flat game artwork. The two Kingdom hexes SVGs share the original tile layout and colours. Each hex has its own group for future animation, and the river-free edition omits the waterway paths. Pixel grove uses selected tiles from [Kenney’s CC0 Tiny Town pack](https://kenney.nl/assets/tiny-town). The decorative patterns and cells are illustrative.
+The guide and onboarding use the same offline Kingdom hexes SVG. Each elevation-coloured tile has its own group. To rebuild it, install the Python packages listed in `scripts/make_map.py` and run `python scripts/make_map.py` from the project root. The renderer uses the bundled ocean texture in `scripts/ocean-source.webp`.
 
 The coastal vignette in `public/assets/fale.webp` was generated with the built-in ImageGen tool as an interpretive illustration. Art direction: “An antique olive-ink engraving of coconut palms and an open-sided Samoan beach fale on a quiet coast, with a distant volcanic island and hatched waves on ivory paper.” Interface icons by Lucide (ISC), map UI by Leaflet (BSD-2-Clause).
 

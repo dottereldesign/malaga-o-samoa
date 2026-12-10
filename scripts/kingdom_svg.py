@@ -44,7 +44,7 @@ def tile_elements(land, elevation):
                    f'fill="#{palette[idx]}" stroke="#{borders[idx]}" stroke-width="1"/></g>')
 
 
-def render_kingdom_maps(directory, original, land, elevation, coastline, streams):
+def render_kingdom_map(dest, original, land, elevation, coastline):
     h, w = land.shape
     outline = " ".join(path_data(ring) + "Z" for ring in coastline)
     background = ocean_image(original, land)
@@ -56,10 +56,4 @@ def render_kingdom_maps(directory, original, land, elevation, coastline, streams
 <g id="kingdom-tiles">
 {tiles}
 </g>'''
-    waterways = [f'<path d="{path_data(points)}" stroke-width="{width:g}"/>' for points, width in streams]
-    rivers = ('<g id="kingdom-rivers" fill="none" stroke="#55bfc4" stroke-linejoin="round" stroke-linecap="round">\n'
-              + "\n".join(waterways) + "\n</g>")
-    for suffix, river_layer in [("", rivers), ("-dry", "")]:
-        dest = directory / f"map-kingdom-hexes{suffix}.svg"
-        dest.write_text(shared + "\n" + river_layer + "\n</g>\n</svg>\n", encoding="utf8", newline="\n")
-        print(f"Rendered {dest.name} ({dest.stat().st_size//1024} KiB)", flush=True)
+    dest.write_text(shared + "\n\n</g>\n</svg>\n", encoding="utf8", newline="\n")

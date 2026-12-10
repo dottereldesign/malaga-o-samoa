@@ -259,11 +259,7 @@ $("#search").onclick = () => {
 $("#credits").onclick = () =>
   modal(
     `<span class="kicker">Cartography</span><h2>Map credits</h2><p>Coastlines from Natural Earth. Mapzen Terrain Tiles use global SRTM and GMTED2010 elevations courtesy of USGS and ETOPO1 from NOAA. Pins mark approximate visitor areas.</p>
-    <p>Satellite and Infrared canopy use a 2021 Sentinel-2 annual composite. Land cover shows the WorldCover surface classes. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.</p>
-    ${link("https://esa-worldcover.org/en/data-access", "ESA WorldCover · CC BY 4.0")}
-    <p>Flat game maps use decorative terrain patterns. Pixel grove uses tiles from Kenney.</p>
-    ${link("https://kenney.nl/assets/tiny-town", "Tiny Town · CC0")}
-    <p>Roads and waterways © OpenStreetMap contributors, from the January 2026 Geofabrik Samoa extract.</p>
+    <p>Kingdom hexes uses elevation-coloured tiles. Visitor service locations © OpenStreetMap contributors.</p>
     ${link("https://www.openstreetmap.org/copyright", "OpenStreetMap · ODbL")}${link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth · public domain")}${link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Terrain sources and attribution")}`,
   );
 document.addEventListener("click", (e) => {

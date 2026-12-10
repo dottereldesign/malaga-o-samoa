@@ -220,94 +220,37 @@ test("activity filters change pins and the place card; guide topics retain their
   await expect(page.locator("dialog")).toContainText("palusami");
 });
 
-test("map style arrows wrap and remember the map without moving its pins", async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("malaga-map-style")) localStorage.setItem("malaga-map-style", "map-citrus");
-  });
-  await page.goto("./");
-  await enterGuide(page);
-  const filter = page.getByRole("button", { name: "Filter map places" });
-  await filter.click();
-  await page.getByRole("button", { name: "Food & markets", exact: true }).click();
-  const mapImage = page.locator(".leaflet-image-layer");
-  await expect(page.locator("#map")).toHaveCSS("background-color", "rgb(0, 43, 127)");
-  await expect(page.locator("#map-style-name")).toHaveText("1/22 · Island relief");
-  const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
-  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-  await expect.poll(() => mapImage.evaluate(image => image.offsetWidth)).toBeGreaterThan(initialWidth);
-  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
-  const size = await mapImage.boundingBox();
-  const previous = page.getByRole("button", { name: "Previous map style" });
-  const next = page.getByRole("button", { name: "Next map style" });
-  await previous.click();
-  await expect(page.locator("#map-style-name")).toHaveText("22/22 · Treasure trail");
-  const images = new Set();
-  for (let i = 0; i < 22; i++) {
-    await next.click();
-    await mapImage.evaluate(image => image.decode());
-    images.add(await mapImage.getAttribute("src"));
-  }
-  expect(images.size).toBe(22);
-  expect(await mapImage.boundingBox()).toEqual(size);
-  await expect(filter).toContainText("Food & markets");
-  await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
-  await page.reload();
-  await enterGuide(page);
-  await expect(page.locator("#map-style-name")).toContainText("Treasure trail");
-  for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
-    await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  }
-});
-
-test("Kingdom hexes preserves pin alignment when switching rivers at close zoom", async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("malaga-map-style")) localStorage.setItem("malaga-map-style", "map-kingdom-hexes");
-  });
+test("toggle designs wrap, persist and keep the river-free map in place", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-map-style", "map-satellite"));
   await page.goto("./");
   await enterGuide(page);
   const terrain = page.locator(".leaflet-image-layer");
-  const style = page.locator("#map-style-name");
-  const pin = page.locator(".leaflet-marker-icon.chosen");
-  async function inspectSvg() {
-    return terrain.evaluate(async image => {
-      await image.decode();
-      const response = await fetch(image.currentSrc);
-      const svg = new DOMParser().parseFromString(await response.text(), "image/svg+xml");
-      const tiles = [...svg.querySelectorAll("#kingdom-tiles > g[id^='hex-']")];
-      return {
-        terrain: svg.querySelector("#kingdom-tiles")?.outerHTML,
-        bounds: svg.documentElement.getAttribute("viewBox"),
-        hasRivers: Boolean(svg.querySelector("#kingdom-rivers path")),
-        tileCount: tiles.length,
-        uniqueTiles: new Set(tiles.map(tile => tile.id)).size,
-      };
-    });
-  }
-  await expect(style).toHaveText("12/22 · Kingdom hexes");
-  await expect(terrain).toHaveAttribute("src", /map-kingdom-hexes\.svg$/);
-  const withRivers = await inspectSvg();
-  expect(withRivers.hasRivers).toBe(true);
-  expect(withRivers.tileCount).toBeGreaterThan(100);
-  expect(withRivers.uniqueTiles).toBe(withRivers.tileCount);
-  const initial = await terrain.boundingBox();
-  await page.getByRole("button", {name: "Zoom in", exact: true}).click();
-  await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeGreaterThan(initial.width);
-  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
-  const bounds = await terrain.boundingBox();
-  await expect(pin).toHaveCount(1);
-  const marker = await pin.boundingBox();
-
-  await page.getByRole("button", {name: "Next map style"}).click();
-  await expect(style).toHaveText("13/22 · Kingdom hexes · No rivers");
   await expect(terrain).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
-  const dry = await inspectSvg();
-  expect(dry.hasRivers).toBe(false);
-  expect(dry.bounds).toBe(withRivers.bounds);
-  expect(dry.terrain).toBe(withRivers.terrain);
-  expect(await terrain.boundingBox()).toEqual(bounds);
-  expect(await pin.boundingBox()).toEqual(marker);
+  const toggle = page.getByRole("group", {name: "Choose island"});
+  const controls = page.getByRole("group", {name: "Island toggle style"});
+  const picker = await controls.boundingBox();
+  const islands = await toggle.boundingBox();
+  const atlas = await page.locator("#atlas").boundingBox();
+  expect(picker.y + picker.height).toBeLessThanOrEqual(islands.y);
+  expect(islands.y + islands.height).toBeGreaterThan(atlas.y + atlas.height - 20);
+  const initial = await terrain.boundingBox();
+  const next = controls.getByRole("button", {name: "Next toggle style"});
+  const styles = new Set();
+  for (let i = 0; i < 8; i++) {
+    styles.add(await toggle.getAttribute("data-style"));
+    await next.click();
+  }
+  expect(styles.size).toBe(8);
+  await expect(toggle).toHaveAttribute("data-style", "Flag badge");
+  expect(await terrain.boundingBox()).toEqual(initial);
+  const savaii = toggle.getByRole("button", {name: "Savaiʻi"});
+  await savaii.click();
+  await expect(savaii).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle.getByRole("button", {name:"Upolu"})).toHaveAttribute("aria-pressed","false");
+  await controls.getByRole("button", {name:"Previous toggle style"}).click();
   await page.reload();
   await enterGuide(page);
+  await expect(toggle).toHaveAttribute("data-style","Classic");
   await expect(terrain).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
 });
 
@@ -648,7 +591,7 @@ test("island names always use Gazette lettering", async ({ page }) => {
     await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
   }
   await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Next map style" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next toggle style" })).toBeVisible();
 });
 
 test("both island toggles centre the land in the visible frame above the card", async ({ page }) => {

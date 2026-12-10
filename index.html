@@ -47,10 +47,6 @@
       <section id="explore" aria-label="Map of Samoa">
         <div id="atlas">
           <div id="map" aria-label="Interactive map of Samoa"></div>
-          <div id="islands" role="group" aria-label="Choose island">
-            <button data-island="Savaiʻi">Savaiʻi</button>
-            <button data-island="Upolu">Upolu</button>
-          </div>
           <button class="activity-filter" id="activity-filter" aria-label="Filter map places" aria-haspopup="dialog"></button>
           <button id="locate" aria-label="Show demo location in Apia" title="Show demo location in Apia"></button>
           <div class="zoom">
@@ -58,10 +54,16 @@
             ><button id="minus" aria-label="Zoom out">−</button>
           </div>
           <button id="credits" class="credit">Map credits</button>
-          <div class="map-styles" role="group" aria-label="Map style">
-            <button id="previous-style" aria-label="Previous map style"></button>
-            <output id="map-style-name" aria-live="polite"></output>
-            <button id="next-style" aria-label="Next map style"></button>
+          <div class="island-controls">
+            <div class="toggle-variants" role="group" aria-label="Island toggle style">
+              <button id="previous-toggle" aria-label="Previous toggle style"></button>
+              <output id="toggle-style-name" aria-live="polite"></output>
+              <button id="next-toggle" aria-label="Next toggle style"></button>
+            </div>
+            <div id="islands" role="group" aria-label="Choose island">
+              <button data-island="Savaiʻi">Savaiʻi</button>
+              <button data-island="Upolu">Upolu</button>
+            </div>
           </div>
         </div>
         <article id="card" aria-live="polite"></article>
@@ -84,7 +86,7 @@
             <p>Find your bearings on the islands. Share your location to see where you are on this map of Samoa.</p>
             <figure class="tour-atlas">
               <div class="tour-map-camera">
-                <img src="./assets/samoa-relief.webp" alt="Savaiʻi to the northwest and Upolu to the southeast" />
+                <img src="./assets/map-kingdom-hexes-dry.svg" alt="Savaiʻi to the northwest and Upolu to the southeast" />
                 <span class="tour-island savaii">Savaiʻi</span><span class="tour-island upolu">Upolu</span>
                 <span id="tour-dot"><b id="tour-pin-label">Apia</b></span>
               </div>
