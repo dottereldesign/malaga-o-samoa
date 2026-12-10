@@ -24,11 +24,11 @@ def ocean_image(original, land):
 
 
 def tile_elements(land, elevation):
-    """Use the original raster renderer's radius, stagger, colour thresholds and grove rule."""
+    """Draw one flat hex per tile, coloured by its elevation band."""
     h, w = land.shape
     height = gaussian_filter(elevation, 6)
     radius = 12
-    palette = ["edcc68", "b5cd4a", "91c448", "67ab48", "458d51", "288473"]
+    palette = ["edcc68", "b5cd4a", "91c448", "67ab48", "458d51", "b88346"]
     borders = ["".join(f"{int(channel*.90):02x}" for channel in bytes.fromhex(colour)) for colour in palette]
     for row, y in enumerate(np.arange(-radius, h + radius, radius * 1.5)):
         centers = np.arange(-radius, w + 2 * radius, radius * math.sqrt(3)) + (row % 2) * radius * .866
@@ -40,12 +40,8 @@ def tile_elements(land, elevation):
             points = [(x + radius*math.cos(math.radians(k)), y + radius*math.sin(math.radians(k)))
                       for k in range(30, 390, 60)]
             coords = " ".join(f"{px:.2f},{py:.2f}" for px, py in points)
-            tile = (f'<g id="hex-{row}-{col}"><polygon points="{coords}" '
-                    f'fill="#{palette[idx]}" stroke="#{borders[idx]}" stroke-width="1"/>')
-            if idx >= 3 and (a+b) % 3 == 0:
-                trees = [path_data([(x+off-2, y+2), (x+off, y-4), (x+off+2, y+2)]) + "Z" for off in (-3, 2)]
-                tile += f'<path d="{" ".join(trees)}" fill="#216d4b"/>'
-            yield tile + "</g>"
+            yield (f'<g id="hex-{row}-{col}"><polygon points="{coords}" '
+                   f'fill="#{palette[idx]}" stroke="#{borders[idx]}" stroke-width="1"/></g>')
 
 
 def render_kingdom_maps(directory, original, land, elevation, coastline, streams):
