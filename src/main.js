@@ -254,6 +254,7 @@ const creditGroups = [
   ["Samoan language", phraseSources],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
   ["Artwork & icons", [
+    ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],
     ["OpenAI ImageGen", null, "Coastal fale illustration"],
