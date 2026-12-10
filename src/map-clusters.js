@@ -51,7 +51,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   const badges = L.layerGroup().addTo(map);
   const leaders = L.layerGroup().addTo(map);
   let pins = [], expanded, selected, pendingGroup;
-  let zooming = false;
+  let zooming = false, revealed;
 
   function cancelPendingGroup() { pendingGroup = undefined; }
   const inputEvents = ["pointerdown", "wheel", "keydown"];
@@ -62,6 +62,12 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
 
   function select(marker) {
     selected = marker;
+    if (revealed && revealed.marker !== marker) {
+      revealed = undefined;
+      render();
+    } else updateBadges();
+  }
+  function updateBadges() {
     badges.eachLayer(badge => {
       badge.getElement().classList.toggle("chosen", badge.members.includes(selected));
     });
@@ -116,10 +122,15 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     if (expanded && Math.abs(expanded.zoom - map.getZoom()) > 0.01) expanded = undefined;
     badges.clearLayers();
     leaders.clearLayers();
-    const groups = groupPins(map, pins.filter(pin => !expanded?.members.has(pin)));
+    const focused = revealed?.zoom === map.getZoom() && pins.find(pin => pin.marker === revealed.marker);
+    const groups = groupPins(map, pins.filter(pin => pin !== focused && !expanded?.members.has(pin)));
     const occupied = groups.map(group => group.center);
     occupied.push(map.project(waypoint.getLatLng()));
     const singles = new Map();
+    if (focused) {
+      singles.set(focused, focused.location);
+      occupied.push(map.project(focused.location));
+    }
     for (const group of groups) {
       if (group.pins.length === 1) singles.set(group.pins[0], group.pins[0].location);
       else addBadge(group);
@@ -155,18 +166,20 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       if (expanded.focus) expanded.members.values().next().value.marker.getElement().focus({ preventScroll: true });
       expanded.focus = expanded.scatter = false;
     }
-    select(selected);
+    updateBadges();
   }
 
   function collapse() {
     cancelPendingGroup();
-    if (!expanded) return;
+    if (!expanded && !revealed) return;
     expanded = undefined;
+    revealed = undefined;
     render();
   }
 
   function setMarkers(markers) {
     cancelPendingGroup();
+    revealed = undefined;
     // Expanded markers can be offset. Restore their geographic coordinates
     // before taking a snapshot of the next filtered set.
     for (const pin of pins) {
@@ -191,5 +204,9 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     });
     render();
   });
-  return { setMarkers, select, collapse, isExpanded: () => Boolean(expanded) };
+  function reveal(marker, zoom) {
+    revealed = { marker, zoom };
+    if (map.getZoom() === zoom) render();
+  }
+  return { setMarkers, select, reveal, collapse, isExpanded: () => Boolean(expanded) };
 }

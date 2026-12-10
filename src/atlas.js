@@ -271,6 +271,23 @@ export function atlas(onSelect, onVisibleIsland) {
     const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + step));
     map.setZoomAround(visibleSize().divideBy(2), zoom);
   }
+  function focusPlace(place) {
+    beginExploring();
+    if (zooming) {
+      afterZoom = () => focusPlace(place);
+      return;
+    }
+    map.closePopup();
+    clusters.collapse();
+    const zoom = map.getMaxZoom();
+    const marker = markers.get(place.id);
+    clusters.reveal(marker, zoom);
+    marker.setZIndexOffset(1000);
+    map.setView(cameraCenter(place.xy, zoom), zoom, {
+      animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      pan: { duration: 0.55 },
+    });
+  }
   document.querySelector("#plus").onclick = () => zoomBy(map.options.zoomDelta);
   document.querySelector("#minus").onclick = () => zoomBy(-map.options.zoomDelta);
   function filter(matches, points = [], serviceGlyph = "") {
@@ -294,5 +311,5 @@ export function atlas(onSelect, onVisibleIsland) {
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, filter, locate, setWaypoint };
+  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint };
 }

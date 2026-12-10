@@ -351,8 +351,11 @@ document.addEventListener("click", (e) => {
       true, true,
     );
   if (d.place) {
+    const fromSaved = tab === "Saved" && page.contains(b);
+    const place = byId(d.place);
     if (dialog.open) dialog.close();
-    selectPlace(byId(d.place), true);
+    selectPlace(place, !fromSaved);
+    if (fromSaved) maps.focusPlace(place);
   }
   if (d.save !== undefined) {
     saved.has(selected.id) ? saved.delete(selected.id) : saved.add(selected.id);

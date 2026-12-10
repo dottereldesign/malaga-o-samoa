@@ -55,6 +55,32 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
+test("opening a saved stop animates to its pin above the card", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-saved", JSON.stringify(["apia", "saleaula"])));
+  await page.goto("./");
+  await enterGuide(page);
+  const terrain = page.locator(".leaflet-image-layer");
+  const overview = await terrain.evaluate(el => el.offsetWidth);
+  for (const [id, title, motion] of [["apia", "Apia", "no-preference"], ["saleaula", "Saleaula Lava Field", "reduce"]]) {
+    await page.locator('#nav [data-tab="Saved"]').click();
+    await page.emulateMedia({ reducedMotion: motion });
+    if (motion === "no-preference") {
+      await page.locator("#map").evaluate(el => el.addEventListener("transitionstart", () => el.dataset.animated = "true", {once:true}));
+    }
+    await page.locator(`#page [data-place="${id}"]`).click();
+    if (motion === "no-preference") await expect(page.locator("#map")).toHaveAttribute("data-animated", "true");
+    await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(overview);
+    const marker = page.locator("#map .placepin.chosen");
+    await expect(marker).toBeVisible();
+    await expect(page.locator("#card h2")).toContainText(title);
+    const frame = await page.locator("#atlas").boundingBox();
+    await expect.poll(async () => {
+      const pin = await marker.boundingBox();
+      return Math.hypot(pin.x + pin.width/2 - frame.x - frame.width/2, pin.y + pin.height/2 - frame.y - frame.height/2);
+    }).toBeLessThan(3);
+  }
+});
+
 test("island pans keep their scale and can reverse mid-crossing", async ({ page }) => {
   await page.clock.install();
   await page.goto("./");
