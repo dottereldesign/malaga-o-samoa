@@ -118,13 +118,14 @@ test("opening a saved stop animates to its pin above the card", async ({ page })
 
 test.describe("touch map controls", () => {
   test.use({ hasTouch: true });
-  test("pinch zoom works with stacked text controls", async ({ page, context }) => {
+  test("pinch zoom works with stacked icon controls", async ({ page, context }) => {
     await page.goto("./");
     await enterGuide(page);
-    await expect(page.locator(".map-actions svg")).toHaveCount(0);
+    await expect(page.locator(".map-actions svg")).toHaveCount(2);
     const filter = page.locator("#activity-filter"), locate = page.locator("#locate");
-    await expect(filter).toHaveText("Filter places");
-    await expect(locate).toHaveText("Show location");
+    await expect(filter).toHaveAccessibleName("Filter places");
+    await expect(locate).toHaveAccessibleName(/Show location/);
+    expect((await locate.boundingBox()).width).toBe(44);
     const top = await filter.boundingBox(), bottom = await locate.boundingBox();
     expect(top.x).toBe(bottom.x);
     expect(bottom.y - top.y - top.height).toBe(4);
@@ -774,13 +775,13 @@ test("button sounds respond once per activation and respect the saved mute prefe
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
 });
 
-test("location and filter tips appear in order and replay with the selected style", async ({ page }) => {
+test("location and filter icons appear in order with speech bubbles", async ({ page }) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
   const next = page.locator("#intro-next");
   await next.click();
   const picker = page.getByLabel("Map tip style");
-  await expect(picker).toBeHidden();
+  await expect(picker).toHaveCount(0);
   await page.emulateMedia({reducedMotion: "no-preference"});
   await page.locator("#tour-locate").click();
   const location = page.locator('[data-tip="location"]'), filter = page.locator('[data-tip="filter"]');
@@ -789,15 +790,12 @@ test("location and filter tips appear in order and replay with the selected styl
   await expect(location.locator(".tip-caption")).toBeVisible();
   await expect(filter).toBeHidden();
   await expect(filter.locator(".tip-caption")).toBeVisible();
-  const choices = await picker.locator("option").evaluateAll(options => options.map(option => option.value));
-  expect(choices).toHaveLength(10);
-  for (const style of choices) {
-    await picker.selectOption(style);
-    await expect(page.locator("#tour-map-tips")).toHaveAttribute("data-style", style);
+  for (const [tip, live] of [[location, "#locate"], [filter, "#activity-filter"]]) {
+    await expect(tip.locator(".tip-caption")).toHaveCSS("border-radius", "18px");
+    expect(await tip.locator(".tip-control").innerHTML()).toBe(await page.locator(live).innerHTML());
   }
   await next.click();
   await page.locator("#tour-back").click();
-  await expect(picker).toHaveValue(choices.at(-1));
   await expect(location.locator(".tip-control")).toBeVisible();
 });
 

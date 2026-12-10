@@ -48,8 +48,8 @@
         <div id="atlas">
           <div id="map" aria-label="Interactive map of Samoa"></div>
           <div class="map-actions">
-            <button id="activity-filter" aria-haspopup="dialog">Filter places</button>
-            <button id="locate" title="Show demo location in Apia">Show location</button>
+            <button id="activity-filter" aria-haspopup="dialog" aria-label="Filter places" data-map-icon="filter"></button>
+            <button id="locate" title="Show demo location in Apia" aria-label="Show location" data-map-icon="locate"></button>
           </div>
           <div class="island-controls">
             <div class="toggle-variants" role="group" aria-label="Island toggle style">
@@ -86,16 +86,15 @@
             </figure>
             <div id="tour-map-tips" aria-live="polite" hidden>
               <div class="map-tip" data-tip="filter" hidden>
-                <span class="tip-control">Filter places</span>
-                <span class="tip-caption" hidden>Choose a category to see matching places on the map.</span>
+                <span class="tip-control" aria-hidden="true" data-map-icon="filter"></span>
+                <span class="tip-caption" hidden>Tap the sliders to filter the map by category.</span>
               </div>
               <div class="map-tip" data-tip="location" hidden>
-                <span class="tip-control">Show location</span>
-                <span class="tip-caption" hidden>Use Show location anytime to bring your marker back into view.</span>
+                <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
+                <span class="tip-caption" hidden>Tap the compass anytime to bring your location back into view.</span>
               </div>
             </div>
             <button class="secondary" id="tour-locate">Use my location</button>
-            <select id="tour-tip-style" aria-label="Map tip style" title="Map tip style" hidden></select>
             <span role="status" id="tour-position" class="visually-hidden"></span>
           </section>
           <section class="tour-step" id="tour-places" hidden>

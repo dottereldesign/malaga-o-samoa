@@ -12,7 +12,7 @@ import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
 import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
-import { guideIcon } from "./guide-icons.js";
+import { animateGuideIcon, guideIcon } from "./guide-icons.js";
 import { icon } from "./icons.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
@@ -49,6 +49,9 @@ let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
 const matchesActivity = p => !activity || (activity === "Tours & activities"
   ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
+for (const control of document.querySelectorAll("[data-map-icon]")) {
+  control.innerHTML = guideIcon(control.dataset.mapIcon);
+}
 const filterButton = $("#activity-filter");
 const islandButtons = document.querySelectorAll("#islands [data-island]");
 let visibleIsland = selected.island;
@@ -86,13 +89,15 @@ function applyFilter(name) {
 const filterOption = (name, label, glyph) =>
   `<button data-filter="${name}" aria-pressed="${activity === name}">${glyph}<span>${label}</span></button>`;
 filterButton.onclick = () => {
+  animateGuideIcon(filterButton);
   modal(`<h2>Filter places</h2><div class="filter-options">${filterOption("", "All guide places", icon("map", 19))}
     ${Object.keys(activityTypes).map(name => filterOption(name, name, icon("layers", 19))).join("")}</div>
     <h3>Visitor services</h3><div class="filter-options">${Object.keys(visitorServices).map(name =>
       filterOption(name, name, serviceIcon(name))).join("")}</div>`);
 };
 renderFilter();
-$("#locate").onclick = () => {
+$("#locate").onclick = event => {
+  animateGuideIcon(event.currentTarget);
   if (selected.island !== locationIsland) {
     const first = places.find(p => p.island === locationIsland);
     if (serviceCategory) {
