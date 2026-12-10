@@ -1,43 +1,86 @@
+// A short pitched body and a soft, filtered tap give each control the same tactile character.
+// Frequencies are in Hz, duration in seconds, and level is linear peak gain.
+const clicks = {
+  press:   { from: 510, to: 340, duration: .041, level: .055 },
+  step:    { from: 430, to: 330, duration: .029, level: .038 },
+  back:    { from: 380, to: 245, duration: .043, level: .050 },
+  save:    { from: 500, to: 720, duration: .059, level: .058 },
+};
+
+function clickFor(control) {
+  if (control.matches("[data-save]")) return control.getAttribute("aria-pressed") === "true" ? "back" : "save";
+  if (control.matches("#tour-back, #tour-skip, [data-close], .leaflet-popup-close-button, [aria-expanded='true'], [data-page='-1'], [data-searchpage='-1'], details[open] > summary")) return "back";
+  if (control.matches("#plus, #minus, #previous-style, #next-style, [data-filter], [data-section], .leaflet-marker-icon")) return "step";
+  return "press";
+}
+
 export function setupNavSounds(toggle) {
   const key = "malaga-nav-sound";
   const Context = window.AudioContext || window.webkitAudioContext;
-  let context, buffer, gain;
+  let context, tap, output;
+  let sequence = 0, lastClick = -Infinity, lastControl;
   try { toggle.checked = localStorage.getItem(key) !== "off"; } catch {}
 
-  async function play() {
+  async function play(kind, control) {
     if (!toggle.checked || !Context) return;
+    const request = ++sequence;
     try {
-      context ??= new Context();
-      if (context.state !== "running") await context.resume();
-      gain ??= context.createGain();
-      gain.connect(context.destination);
-      gain.gain.value = 0.3;
-      buffer ??= fetch(import.meta.env.BASE_URL + "sounds/popper-empty.mp3")
-        .then(response => {
-          if (!response.ok) throw new Error("Sound unavailable");
-          return response.arrayBuffer();
-        })
-        .then(bytes => context.decodeAudioData(bytes))
-        .catch(error => { buffer = undefined; throw error; });
-      const recording = await buffer;
-      if (!toggle.checked) return;
-      // The sprite has five recordings, one per second, each with a release at +200 ms.
-      const sample = 1 + Math.floor(Math.random() * 5);
-      const now = context.currentTime;
-      for (const [delay, offset, duration] of [[0, sample, .19], [.065, sample + .2, .79]]) {
-        const source = context.createBufferSource();
-        source.buffer = recording;
-        source.connect(gain);
-        source.start(now + delay, offset, duration);
+      if (!context) {
+        context = new Context();
+        output = context.createGain();
+        output.connect(context.destination);
+        // Smooth the noise at the source to keep the attack soft on headphones.
+        tap = context.createBuffer(1, Math.ceil(context.sampleRate * .018), context.sampleRate);
+        const samples = tap.getChannelData(0);
+        let previous = 0;
+        const blend = 1 - Math.exp(-2 * Math.PI * 1300 / context.sampleRate);
+        for (let i = 0; i < samples.length; i++) {
+          previous += blend * (Math.random() * 2 - 1 - previous);
+          samples[i] = previous * Math.min(1, i / (context.sampleRate * .002)) * Math.exp(-6 * i / samples.length);
+        }
       }
-    } catch { /* Navigation also works when audio playback is unavailable. */ }
+      if (context.state !== "running") await context.resume();
+      const now = context.currentTime;
+      if (!toggle.checked || request !== sequence || (control === lastControl && now - lastClick < .055)) return;
+      lastClick = now;
+      lastControl = control;
+      const { from, to, duration, level } = clicks[kind];
+      const body = context.createOscillator();
+      const noise = context.createBufferSource();
+      const envelope = context.createGain();
+      noise.buffer = tap;
+      body.frequency.setValueAtTime(from, now);
+      body.frequency.exponentialRampToValueAtTime(to, now + duration);
+      envelope.gain.setValueAtTime(0, now);
+      envelope.gain.linearRampToValueAtTime(level, now + .003);
+      envelope.gain.exponentialRampToValueAtTime(.00001, now + duration);
+      body.connect(envelope);
+      noise.connect(envelope);
+      envelope.connect(output);
+      body.onended = () => { body.disconnect(); noise.disconnect(); envelope.disconnect(); };
+      noise.start(now);
+      body.start(now);
+      body.stop(now + duration);
+    } catch { /* Controls remain usable when the device cannot play sound. */ }
   }
 
-  document.querySelector("#nav").addEventListener("click", event => {
-    if (event.target.closest("button")) void play();
-  });
-  toggle.onchange = () => {
-    if (gain && !toggle.checked) gain.gain.value = 0;
-    try { localStorage.setItem(key, toggle.checked ? "on" : "off"); } catch {}
-  };
+  // Capture before controls redraw themselves or Leaflet consumes the event.
+  document.addEventListener("click", event => {
+    const control = event.target.closest?.("button, a[href], summary, [role='button']");
+    if (control && !control.closest(":disabled, [aria-disabled='true'], [inert]")) void play(clickFor(control), control);
+  }, true);
+  document.addEventListener("keydown", event => {
+    const marker = event.target.closest?.(".leaflet-marker-icon[role='button']");
+    if (!marker || event.repeat) return;
+    const customSpace = marker.matches(".map-cluster, .placepin:not(.service-pin)");
+    if (event.key === "Enter" || (customSpace && event.key === " ")) void play("step", event.target);
+  }, true);
+  document.addEventListener("change", event => {
+    if (event.target === toggle) {
+      sequence++;
+      if (output) output.gain.value = toggle.checked ? 1 : 0;
+      try { localStorage.setItem(key, toggle.checked ? "on" : "off"); } catch {}
+    }
+    if (event.target.matches("select, input[type='checkbox'], input[type='radio']")) void play("step", event.target);
+  }, true);
 }

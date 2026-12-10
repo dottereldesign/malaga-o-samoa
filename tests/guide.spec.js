@@ -505,3 +505,32 @@ test("the monthly offer can be skipped from a short screen outside Samoa", async
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   await expect(page.getByRole("button", {name:"Show demo location in Apia"})).toBeVisible();
 });
+
+test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.clickCount = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.clickCount++;
+      return start.apply(this, args);
+    };
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(2);
+  const sound = page.getByRole("checkbox", { name: "Button sounds" });
+  await sound.uncheck();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  expect(await page.evaluate(() => window.clickCount)).toBe(2);
+  await page.reload();
+  await enterGuide(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(sound).not.toBeChecked();
+  expect(await page.evaluate(() => window.clickCount)).toBe(0);
+  await sound.focus();
+  await sound.press("Space");
+  await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
+});
