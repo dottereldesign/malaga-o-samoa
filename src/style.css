@@ -372,9 +372,6 @@ h2 {
   pointer-events: none;
 }
 #card .actions .secondary { background-color: var(--paper); }
-.art-picker { display: inline-flex; align-items: center; flex: none; margin-left: auto; border: 1px solid var(--line); border-radius: 20px; background: white; }
-.art-picker button { display: grid; place-items: center; width: 29px; height: 32px; color: var(--olive); }
-.art-picker output { font: 600 11px var(--sans); font-variant-numeric: tabular-nums; }
 @media (max-width: 420px) {
   .card-copy p { font-size: clamp(13px, 3.65vw, 14px); line-height: 1.3; margin-top: 6px; }
 }

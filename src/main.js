@@ -102,24 +102,6 @@ $("#locate").onclick = () => {
   maps.locate();
 };
 const byId = (id) => places.find((p) => p.id === id);
-const coastalArt = [
-  ["places/lalomanu.webp", "Original sketch"],
-  ["lalomanu-palm.webp", "Palm canopy"],
-  ["lalomanu-fale.webp", "Beach fale"],
-  ["lalomanu-shore.webp", "Shoreline"],
-];
-const artKey = "malaga-lalomanu-art";
-let artIndex = 0;
-try { artIndex = Math.max(0, coastalArt.findIndex(([file]) => file === localStorage.getItem(artKey))); } catch {}
-function showPlaceArt(place) {
-  const file = place.id === "lalomanu" ? coastalArt[artIndex][0] : `places/${place.id}.webp`;
-  $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/${file}")`);
-  const count = $("#card .art-picker output");
-  if (!count) return;
-  const name = coastalArt[artIndex][1];
-  count.innerHTML = `${artIndex + 1}/${coastalArt.length}<span class="visually-hidden"> · ${name}</span>`;
-  count.title = name;
-}
 function selectPlace(p, fit = false, pan = false) {
   if (!matchesActivity(p)) {
     activity = "";
@@ -153,13 +135,10 @@ function renderCard() {
   $("#card").innerHTML =
     `<div class="handle"></div>
   <div class="card-copy"><div class="card-head"><h2>${p.name}</h2>
-    ${p.id === "lalomanu" ? `<div class="art-picker" role="group" aria-label="Compare Lalomanu illustrations">
-      <button data-art="-1" aria-label="Previous illustration">${icon("prev", 15)}</button><output></output>
-      <button data-art="1" aria-label="Next illustration">${icon("next", 15)}</button></div>` : ""}
     <button class="save" data-save aria-pressed="${has}" title="${has ? "Remove from saved places" : "Save this place"}">${icon(has ? "check" : "frangipani", 18)}<span>${has ? "Saved" : "Save"}</span></button></div>
     <small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
-  showPlaceArt(p);
+  $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
 }
 function updateNav() {
   if (!$("#menu-button")) $("#nav").innerHTML = navTabs
@@ -333,12 +312,6 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
-  if (d.art) {
-    artIndex = (artIndex + Number(d.art) + coastalArt.length) % coastalArt.length;
-    showPlaceArt(selected);
-    try { localStorage.setItem(artKey, coastalArt[artIndex][0]); } catch {}
-    return;
-  }
   if (d.membership !== undefined) {
     openSettings();
     settingsPanel.querySelector("#membership-preview").hidden = false;
