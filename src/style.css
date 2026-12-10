@@ -338,7 +338,6 @@ h2 {
   margin: 5px 0 6px;
 }
 .location {
-  color: var(--emerald);
   font: 600 10px/1.4 var(--sans);
   letter-spacing: 1px;
 }
