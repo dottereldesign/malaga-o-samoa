@@ -744,3 +744,5 @@ input {
 @media (prefers-reduced-motion: reduce) {
   #menu-sheet { transition: none; }
 }
+.nav-sound-setting { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; color: var(--ink); font: 500 13px/1.4 system-ui; cursor: pointer; }
+.nav-sound-setting input { accent-color: var(--olive); }

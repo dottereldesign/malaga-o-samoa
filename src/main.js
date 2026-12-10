@@ -4,6 +4,7 @@ import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { startLoader } from "./loader.js";
 import "./style.css";
+import { setupNavSounds } from "./nav-sounds.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
@@ -309,6 +310,7 @@ dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
 updateNav();
+setupNavSounds();
 setupNavMotion(() => {
   maps ??= atlas(selectPlace);
   showTab("Map");
