@@ -651,6 +651,29 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator(".header-wordmark")).toBeVisible();
 });
 
+test("onboarding progress and forward button stay anchored on every step", async ({page}) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("./");
+  await page.locator("#portrait-loader").waitFor({state: "detached"});
+  const next = page.locator("#intro-next");
+  const positions = () => Promise.all([next, page.locator("#tour-progress")].map(el => el.boundingBox()));
+  for (const [width, height] of [[480, 990], [320, 568], [844, 390], [568, 320]]) {
+    await page.setViewportSize({width, height});
+    await expect(next).toBeVisible();
+    const initial = await positions();
+    for (let step = 2; step <= 4; step++) {
+      await next.click();
+      await expect(page.locator("#tour-count")).toHaveText(`Step ${step} of 4`);
+      expect(await positions()).toEqual(initial);
+      if (step === 2) await page.locator("#tour-locate").click();
+    }
+    for (let step = 3; step >= 1; step--) {
+      await page.locator("#tour-back").click();
+      expect(await positions()).toEqual(initial);
+    }
+  }
+});
+
 test("the first tour step fits mobile screens and uses the app emerald", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("malaga-tour-green", "Lime"));
   await page.emulateMedia({reducedMotion:"reduce"});
