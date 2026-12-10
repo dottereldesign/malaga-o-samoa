@@ -1,5 +1,6 @@
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
+import { setupMapTips } from "./tour-map-tips.js";
 
 const gentleRise = [
   { opacity: 0, transform: "translateY(10px)" },
@@ -78,6 +79,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   locate.insertAdjacentHTML("afterbegin", icon("locate", 17));
 
   const camera = tour.querySelector(".tour-map-camera");
+  const mapTips = setupMapTips(byId("tour-location"));
   function markLocation(lat, lon, label) {
     const [[south, west], [north, east]] = bounds;
     const mercator = angle => Math.asinh(Math.tan(angle * Math.PI / 180));
@@ -105,6 +107,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       { duration: 950, easing: "ease-in-out" });
   }
   locate.onclick = () => {
+    mapTips.play(!locationShown);
     locationShown = true;
     reminderAnimation?.cancel();
     locate.classList.remove("needs-location");
@@ -114,6 +117,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   };
 
   function showStep(index) {
+    if (index === 1 && locationShown) mapTips.play();
+    else mapTips.stop();
     step = index;
     back.hidden = index === 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);

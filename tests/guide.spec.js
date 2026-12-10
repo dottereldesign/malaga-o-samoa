@@ -774,6 +774,33 @@ test("button sounds respond once per activation and respect the saved mute prefe
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
 });
 
+test("location and filter tips appear in order and replay with the selected style", async ({ page }) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("./");
+  const next = page.locator("#intro-next");
+  await next.click();
+  const picker = page.getByLabel("Map tip style");
+  await expect(picker).toBeHidden();
+  await page.emulateMedia({reducedMotion: "no-preference"});
+  await page.locator("#tour-locate").click();
+  const location = page.locator('[data-tip="location"]'), filter = page.locator('[data-tip="filter"]');
+  await expect(location.locator(".tip-control")).toBeVisible();
+  await expect(location.locator(".tip-caption")).toBeHidden();
+  await expect(location.locator(".tip-caption")).toBeVisible();
+  await expect(filter).toBeHidden();
+  await expect(filter.locator(".tip-caption")).toBeVisible();
+  const choices = await picker.locator("option").evaluateAll(options => options.map(option => option.value));
+  expect(choices).toHaveLength(10);
+  for (const style of choices) {
+    await picker.selectOption(style);
+    await expect(page.locator("#tour-map-tips")).toHaveAttribute("data-style", style);
+  }
+  await next.click();
+  await page.locator("#tour-back").click();
+  await expect(picker).toHaveValue(choices.at(-1));
+  await expect(location.locator(".tip-control")).toBeVisible();
+});
+
 test("the location preview flies from the island overview to Apia", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");

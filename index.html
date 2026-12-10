@@ -84,7 +84,18 @@
                 <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
               </div>
             </figure>
+            <div id="tour-map-tips" aria-live="polite" hidden>
+              <div class="map-tip" data-tip="filter" hidden>
+                <span class="tip-control">Filter places</span>
+                <span class="tip-caption" hidden>Choose a category to see matching places on the map.</span>
+              </div>
+              <div class="map-tip" data-tip="location" hidden>
+                <span class="tip-control">Show location</span>
+                <span class="tip-caption" hidden>Use Show location anytime to bring your marker back into view.</span>
+              </div>
+            </div>
             <button class="secondary" id="tour-locate">Use my location</button>
+            <select id="tour-tip-style" aria-label="Map tip style" title="Map tip style" hidden></select>
             <span role="status" id="tour-position" class="visually-hidden"></span>
           </section>
           <section class="tour-step" id="tour-places" hidden>

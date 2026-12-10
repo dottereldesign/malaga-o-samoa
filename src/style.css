@@ -604,7 +604,7 @@ input {
   display: grid;
   gap: 4px;
 }
-.map-actions button {
+.map-actions button, .tip-control {
   min-height: 44px;
   padding: 4px 8px;
   background: var(--paper);
@@ -819,6 +819,42 @@ input {
 #tour-dot.near-top b { top: 16px; bottom: auto; }
 #tour-dot.near-edge b { right: 0; left: auto; }
 #tour-locate.needs-location { border-color: #ce1126; box-shadow: inset 0 0 0 1px #ce1126; }
+#tour-map-tips {
+  position: absolute; right: 0; bottom: 72px; width: min(100%, 390px);
+  overflow: hidden; display: grid; gap: 6px; pointer-events: none;
+}
+.map-tip {
+  display: grid; grid-template-columns: minmax(0, 1fr) 100px;
+  align-items: end; gap: 8px; padding-left: 12px;
+}
+.tip-control { grid-area: 1 / 2; display: flex; align-items: center; }
+.tip-caption {
+  grid-area: 1 / 1; justify-self: end; align-self: center; position: relative;
+  padding: 9px 12px; color: #273a30; background: #fffdf4; border-radius: 5px;
+  border-left: 3px solid var(--emerald); font: 500 13px/1.4 var(--sans);
+}
+#tour-tip-style {
+  position: absolute; bottom: 16px; right: var(--tour-inset); max-width: 44%;
+  height: 42px; padding: 0 6px; background: white; border: 1px solid var(--line);
+  border-radius: 8px; font: 600 12px var(--sans); color: var(--ink);
+}
+#tour-map-tips[data-style="Tide line"] .tip-caption { border: 0; border-bottom: 3px solid #73c9cf; border-radius: 10px 10px 0 0; background: #144d60; color: white; }
+#tour-map-tips[data-style="Postcard"] .tip-caption { background: #fff2da; border: 2px dashed #9c7954; border-radius: 2px; color: #513c2b; }
+#tour-map-tips[data-style="Spotlight"] .tip-caption { background: #182530; color: white; border: 1px solid #ffffff80; border-radius: 12px; }
+#tour-map-tips[data-style="Ribbon"] .tip-caption { background: #006947; color: white; border: 0; border-radius: 16px 0 0 16px; padding-left: 16px; }
+#tour-map-tips[data-style="Island stamp"] .tip-caption { background: #ffe7d9; color: #663628; border: 3px double #a9573d; border-radius: 8px; }
+#tour-map-tips[data-style="Foldout"] .tip-caption { border: 0; border-top: 3px solid #9d8339; background: linear-gradient(95deg,#fff9e4 88%,#e9dfbf 88%); transform-origin: top; padding-right: 24px; }
+#tour-map-tips[data-style="Lantern"] .tip-caption { background: #48320f; color: #fff3cd; border: 1px solid #efc46c; border-radius: 16px; }
+#tour-map-tips[data-style="Margin note"] .tip-caption { background: #ecf5f1; border: 0; border-left: 5px double #49776a; border-radius: 0; color: #234a40; }
+#tour-map-tips[data-style="Speech bubble"] .tip-caption { background: white; border: 0; border-radius: 18px; transform-origin: right center; }
+#tour-map-tips[data-style="Speech bubble"] .tip-caption::after { content: ""; position: absolute; top: 50%; right: -5px; width: 10px; height: 10px; background: white; transform: translateY(-50%) rotate(45deg); }
+@media (max-height: 480px) and (orientation: landscape) {
+  #tour-map-tips { bottom: 46px; gap: 3px; }
+  .tip-control { min-height: 32px; }
+  .tip-caption { padding-block: 4px; font-size: 12px; }
+  #tour-tip-style, #tour-locate { bottom: 5px; }
+  #tour-tip-style { height: 32px; }
+}
 .tour-place { position: relative; padding: 22px; margin: 18px 0; background: #faf9f2; border: 1px solid #d9decb; border-radius: 16px; }
 .tour-place .save { float: right; }
 .tour-place h3 { font: 600 32px var(--serif); margin: 0 0 2px; }
