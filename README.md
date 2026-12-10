@@ -29,7 +29,7 @@ Pushes to main build and deploy the static site using GitHub Pages Actions. The 
 
 | Visitor question | Implementation and source |
 | --- | --- |
-| Where can I go on this island? | Switch islands, search, or tap eight place pins. The initial selection is Lalomanu. Each entry links to its [Samoa Tourism Authority place or activity listing](https://www.samoa.travel/plan-book/sites-attractions/). |
+| Where can I go on this island? | Switch islands, search, filter by activity, or tap the fourteen place pins. The initial selection is Lalomanu. Each entry links to its [Samoa Tourism Authority place or activity listing](https://www.samoa.travel/plan-book/sites-attractions/). |
 | What should I bring or ask before entering? | The handbook covers village fees, cash and permission. [Money and banks](https://www.samoa.travel/samoa-travel-advice/currency-banks/) and [village protocols](https://www.samoa.travel/samoa-travel-advice/cultural-protocols/). |
 | How do I plan a Sunday or change islands? | Both ferry terminals are mapped. Visitor notes link to current ferry information rather than embedding fares or times that change. [Ferry information](https://www.samoa.travel/plan-book/getting-around-samoa/ferry-information/). |
 | What happened here? | Local stories introduce the Saleaula eruption, living craft traditions, and coastal fale. History cards cover the Mau in Apia and independence in 1962. [NZ History](https://nzhistory.govt.nz/politics/samoa/black-saturday) and [National Park Service](https://home.nps.gov/npsa/learn/historyculture/history-and-the-islands-of-samoa.htm). |

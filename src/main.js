@@ -2,6 +2,7 @@ import { startLoader } from "./loader.js";
 import "./style.css";
 import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
+import { activityTypes } from "./field-content.js";
 import { icon } from "./icons.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
@@ -9,7 +10,7 @@ const page = $("#page"),
   dialog = $("#dialog"),
   body = $("#dialogbody");
 let selected = places[0],
-  tab = "Explore",
+  tab = "Map",
   pageNo = 0,
   query = "",
   searchPage = 0;
@@ -21,15 +22,38 @@ try {
 const guideReady = startLoader();
 const maps = atlas(selectPlace);
 const navTabs = [
-  ["Explore", "compass"],
+  ["Map", "map"],
   ["Field guide", "book"],
   ["Saved", "bookmark"],
 ];
+const sections = { History: "Island history", Customs: "Village etiquette", "Food & language": "Food & language", Essentials: "Trip essentials" };
+let section = "History";
+let activity = "";
+const matchesActivity = p => !activity || activityTypes[activity].includes(p.type);
+const filterSelect = $("#activity-filter");
+filterSelect.add(new Option("All activities", ""));
+for (const name of Object.keys(activityTypes)) filterSelect.add(new Option(name, name));
+$("#filter-symbol").innerHTML = icon("filter", 15);
+$("#locate").innerHTML = icon("locate", 18);
+$("#locate").onclick = () => {
+  if (selected.island !== "Upolu") selectPlace(places.find(p => p.island === "Upolu" && matchesActivity(p)) || places[0]);
+  maps.locate();
+};
+filterSelect.onchange = () => {
+  activity = filterSelect.value;
+  maps.filter(matchesActivity);
+  const matches = places.filter(matchesActivity);
+  selectPlace(matches.includes(selected) ? selected : matches.find(p => p.island === selected.island) || matches[0], true);
+};
 const byId = (id) => places.find((p) => p.id === id);
 function selectPlace(p, fit = false) {
+  if (!matchesActivity(p)) {
+    activity = filterSelect.value = "";
+    maps.filter(matchesActivity);
+  }
   const changed = p.island !== selected.island;
   selected = p;
-  if (tab !== "Explore") showTab("Explore");
+  if (tab !== "Map") showTab("Map");
   if (changed || fit) maps.fit(p.island);
   maps.select(p);
   renderCard();
@@ -40,7 +64,7 @@ function renderCard() {
   $("#islands").innerHTML = ["Upolu", "Savaiʻi"]
     .map(
       (i) =>
-        `<button data-island="${i}" aria-pressed="${i === p.island}">${i}</button>`,
+        `<button data-island="${i}" ${places.some(p => p.island === i && matchesActivity(p)) ? "" : "disabled"} aria-pressed="${i === p.island}">${i}</button>`,
     )
     .join("");
   $("#card").innerHTML =
@@ -52,7 +76,7 @@ function renderCard() {
 function showTab(next) {
   tab = next;
   pageNo = 0;
-  explore.hidden = tab !== "Explore";
+  explore.hidden = tab !== "Map";
   page.hidden = !explore.hidden;
   $("#nav").innerHTML = navTabs
     .map(
@@ -60,7 +84,7 @@ function showTab(next) {
         `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 21)}<span>${name}</span></button>`,
     )
     .join("");
-  if (tab === "Explore") {
+  if (tab === "Map") {
     maps.fit(selected.island);
     maps.select(selected);
     renderCard();
@@ -83,20 +107,21 @@ const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
   const guide = tab === "Field guide",
-    list = guide ? notes : places.filter((p) => saved.has(p.id));
+    list = guide ? notes.filter(n => n.group === sections[section]).sort((a,b) => (a.year || 0) - (b.year || 0)) : places.filter((p) => saved.has(p.id));
   const pages = Math.ceil(list.length / 3);
   pageNo = Math.max(0, Math.min(pageNo, pages - 1));
   page.innerHTML = `<div class="section-title"><span class="kicker">${guide ? "Visitor handbook" : "Your field notes"}</span><h2>${guide ? "Field guide" : "Saved places"}</h2></div>
+  ${guide ? `<div class="guide-sections" role="group" aria-label="Field guide topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : ""}
   <div class="list">${
     list
       .slice(pageNo * 3, pageNo * 3 + 3)
-      .map((item, i) =>
+      .map((item) =>
         guide
-          ? `<button class="row" data-note="${pageNo * 3 + i}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.group}</small></span>${icon("next", 16)}</button>`
+          ? `<button class="row" data-note="${notes.indexOf(item)}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>${icon("next", 16)}</button>`
           : placeRow(item),
       )
       .join("") ||
-    '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Explore">Explore the islands</button>'
+    '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>'
   }</div>
   ${pager(pageNo, pages, "page")}<div class="page-art" aria-hidden="true"></div>`;
 }
@@ -104,7 +129,7 @@ function results() {
   const normalise = (text) =>
     text.toLocaleLowerCase().replace(/[ʻ’']/g, "").trim();
   const match = places.filter((p) =>
-    normalise([p.name, p.region, p.type, p.island].join(" ")).includes(
+    normalise([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].join(" ")).includes(
       normalise(query),
     ),
   );
@@ -143,9 +168,15 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.close !== undefined) dialog.close();
   if (d.tab) showTab(d.tab);
+  if (d.section) {
+    section = d.section;
+    pageNo = 0;
+    renderPage();
+    page.querySelector('[aria-pressed="true"]').focus();
+  }
   if (d.island)
     selectPlace(
-      places.find((p) => p.island === d.island),
+      places.find((p) => p.island === d.island && matchesActivity(p)),
       true,
     );
   if (d.place) {
@@ -169,7 +200,7 @@ document.addEventListener("click", (e) => {
   if (d.note !== undefined) {
     const n = notes[Number(d.note)];
     modal(
-      `<span class="kicker">${n.group}</span><h2>${n.title}</h2><p>${n.body}</p>${link(n.url, "Read the source")}`,
+      `<span class="kicker">${n.date || n.group}</span><h2>${n.title}</h2><p>${n.body}</p>${link(n.url, "Read the source")}`,
     );
   }
   if (d.page) {
@@ -184,9 +215,9 @@ document.addEventListener("click", (e) => {
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
-showTab("Explore");
+showTab("Map");
 new ResizeObserver(() => {
-  if (tab === "Explore") maps.fit(selected.island);
+  if (tab === "Map") maps.fit(selected.island);
 }).observe($("#atlas"));
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>

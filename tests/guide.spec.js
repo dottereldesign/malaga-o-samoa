@@ -18,8 +18,10 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await page.getByRole("button", { name: /Piula Cave Pool Upolu/ }).click();
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
   await page.getByRole("button", { name: "Field guide", exact: true }).click();
-  await page.getByRole("button", { name: "Next page" }).click();
-  await page.getByRole("button", { name: /The Mau in Apia/ }).click();
+  const mau = page.getByRole("button", { name: /The Mau in Apia/ });
+  for (let i = 0; i < 8 && !(await mau.count()); i++)
+    await page.getByRole("button", { name: "Next page" }).click();
+  await mau.click();
   await expect(page.locator("dialog")).toContainText("1929");
   await page.keyboard.press("Escape");
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -132,4 +134,29 @@ test("flag appears after three seconds and its ten presets browse independently"
   }
   await page.getByRole("button", { name: "Glasses Animation" }).click();
   await expect(page.locator("#effect-name")).toContainText("Glint");
+});
+
+test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Map", exact: true }).waitFor();
+  const filter = page.getByLabel("Filter map by activity");
+  await filter.selectOption("Food & markets");
+  await expect(page.locator(".placepin")).toHaveCount(3);
+  await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
+  await page.getByRole("button", { name: "Show demo location in Apia" }).click();
+  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
+  await filter.selectOption("");
+  await expect(page.locator(".placepin")).toHaveCount(14);
+  await page.getByRole("button", { name: "Field guide", exact: true }).click();
+  await expect(page.locator("#page .row").first()).toContainText("800 BCE");
+  await page.getByRole("button", { name: "Customs", exact: true }).click();
+  await page.getByRole("button", { name: /The evening sā/ }).click();
+  await expect(page.locator("dialog")).toContainText("evening prayer");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Essentials", exact: true }).click();
+  await expect(page.locator("#page")).toContainText("Emergency contacts");
+  await page.getByRole("button", { name: "Food & language", exact: true }).click();
+  await page.getByRole("button", { name: /What goes into an umu/ }).click();
+  await expect(page.locator("dialog")).toContainText("palusami");
 });

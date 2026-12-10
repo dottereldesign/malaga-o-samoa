@@ -1,3 +1,4 @@
+import { morePlaces, moreNotes } from "./field-content.js";
 const tourism = "https://www.samoa.travel/";
 const activity = (slug) => tourism + "plan-book/activities/" + slug + "/";
 export const sources = {
@@ -148,6 +149,7 @@ export const places = [
       "Look for the visitor entrance along Main South Coast Road. Ask the hosts about access and conditions. The gardens are an alternative to the long ladder descent.",
     url: activity("to-sua-ocean-trench"),
   },
+  ...morePlaces,
 ];
 export const notes = [
   {
@@ -180,6 +182,7 @@ export const notes = [
   },
   {
     group: "Island history",
+    year: 1929, date: "1929",
     title: "The Mau in Apia",
     icon: "book",
     body: "The Mau sought Samoan self-government under New Zealand administration. On 28 December 1929, police fired during a Mau procession on Apia’s waterfront. Leader Tupua Tamasese Lealofi III was among those killed.",
@@ -187,6 +190,7 @@ export const notes = [
   },
   {
     group: "Island history",
+    year: 1962, date: "1962",
     title: "Independence in 1962",
     icon: "landmark",
     body: "Western Samoa gained independence in 1962 after decades of colonial administration and Samoan organising for self-rule. In 1997 the country formally adopted the name Samoa.",
@@ -201,4 +205,5 @@ export const notes = [
       tourism +
       "samoa-travel-advice/health-wellbeing/in-an-emergency-dial-911/",
   },
+  ...moreNotes,
 ];

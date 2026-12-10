@@ -623,3 +623,27 @@ input {
     font-size: 24px;
   }
 }
+
+.activity-filter, #locate {
+  position: absolute;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid #758169;
+  border-radius: 18px;
+  color: var(--olive);
+}
+.activity-filter { right: 12px; top: 14px; padding-left: 9px; }
+.activity-filter span { display: grid; pointer-events: none; }
+.activity-filter select { max-width: 124px; border: 0; background: transparent; padding: 6px 3px; font: 600 12px/1.45 system-ui; color: inherit; }
+.north { top: 53px; pointer-events: none; }
+#locate { right: 12px; bottom: 30px; width: 36px; height: 36px; justify-content: center; }
+.demo-waypoint { background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
+.guide-sections { display: flex; flex-wrap: wrap; gap: 5px; }
+.guide-sections button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 18px; font: 600 12px/1.3 system-ui; }
+.guide-sections [aria-pressed="true"] { background: var(--olive); color: white; }
+#page { overflow-y: auto; }
+@media(max-width:360px) {
+  .guide-sections button { padding: 5px 7px; font-size: 11px; }
+}

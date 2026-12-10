@@ -1,5 +1,8 @@
 import {
   createElement,
+  ShoppingBasket,
+  LocateFixed,
+  ListFilter,
   Map,
   MapPin,
   TreePalm,
@@ -26,6 +29,9 @@ import {
 } from "lucide";
 const shapes = {
   map: Map,
+  basket: ShoppingBasket,
+  locate: LocateFixed,
+  filter: ListFilter,
   pin: MapPin,
   palm: TreePalm,
   book: BookOpen,

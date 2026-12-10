@@ -40,6 +40,17 @@ export function atlas(onSelect) {
         iconAnchor: [75, 9],
       }),
     }).addTo(map);
+  const demoPoint = [-13.829, -171.752];
+  const waypoint = L.marker(demoPoint, {
+    title: "Demo location in Apia",
+    alt: "Demo location in Apia",
+    zIndexOffset: 150,
+    icon: L.divIcon({ className: "demo-waypoint", iconSize: [14, 14], iconAnchor: [7, 7] }),
+  }).addTo(map).bindPopup("Demo location · Apia waterfront<br>Sample waypoint for a future GPS fix.");
+  function locate() {
+    map.setView(demoPoint, 11, { animate: false });
+    waypoint.openPopup();
+  }
   const markers = new Map();
   function markerIcon(p, active) {
     return L.divIcon({
@@ -89,5 +100,12 @@ export function atlas(onSelect) {
   }
   document.querySelector("#plus").onclick = () => map.zoomIn();
   document.querySelector("#minus").onclick = () => map.zoomOut();
-  return { fit, select, resize: () => map.invalidateSize() };
+  function filter(matches) {
+    for (const place of places) {
+      const marker = markers.get(place.id);
+      if (matches(place)) marker.addTo(map);
+      else marker.remove();
+    }
+  }
+  return { fit, select, filter, locate };
 }
