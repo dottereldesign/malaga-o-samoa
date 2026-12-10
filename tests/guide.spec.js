@@ -679,3 +679,20 @@ test("Saved replays its five petals and centre on each navbar activation", async
   await saved.click();
   expect(await delays()).toEqual([]);
 });
+
+test("Settings groups credits and keeps its close button in reach on short screens", async ({ page }) => {
+  await page.setViewportSize({width:320, height:568});
+  await page.goto("./");
+  await enterGuide(page);
+  await expect(page.getByRole("button",{name:"Map credits"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Settings"}).click();
+  const settings = page.getByRole("dialog",{name:"Settings"});
+  await settings.getByText("Map & visitor services",{exact:true}).click();
+  await expect(settings.getByRole("link",{name:"© OpenStreetMap contributors"})).toBeVisible();
+  await settings.getByText("Handbook",{exact:true}).click();
+  await settings.locator("details[open]").last().getByRole("link").last().scrollIntoViewIfNeeded();
+  await expect(settings.getByRole("button",{name:"Close"})).toBeInViewport();
+  expect(await settings.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button",{name:"Settings"})).toBeFocused();
+});

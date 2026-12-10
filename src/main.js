@@ -1,5 +1,5 @@
 import { showCurrency } from "./currency.js";
-import { showPhrasebook } from "./phrasebook.js";
+import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { startLoader } from "./loader.js";
@@ -120,7 +120,7 @@ function renderCard() {
     $("#card").classList.remove("coastal");
     $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
       <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${p.island} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
-      <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
+      <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
     return;
   }
   $("#card").innerHTML =
@@ -238,12 +238,41 @@ function results() {
     "searchpage",
   );
 }
-const soundSetting = $("#settings-template").content.firstElementChild;
+const settingsPanel = $("#settings-template").content.firstElementChild;
+const creditGroups = [
+  ["Map & visitor services", [
+    ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
+    ["Mapzen Terrain Tiles", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Elevation from USGS SRTM and GMTED2010, and NOAA ETOPO1."],
+    ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "Visitor-service locations · Open Database License"],
+    ["Geofabrik", "https://download.geofabrik.de/australia-oceania/samoa.html", "Samoa data extract"],
+    ["Leaflet", "https://leafletjs.com/", "Interactive map · BSD-2-Clause"],
+  ]],
+  ["Places & visitor information", places.flatMap(p => p.storyLink === p.url
+    ? [[p.name, p.url]]
+    : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]])],
+  ["Handbook", notes.map(n => [n.title, n.url])],
+  ["Samoan language", phraseSources],
+  ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
+  ["Artwork & icons", [
+    ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
+    ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],
+    ["OpenAI ImageGen", null, "Coastal fale illustration"],
+  ]],
+];
+settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);
+settingsPanel.querySelector(".settings-credits").innerHTML = creditGroups.map(([heading, entries]) =>
+  `<details><summary>${heading}${icon("next", 16)}</summary><ul>${entries.map(([name, url, description]) =>
+    `<li>${url ? link(url, name) : name}${description ? `<small>${description}</small>` : ""}</li>`).join("")}</ul></details>`).join("");
+function openSettings(mapCredits = false) {
+  body.replaceChildren(settingsPanel);
+  const groups = settingsPanel.querySelectorAll("details");
+  groups.forEach((group, i) => { group.open = mapCredits && i === 0; });
+  dialog.showModal();
+  settingsPanel.querySelector(".settings-content").scrollTop = 0;
+  if (mapCredits) groups[0].querySelector("summary").focus();
+}
 $("#settings").innerHTML = icon("settings");
-$("#settings").onclick = () => {
-  modal("<h2>Settings</h2>");
-  body.append(soundSetting);
-};
+$("#settings").onclick = () => openSettings();
 $("#search").innerHTML = icon("search");
 $("#search").onclick = () => {
   query = "";
@@ -258,16 +287,11 @@ $("#search").onclick = () => {
     results();
   };
 };
-$("#credits").onclick = () =>
-  modal(
-    `<span class="kicker">Cartography</span><h2>Map credits</h2><p>Coastlines from Natural Earth. Mapzen Terrain Tiles use global SRTM and GMTED2010 elevations courtesy of USGS and ETOPO1 from NOAA. Pins mark approximate visitor areas.</p>
-    <p>Kingdom hexes uses elevation-coloured tiles. Visitor service locations © OpenStreetMap contributors.</p>
-    ${link("https://www.openstreetmap.org/copyright", "OpenStreetMap · ODbL")}${link("https://www.naturalearthdata.com/about/terms-of-use/", "Natural Earth · public domain")}${link("https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Terrain sources and attribution")}`,
-  );
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.mapCredit !== undefined) return openSettings(true);
   if (d.close !== undefined) dialog.close();
   if (d.tab) {
     const fromMenu = b.closest("#menu-sheet") || dialog.open;
@@ -311,13 +335,13 @@ document.addEventListener("click", (e) => {
   if (d.detail) {
     const story = d.detail === "story";
     modal(
-      `<span class="kicker">${story ? "Place story" : "Visitor information"} · ${selected.island}</span><h2>${selected.name}</h2><p>${story ? selected.story : selected.visit}</p>${link(story ? selected.storyLink : selected.url, "Samoa Tourism Authority")}`,
+      `<span class="kicker">${story ? "Place story" : "Visitor information"} · ${selected.island}</span><h2>${selected.name}</h2><p>${story ? selected.story : selected.visit}</p>`,
     );
   }
   if (d.note !== undefined) {
     const n = notes[Number(d.note)];
     modal(
-      `<span class="kicker">${n.date || n.group}</span><h2>${n.title}</h2><p>${n.body}</p>${link(n.url, "Read the source")}`,
+      `<span class="kicker">${n.date || n.group}</span><h2>${n.title}</h2><p>${n.body}</p>`,
     );
   }
   if (d.page) {
@@ -333,7 +357,7 @@ dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
 updateNav();
-setupNavSounds(soundSetting.querySelector("input"));
+setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 setupNavMotion(point => {
   maps ??= atlas(selectPlace);
   locationIsland = point && point[1] < -172.14 ? "Savaiʻi" : "Upolu";

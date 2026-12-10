@@ -29,11 +29,11 @@ Pushes to main build and deploy the static site using GitHub Pages Actions. The 
 
 | Visitor question | Implementation and source |
 | --- | --- |
-| Where can I go on this island? | Switch islands, search, filter by activity, or tap the fourteen place pins. The initial selection is Lalomanu. Each entry links to its [Samoa Tourism Authority place or activity listing](https://www.samoa.travel/plan-book/sites-attractions/). |
+| Where can I go on this island? | Switch islands, search, filter by activity, or tap the fourteen place pins. The initial selection is Lalomanu. Settings groups each entry’s sources, including its [Samoa Tourism Authority place or activity listing](https://www.samoa.travel/plan-book/sites-attractions/). |
 | What should I bring or ask before entering? | The handbook covers village fees, cash and permission. [Money and banks](https://www.samoa.travel/samoa-travel-advice/currency-banks/) and [village protocols](https://www.samoa.travel/samoa-travel-advice/cultural-protocols/). |
-| How do I plan a Sunday or change islands? | Both ferry terminals are mapped. Visitor notes link to current ferry information rather than embedding fares or times that change. [Ferry information](https://www.samoa.travel/plan-book/getting-around-samoa/ferry-information/). |
+| How do I plan a Sunday or change islands? | Both ferry terminals are mapped. Settings includes the ferry information source used by the visitor notes. [Ferry information](https://www.samoa.travel/plan-book/getting-around-samoa/ferry-information/). |
 | What happened here? | Local stories introduce the Saleaula eruption, living craft traditions, and coastal fale. History cards cover the Mau in Apia and independence in 1962. [NZ History](https://nzhistory.govt.nz/politics/samoa/black-saturday) and [National Park Service](https://home.nps.gov/npsa/learn/historyculture/history-and-the-islands-of-samoa.htm). |
-| Where do I find emergency information? | The handbook carries the official emergency numbers and a link to [Samoa Tourism's emergency guidance](https://www.samoa.travel/samoa-travel-advice/health-wellbeing/in-an-emergency-dial-911/). |
+| Where do I find emergency information? | The handbook carries the official emergency numbers and Settings links to [Samoa Tourism's emergency guidance](https://www.samoa.travel/samoa-travel-advice/health-wellbeing/in-an-emergency-dial-911/). |
 
 This independent prototype uses published visitor guidance. Local community review and traveller interviews would be needed to validate a wider release. The search index contains the curated guide entries, not a full directory of businesses.
 

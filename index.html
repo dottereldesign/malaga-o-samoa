@@ -53,7 +53,6 @@
             <button id="plus" aria-label="Zoom in">+</button
             ><button id="minus" aria-label="Zoom out">−</button>
           </div>
-          <button id="credits" class="credit">Map credits</button>
           <div class="island-controls">
             <div class="toggle-variants" role="group" aria-label="Island toggle style">
               <button id="previous-toggle" aria-label="Previous toggle style"></button>
@@ -141,7 +140,21 @@
         <nav aria-label="Main navigation" id="nav" inert></nav>
       </footer>
       <template id="settings-template">
-          <label class="nav-sound-setting"><input id="nav-sound" type="checkbox" checked /> Button sounds</label>
+        <section class="settings-panel">
+          <div class="settings-heading">
+            <h2 id="dialog-title">Settings</h2>
+            <button class="round" data-close aria-label="Close"></button>
+          </div>
+          <div class="settings-content">
+            <h3>Preferences</h3>
+            <label class="sound-row">
+              <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
+              <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
+            </label>
+            <h3>Credits &amp; sources</h3>
+            <div class="settings-credits"></div>
+          </div>
+        </section>
       </template>
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>

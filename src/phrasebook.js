@@ -67,6 +67,7 @@ const phraseGroups = [
     ["Today", "O le asō"], ["Tomorrow", "Taeao"], ["Tonight", "Nanei"], ["Yesterday", "Ananafi"],
   ]],
 ];
+export const phraseSources = [...new Map(phraseGroups.map(([, source]) => [source[1], source])).values()];
 const normalize = s => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[ʻ’‘']/g, "").toLowerCase().trim();
 
 export function showPhrasebook(panel) {
@@ -75,12 +76,11 @@ export function showPhrasebook(panel) {
   const search = panel.querySelector("input"), results = panel.querySelector(".phrase-groups");
   function draw() {
     const q = normalize(search.value);
-    results.innerHTML = phraseGroups.map(([name, source, entries], i) => {
+    results.innerHTML = phraseGroups.map(([name, , entries], i) => {
       const matches = entries.filter(pair => normalize([name, ...pair].join(" ")).includes(q));
       if (!matches.length) return "";
       return `<details ${q || i === 0 ? "open" : ""}><summary>${name} <small>${matches.length}</small></summary>
-        <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl>
-        <a class="source" href="${source[1]}" target="_blank" rel="noopener">${source[0]}</a></details>`;
+        <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl></details>`;
     }).join("") || "<p>No matching phrases. Try a shorter English or Samoan word.</p>";
   }
   search.oninput = draw;
