@@ -4,6 +4,7 @@ import { personalTools, showTripTool } from "./trip-tools.js";
 import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
+import { fillStayDirectory, stayPoints, staysOn } from "./stays.js";
 import { startLoader } from "./loader.js";
 import "./style.css";
 import { setupNavSounds } from "./nav-sounds.js";
@@ -59,6 +60,10 @@ function showVisibleIsland(island) {
   visibleIsland = island;
   for (const button of islandButtons)
     button.setAttribute("aria-pressed", String(button.dataset.island === island));
+  if (activity === "Accommodation" && selected.island !== island) {
+    selected = places.find(place => place.island === island);
+    renderCard();
+  }
 }
 const pointIsland = point => point[4] < -172.14 ? "Savaiʻi" : "Upolu";
 let serviceCategory = false;
@@ -71,7 +76,7 @@ function renderFilter() {
 function applyFilter(name) {
   activity = name;
   serviceCategory = name in visitorServices && name !== "Tours & activities";
-  filteredPoints = serviceCategory ? servicePoints.filter(point => point[1] === name) : [];
+  filteredPoints = name === "Accommodation" ? stayPoints : serviceCategory ? servicePoints.filter(point => point[1] === name) : [];
   maps.filter(matchesActivity, filteredPoints, name === "Tours & activities" ? name : "");
   renderFilter();
   if (serviceCategory) {
@@ -133,6 +138,13 @@ function renderCard() {
   }
   if (serviceCategory) {
     const count = filteredPoints.filter(point => pointIsland(point) === p.island).length;
+    if (activity === "Accommodation") {
+      const total = staysOn(p.island).length;
+      $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
+        <h2>Accommodation</h2><p>${total} stays on ${p.island}, with ${count} on the map. Tap a pin for prices and property details.</p>
+        <button class="primary" data-stays="${p.island}">Browse ${total} stays</button>`;
+      return;
+    }
     $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
       <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${p.island} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
       <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
@@ -332,6 +344,11 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (d.mapCredit !== undefined) return openSettings(true);
+  if (d.stays) {
+    modal(`<h2>Stays on ${d.stays}</h2><p>Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
+    fillStayDirectory(body.querySelector(".stay-list"), d.stays);
+    return;
+  }
   if (d.close !== undefined) dialog.close();
   if (d.tab) {
     const fromMenu = b.closest("#menu-sheet") || dialog.open;

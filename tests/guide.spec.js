@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
+const stays = JSON.parse(readFileSync(new URL("../src/stays.json", import.meta.url), "utf8"));
 
 function mappedPlaces(page) {
   return page.locator("#map .placepin, #map .map-cluster").evaluateAll(markers =>
@@ -496,13 +497,27 @@ test("visitor services have distinct icons and selectable map results", async ({
   await filter.click();
   const services = page.locator(".filter-options").last().locator("button");
   const names = await services.allTextContents();
-  expect(names).toHaveLength(13);
-  expect(new Set(await services.locator("svg").evaluateAll(nodes => nodes.map(n => n.innerHTML))).size).toBe(13);
+  expect(names).toHaveLength(14);
+  expect(new Set(await services.locator("svg").evaluateAll(nodes => nodes.map(n => n.innerHTML))).size).toBe(14);
   for (const name of names) {
     await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
     if (name !== "Tours & activities") {
       await expect(page.locator("#card h2")).toHaveText(name);
-      await expect.poll(() => mappedPlaces(page)).toBe(servicePoints.filter(point => point[1] === name).length);
+      await expect.poll(() => mappedPlaces(page)).toBe(name === "Accommodation" ? stays.filter(stay => stay.xy).length : servicePoints.filter(point => point[1] === name).length);
+      if (name === "Accommodation") {
+        await page.getByRole("button", { name: /Browse .* stays/ }).click();
+        const property = page.locator(".stay-detail").filter({ hasText: "Taufua Beach Fales" });
+        await expect(property).toContainText("Avg. WST 261 / night · per couple");
+        await expect(property.getByText("View published rates")).toHaveAttribute("href", "https://taufuabeachfales.com/accommodation");
+        await page.getByRole("button", { name: "Close", exact: true }).click();
+        await page.locator('#islands [data-island="Savaiʻi"]').click();
+        await page.getByRole("button", { name: /Browse .* stays/ }).click();
+        await page.getByRole("searchbox", { name: "Search stays by name" }).fill("lauiula");
+        await expect(page.locator(".stay-list article")).toHaveCount(1);
+        await expect(page.locator(".stay-list article")).toContainText("Avg. WST 78 / night · per adult");
+        await page.getByRole("button", { name: "Close", exact: true }).click();
+        await page.locator('#islands [data-island="Upolu"]').click();
+      }
       if (name === "Internet access") {
         await page.locator(".service-pin").click();
         await expect(page.locator(".leaflet-popup")).toContainText("LTS Internet Cafe");

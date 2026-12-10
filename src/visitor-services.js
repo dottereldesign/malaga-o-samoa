@@ -1,5 +1,6 @@
 // Original 24-unit line drawings for the visitor-service filters.
 export const visitorServices = {
+  "Accommodation": '<path d="M3 19V7m18 12v-7H3m2 0V8h5v4m2 0V8h6a3 3 0 0 1 3 3M3 16h18"/>',
   "Tours & activities": '<path d="M14 13V3l7 2-7 3"/><ellipse cx="6" cy="13" rx="1.8" ry="3.1" transform="rotate(-25 6 13)"/><path d="m7 18 1 1"/><ellipse cx="12" cy="17" rx="1.7" ry="2.7" transform="rotate(20 12 17)"/><path d="m11 21-.4 1"/>',
   "Airports": '<path d="M12 2v4l8 6v2l-8-3-8 3v-2l8-6m0 5v5m-3 1 3-2 3 2M4 21h5m6 0h5"/>',
   "Banks & ATMs": '<path d="M2 10V5h20v5M5 9h14M6 9v11h12V9"/><circle cx="12" cy="14" r="2.4"/><path d="M9 17.5h.1"/>',

@@ -1,5 +1,10 @@
 // The guide uses the same muted inks, warm highlights, and outlined shapes as the navigation illustrations.
 const drawings = {
+  "Accommodation": `
+    <path fill="#a96441" d="M6 15h3v11H6zm17 0h3v11h-3z"/>
+    <path fill="#edbd70" d="M2 16Q5 9 16 4q10 4 14 12l-3 2-3-2-3 2-3-2-3 2-3-2-3 2-3-2-2 1Z"/>
+    <path fill="none" d="m9 14 5-7m4 1 4 6M4 27h24"/>
+    <path fill="#93c5b9" d="M9 21h14v4H9z"/>`,
   "Beach": `
     <path fill="#f0cc83" d="M3 25q7-5 16-3 6 1 10 5-13 3-26-2Z"/>
     <path fill="#c38552" d="M12 23q5-6 6-13l2 1q1 7-4 13Z"/>

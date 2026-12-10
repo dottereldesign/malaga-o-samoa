@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { stayDetail } from "./stays.js";
 import "leaflet/dist/leaflet.css";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
@@ -304,16 +305,18 @@ export function atlas(onSelect, onVisibleIsland) {
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
     const filtered = places.filter(matches).map(place => markers.get(place.id));
-    for (const [id, category, name, lat, lon] of points) {
-      const detail = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = name;
-      const source = document.createElement("a");
-      source.textContent = "Open map record";
-      source.href = "https://www.openstreetmap.org/" + (id.startsWith("n") ? "node/" : "way/") + id.slice(1);
-      source.target = "_blank";
-      source.rel = "noopener";
-      detail.append(title, document.createElement("br"), source);
+    for (const [id, category, name, lat, lon, stay] of points) {
+      const detail = stay ? stayDetail(stay) : document.createElement("div");
+      if (!stay) {
+        const title = document.createElement("strong");
+        title.textContent = name;
+        const source = document.createElement("a");
+        source.textContent = "Open map record";
+        source.href = "https://www.openstreetmap.org/" + (id.startsWith("n") ? "node/" : "way/") + id.slice(1);
+        source.target = "_blank";
+        source.rel = "noopener";
+        detail.append(title, document.createElement("br"), source);
+      }
       const marker = L.marker([lat, lon], {
         title: name, alt: name,
         icon: pinIcon(category, "service-pin"),

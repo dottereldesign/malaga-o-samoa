@@ -907,3 +907,10 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .settings-credits ul { list-style: none; padding: 0 12px 12px; margin: 0; border-left: 2px solid #dce2d3; }
 .settings-credits li { padding: 5px 0; font: 600 13px/1.45 var(--sans); }
 .settings-credits .source { margin: 0; width: fit-content; font-size: 13px; }
+.stay-detail { display: grid; gap: .35rem; padding: .2rem 0; }
+.stay-list .stay-detail { border-top: 1px solid #deded6; padding: 1rem 0; }
+.stay-detail h3 { margin: 0; font-family: Georgia, serif; }
+.stay-detail small { font-size: .8rem; }
+.stay-detail div { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.stay-detail a { color: #006c42; text-underline-offset: 2px; }
+.stay-list input { box-sizing: border-box; width: 100%; margin-bottom: .75rem; padding: .75rem; border: 1px solid #aba99f; border-radius: .5rem; font: inherit; }
