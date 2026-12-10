@@ -673,7 +673,7 @@ input {
 .map-styles button { display: grid; place-items: center; width: 35px; height: 36px; border-radius: 50%; }
 .map-styles button:hover { background: #eff3f0; }
 #map-style-name { width: 104px; text-align: center; font: 600 11px/1.25 system-ui; }
-.dark-map .carto, .dark-water .carto.water { color: white; text-shadow: 0 1px 3px #122130; }
+.dark-map .carto, #atlas .carto.water { color: white; text-shadow: 0 1px 3px #122130; }
 .menu-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .menu-pages button {
   display: flex; align-items: center; gap: 9px; min-height: 44px;

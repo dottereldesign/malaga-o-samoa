@@ -221,6 +221,9 @@ test("activity filters change pins and the place card; guide topics retain their
 });
 
 test("map style arrows wrap and remember the map without moving its pins", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("malaga-map-style")) localStorage.setItem("malaga-map-style", "map-citrus");
+  });
   await page.goto("./");
   await enterGuide(page);
   const filter = page.getByRole("button", { name: "Filter map places" });
@@ -228,6 +231,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   const mapImage = page.locator(".leaflet-image-layer");
   await expect(page.locator("#map")).toHaveCSS("background-color", "rgb(0, 43, 127)");
+  await expect(page.locator("#map-style-name")).toHaveText("1/11 · Island relief");
   const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect.poll(() => mapImage.evaluate(image => image.offsetWidth)).toBeGreaterThan(initialWidth);
@@ -236,20 +240,20 @@ test("map style arrows wrap and remember the map without moving its pins", async
   const previous = page.getByRole("button", { name: "Previous map style" });
   const next = page.getByRole("button", { name: "Next map style" });
   await previous.click();
-  await expect(page.locator("#map-style-name")).toHaveText("20/20 · Citrus");
+  await expect(page.locator("#map-style-name")).toHaveText("11/11 · Faceted peaks");
   const images = new Set();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 11; i++) {
     await next.click();
     await mapImage.evaluate(image => image.decode());
     images.add(await mapImage.getAttribute("src"));
   }
-  expect(images.size).toBe(20);
+  expect(images.size).toBe(11);
   expect(await mapImage.boundingBox()).toEqual(size);
   await expect(filter).toContainText("Food & markets");
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await page.reload();
   await enterGuide(page);
-  await expect(page.locator("#map-style-name")).toContainText("Citrus");
+  await expect(page.locator("#map-style-name")).toContainText("Faceted peaks");
   for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
   }

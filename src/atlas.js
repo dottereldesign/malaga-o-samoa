@@ -27,12 +27,10 @@ export function atlas(onSelect) {
   const imageUrl = () => import.meta.env.BASE_URL + "assets/" + styles[styleIndex].file + ".webp";
   const terrain = L.imageOverlay(imageUrl(), bounds, { interactive: false }).addTo(map);
   function showStyle() {
-    const { name, ocean, dark, darkWater } = styles[styleIndex];
+    const { name, dark } = styles[styleIndex];
     document.querySelector("#map-style-name").textContent = `${styleIndex + 1}/${styles.length} · ${name}`;
-    map.getContainer().style.backgroundColor = ocean;
     const atlas = document.querySelector("#atlas");
     atlas.classList.toggle("dark-map", Boolean(dark));
-    atlas.classList.toggle("dark-water", Boolean(darkWater));
   }
   for (const [id, direction, step] of [["previous-style", "prev", -1], ["next-style", "next", 1]]) {
     const button = document.getElementById(id);
