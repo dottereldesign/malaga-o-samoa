@@ -712,3 +712,23 @@ test("zoomed island toggles return to the departure overview before crossing", a
   expect((await terrain.boundingBox()).x).toBeGreaterThan(start.x + 100);
   await expect(other).toHaveAttribute("aria-pressed","true");
 });
+
+test("Saved replays its five petals and centre on each navbar activation", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const saved = page.locator('#nav [data-tab="Saved"]');
+  const flower = saved.locator(".saved-bloom");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await saved.click();
+  await expect(page.getByRole("heading", {name:"Saved places"})).toBeVisible();
+  const delays = () => flower.evaluate(el => el.getAnimations({subtree:true})
+    .map(animation => animation.effect.getTiming().delay).sort((a,b) => a-b));
+  expect(await delays()).toEqual([0, 80, 160, 240, 320, 400]);
+  await saved.press("Enter");
+  expect(await delays()).toEqual([0, 80, 160, 240, 320, 400]);
+  await expect.poll(delays).toEqual([]);
+  await expect(flower).toBeVisible();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await saved.click();
+  expect(await delays()).toEqual([]);
+});

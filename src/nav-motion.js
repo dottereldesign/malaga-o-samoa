@@ -1,6 +1,7 @@
 import { setupTour } from "./tour.js";
 import { icon } from "./icons.js";
 import map from "../public/assets/island-map.svg?raw";
+import flower from "../public/assets/frangipani.svg?raw";
 import book from "../public/assets/island-handbook.svg?raw";
 import { setupMenu } from "./menu-motion.js";
 import menu from "../public/assets/woven-menu.svg?raw";
@@ -30,12 +31,16 @@ function layers(svg, selector) {
   });
 }
 
-function entrance(icon, part) {
+function entrance(icon, part, count) {
+  const angle = part * Math.PI * 2 / count;
   const sign = (part % 2 ? 1 : -1);
   return [
       [`translateX(${sign*12}px) skewY(${sign*30}deg) scaleX(.12)`, "scaleX(.7)", "scaleX(1.1)", "none"],
       ["translateY(-8px) skewY(-25deg) scaleX(.1)", "skewY(10deg) scaleX(.65)", "translateY(1px)", "none"],
-      ["rotate(-15deg) scale(.82)", "rotate(-5deg) scale(.96)", "rotate(3deg) scale(1.06)", "none"],
+      count > 1 ? [
+        `translate(${5*Math.sin(angle)}px,${-5*Math.cos(angle)}px) rotate(-100deg) scale(.1)`,
+        "rotate(-32deg) scale(.72)", "rotate(8deg) scale(1.1)", "none",
+      ] : ["rotate(-15deg) scale(.82)", "rotate(-5deg) scale(.96)", "rotate(3deg) scale(1.06)", "none"],
       [`translateX(${sign*15}px) scaleX(.12)`, `translateX(${sign*4}px) scaleX(.8)`, "scaleX(1.12)", "none"],
     ][icon];
 }
@@ -54,13 +59,18 @@ export function setupNavMotion(openMap) {
   const title = app.querySelector(".header-wordmark");
   const icons = [...nav.querySelectorAll("button > :is(svg, img)")];
   const parts = icons.map((item, i) => selectors[i] ? layers(item, selectors[i]) : [item]);
-  function assemble(index) {
-    parts[index].forEach(part => part.getAnimations().forEach(animation => animation.cancel()));
-    return Promise.all(parts[index].map((part,i) => motion(part,
-        entrance(index,i).map((transform,step) => ({transform, opacity:step ? 1 : 0})), 460, i*80)));
+  // The tour moves the standalone image. Keep the layered SVG in the navbar
+  // so its gradient and petal references stay in place during docking.
+  const savedButton = nav.querySelector('[data-tab="Saved"]');
+  savedButton.insertAdjacentHTML("afterbegin", flower.replace("<svg ", '<svg class="saved-bloom" aria-hidden="true" focusable="false" '));
+  const petals = layers(savedButton.querySelector(".saved-bloom"), ":scope > g > use, :scope > circle");
+  function assemble(index, artwork = parts[index]) {
+    artwork.forEach(part => part.getAnimations().forEach(animation => animation.cancel()));
+    return Promise.all(artwork.map((part,i) => motion(part,
+        entrance(index,i,artwork.length).map((transform,step) => ({transform, opacity:step ? 1 : 0})), 460, i*80)));
   }
   icons.slice(0, 3).forEach((svg, index) => {
-    svg.closest("button").addEventListener("click", () => assemble(index));
+    svg.closest("button").addEventListener("click", () => assemble(index, index === 2 ? petals : parts[index]));
   });
   setupMenu(parts[3]);
   async function revealTypesetter() {
