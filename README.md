@@ -43,7 +43,7 @@ The locally bundled cartography uses the Samoa polygons in **Natural Earth 1:10m
 
 The guide and onboarding use the same offline Kingdom hexes SVG. Each elevation-coloured tile has its own group. To rebuild it, install the Python packages listed in `scripts/make_map.py` and run `python scripts/make_map.py` from the project root. The renderer uses the bundled ocean texture in `scripts/ocean-source.webp`.
 
-The coastal vignette in `public/assets/fale.webp` was generated with the built-in ImageGen tool as an interpretive illustration. Art direction: “An antique olive-ink engraving of coconut palms and an open-sided Samoan beach fale on a quiet coast, with a distant volcanic island and hatched waves on ivory paper.” Interface icons by Lucide (ISC), map UI by Leaflet (BSD-2-Clause).
+The Lalomanu card uses an interpretive coastal illustration. Its original on-screen monochrome treatment is baked into `public/assets/places/lalomanu.webp`. The other guide cards use cropped monochrome adaptations of documented photographs. The photographer, source image and licence for each adaptation are in `src/guide-art.json` and in Settings under Guide place illustrations. Each adaptation is distributed under its source photograph’s listed licence. The rendering recipe is in `scripts/render-place-art.mjs`. Interface icons by Lucide (ISC), map UI by Leaflet (BSD-2-Clause).
 
 The loader reveals the [Samoan flag artwork from Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg) through animated paint masks.
 

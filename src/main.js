@@ -10,6 +10,7 @@ import { setupNavSounds } from "./nav-sounds.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
+import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
 import { icon } from "./icons.js";
 const $ = (s) => document.querySelector(s);
@@ -102,7 +103,7 @@ $("#locate").onclick = () => {
 };
 const byId = (id) => places.find((p) => p.id === id);
 const coastalArt = [
-  ["fale.webp", "Original sketch"],
+  ["places/lalomanu.webp", "Original sketch"],
   ["lalomanu-palm.webp", "Palm canopy"],
   ["lalomanu-fale.webp", "Beach fale"],
   ["lalomanu-shore.webp", "Shoreline"],
@@ -110,10 +111,12 @@ const coastalArt = [
 const artKey = "malaga-lalomanu-art";
 let artIndex = 0;
 try { artIndex = Math.max(0, coastalArt.findIndex(([file]) => file === localStorage.getItem(artKey))); } catch {}
-function showCoastalArt() {
-  const [file, name] = coastalArt[artIndex];
-  $("#card").style.setProperty("--coastal-art", `url("${import.meta.env.BASE_URL}assets/${file}")`);
+function showPlaceArt(place) {
+  const file = place.id === "lalomanu" ? coastalArt[artIndex][0] : `places/${place.id}.webp`;
+  $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/${file}")`);
   const count = $("#card .art-picker output");
+  if (!count) return;
+  const name = coastalArt[artIndex][1];
   count.innerHTML = `${artIndex + 1}/${coastalArt.length}<span class="visually-hidden"> · ${name}</span>`;
   count.title = name;
 }
@@ -142,7 +145,6 @@ function renderCard() {
   }
   if (serviceCategory) {
     const count = filteredPoints.filter(point => pointIsland(point) === p.island).length;
-    $("#card").classList.remove("coastal");
     $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
       <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${p.island} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
       <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
@@ -157,8 +159,7 @@ function renderCard() {
     <button class="save" data-save aria-pressed="${has}" title="${has ? "Remove from saved places" : "Save this place"}">${icon(has ? "check" : "frangipani", 18)}<span>${has ? "Saved" : "Save"}</span></button></div>
     <small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
-  $("#card").classList.toggle("coastal", p.id === "lalomanu");
-  if (p.id === "lalomanu") showCoastalArt();
+  showPlaceArt(p);
 }
 function updateNav() {
   if (!$("#menu-button")) $("#nav").innerHTML = navTabs
@@ -289,6 +290,9 @@ const creditGroups = [
   ["Handbook", notes.map(n => [n.title, n.url])],
   ["Samoan language", phraseSources],
   ["Travel & trip tools", tripSources],
+  ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
+    byId(id).name, art.source, `${art.title} · ${art.author}. Cropped and rendered in monochrome. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
+  ])],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
   ["Artwork & icons", [
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
@@ -331,7 +335,7 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.art) {
     artIndex = (artIndex + Number(d.art) + coastalArt.length) % coastalArt.length;
-    showCoastalArt();
+    showPlaceArt(selected);
     try { localStorage.setItem(artKey, coastalArt[artIndex][0]); } catch {}
     return;
   }

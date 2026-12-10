@@ -16,3 +16,14 @@ test("every place and field note has a cited source", () => {
   for (const entry of [...places, ...notes])
     assert.equal(new URL(entry.url).protocol, "https:");
 });
+
+test("every guide place has a bundled card image and each photo adaptation has credits", () => {
+  const credits = JSON.parse(readFileSync(new URL("../src/guide-art.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(credits).sort(), places.map(p => p.id).filter(id => id !== "lalomanu").sort());
+  for (const { id } of places) {
+    const image = readFileSync(new URL(`../public/assets/places/${id}.webp`, import.meta.url));
+    assert.equal(image.toString("ascii", 8, 12), "WEBP", id);
+    if (id === "lalomanu") continue;
+    for (const field of ["title", "author", "source", "license", "licenseUrl"]) assert.ok(credits[id][field], id + " " + field);
+  }
+});
