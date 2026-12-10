@@ -27,8 +27,8 @@ const guideReady = startLoader();
 const maps = atlas(selectPlace);
 const navTabs = [
   ["Map", "map"],
-  ["Field guide", "book"],
-  ["Saved", "bookmark"],
+  ["Handbook", "book"],
+  ["Saved", "frangipani"],
 ];
 const travelPage = "Travel & Accommodation";
 const travelAgents = [
@@ -120,7 +120,7 @@ function renderCard() {
     return;
   }
   $("#card").innerHTML =
-    `<div class="handle"></div><div class="card-head"><span class="kicker">${icon("pin", 13)} Place discovery</span><button class="save round ${has ? "saved" : ""}" data-save aria-label="${has ? "Remove from" : "Add to"} saved places" aria-pressed="${has}">${icon(has ? "check" : "bookmark", 17)}</button></div>
+    `<div class="handle"></div><div class="card-head"><span class="kicker">${icon("pin", 13)} Place discovery</span><button class="save round ${has ? "saved" : ""}" data-save aria-label="${has ? "Remove from" : "Add to"} saved places" aria-pressed="${has}">${icon(has ? "check" : "frangipani", 17)}</button></div>
   <div class="card-copy"><h2>${p.name}</h2><small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
   $("#card").classList.toggle("coastal", p.id === "lalomanu");
@@ -179,12 +179,12 @@ function renderPage() {
     };
     return;
   }
-  const guide = tab === "Field guide",
+  const guide = tab === "Handbook",
     list = guide ? notes.filter(n => n.group === sections[section]).sort((a,b) => (a.year || 0) - (b.year || 0)) : places.filter((p) => saved.has(p.id));
   const pages = Math.ceil(list.length / 3);
   pageNo = Math.max(0, Math.min(pageNo, pages - 1));
-  page.innerHTML = `<div class="section-title"><span class="kicker">${guide ? "Visitor handbook" : "Your field notes"}</span><h2>${guide ? "Field guide" : "Saved places"}</h2></div>
-  ${guide ? `<div class="guide-sections" role="group" aria-label="Field guide topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : ""}
+  page.innerHTML = `<div class="section-title">${guide ? "" : '<span class="kicker">Your field notes</span>'}<h2>${guide ? "Handbook" : "Saved places"}</h2></div>
+  ${guide ? `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : ""}
   <div class="list">${
     list
       .slice(pageNo * 3, pageNo * 3 + 3)
@@ -194,7 +194,7 @@ function renderPage() {
           : placeRow(item),
       )
       .join("") ||
-    (guide ? "" : '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>')
+    (guide ? "" : '<p>Tap the yellow flower on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>')
   }</div>
   ${pager(pageNo, pages, "page")}${guide && ["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}<div class="page-art" aria-hidden="true"></div>`;
   if (guide && section === "Currency") showCurrency(page.querySelector(".guide-tool"));

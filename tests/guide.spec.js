@@ -17,7 +17,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await page.getByRole("searchbox").fill("Lufilufi");
   await page.getByRole("button", { name: /Piula Cave Pool Upolu/ }).click();
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
-  await page.getByRole("button", { name: "Field guide", exact: true }).click();
+  await page.getByRole("button", { name: "Handbook", exact: true }).click();
   const mau = page.getByRole("button", { name: /The Mau in Apia/ });
   for (let i = 0; i < 8 && !(await mau.count()); i++)
     await page.getByRole("button", { name: "Next page" }).click();
@@ -90,7 +90,7 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
   await expect(headerArt.locator(".lens-drift").first()).toHaveCSS("animation-name", "lens-travel");
   await expect(page.locator("#header-lenses")).toHaveCount(1);
-  await page.getByRole("button", { name: "Field guide", exact: true }).click();
+  await page.getByRole("button", { name: "Handbook", exact: true }).click();
   const replay = page.getByRole("button", { name: "Replay welcome animation" });
   for (let play = 0; play < 2; play++) {
     await replay.click();
@@ -100,7 +100,7 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
     await expect(replay).toBeFocused();
-    await expect(page.locator("#page h2")).toHaveText("Field guide");
+    await expect(page.locator("#page h2")).toHaveText("Handbook");
   }
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
@@ -177,7 +177,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await filter.click();
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect(page.locator(".placepin")).toHaveCount(14);
-  await page.getByRole("button", { name: "Field guide", exact: true }).click();
+  await page.getByRole("button", { name: "Handbook", exact: true }).click();
   await expect(page.locator("#page .row").first()).toContainText("800 BCE");
   await page.getByRole("button", { name: "Customs", exact: true }).click();
   await page.getByRole("button", { name: /The evening sā/ }).click();
@@ -239,8 +239,8 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await dialog.getByRole("button", { name: "Field guide" }).click();
-  await expect(page.locator("#page h2")).toHaveText("Field guide");
+  await dialog.getByRole("button", { name: "Handbook" }).click();
+  await expect(page.locator("#page h2")).toHaveText("Handbook");
 });
 
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {
@@ -263,7 +263,7 @@ test("visitor services have distinct icons and selectable map results", async ({
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect(page.locator(".service-pin")).toHaveCount(0);
 });
-test.describe("Field guide tools", () => {
+test.describe("Handbook tools", () => {
   test.use({ serviceWorkers: "block" });
 
   test("currency is fetched on demand once, works offline, and phrases search in both languages", async ({ page, context }) => {
@@ -274,7 +274,7 @@ test.describe("Field guide tools", () => {
         rates:{NZD:1,WST:1.5,AUD:0.9,USD:0.6,GBP:0.5,EUR:0.55} } });
     });
     await page.goto("./");
-    await page.getByRole("button", { name:"Field guide", exact:true }).click();
+    await page.getByRole("button", { name:"Handbook", exact:true }).click();
     expect(calls).toBe(0);
     await page.getByRole("button", { name:"Currency", exact:true }).click();
     await expect(page.getByLabel("From", {exact:true})).toHaveValue("NZD");
@@ -301,7 +301,7 @@ test.describe("Field guide tools", () => {
       calls++; return route.fulfill({status:429,body:""});
     });
     await page.goto("./");
-    await page.getByRole("button",{name:"Field guide",exact:true}).click();
+    await page.getByRole("button",{name:"Handbook",exact:true}).click();
     for (let i=0;i<2;i++) {
       await page.getByRole("button",{name:"Currency",exact:true}).click();
       await expect(page.locator("#fx-status")).toContainText("No exchange rate available");

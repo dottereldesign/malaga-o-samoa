@@ -9,7 +9,6 @@ import {
   TreePalm,
   BookOpen,
   Landmark,
-  Bookmark,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -38,7 +37,6 @@ const shapes = {
   palm: TreePalm,
   book: BookOpen,
   landmark: Landmark,
-  bookmark: Bookmark,
   arrow: ArrowRight,
   prev: ChevronLeft,
   next: ChevronRight,
@@ -57,10 +55,13 @@ const shapes = {
   layers: Layers,
   flower: Flower2,
 };
-export const icon = (name, size = 20) =>
-  createElement(shapes[name], {
+export const icon = (name, size = 20) => {
+  if (name === "frangipani")
+    return `<img src="${import.meta.env.BASE_URL}assets/frangipani.svg" alt="" width="${size}" height="${size}">`;
+  return createElement(shapes[name], {
     width: size,
     height: size,
     "stroke-width": 1.7,
     "aria-hidden": "true",
   }).outerHTML;
+};
