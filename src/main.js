@@ -1,3 +1,5 @@
+import { visitorServices, serviceIcon } from "./visitor-services.js";
+import servicePoints from "./service-points.json";
 import { startLoader } from "./loader.js";
 import "./style.css";
 import { atlas } from "./atlas.js";
@@ -35,26 +37,60 @@ let agent = "";
 const sections = { History: "Island history", Customs: "Village etiquette", "Food & language": "Food & language", Essentials: "Trip essentials" };
 let section = "History";
 let activity = "";
-const matchesActivity = p => !activity || activityTypes[activity].includes(p.type);
-const filterSelect = $("#activity-filter");
-filterSelect.add(new Option("All activities", ""));
-for (const name of Object.keys(activityTypes)) filterSelect.add(new Option(name, name));
-$("#filter-symbol").innerHTML = icon("filter", 15);
+const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
+const matchesActivity = p => !activity || (activity === "Tours & activities"
+  ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
+const filterButton = $("#activity-filter");
+const islands = ["Upolu", "Savaiʻi"];
+const pointIsland = point => point[4] < -172.14 ? islands[1] : islands[0];
+let serviceCategory = false;
+let filteredPoints = [];
+function renderFilter() {
+  const glyph = visitorServices[activity] ? serviceIcon(activity, 16) : icon("filter", 16);
+  filterButton.innerHTML = glyph + `<span>${activity || "Filter places"}</span>`;
+}
+function applyFilter(name) {
+  activity = name;
+  serviceCategory = name in visitorServices && name !== "Tours & activities";
+  filteredPoints = serviceCategory ? servicePoints.filter(point => point[1] === name) : [];
+  maps.filter(matchesActivity, filteredPoints, name === "Tours & activities" ? name : "");
+  renderFilter();
+  if (serviceCategory) {
+    if (filteredPoints.length && !filteredPoints.some(point => pointIsland(point) === selected.island))
+      selected = places.find(p => p.island === pointIsland(filteredPoints[0]));
+    maps.fit(selected.island);
+    renderCard();
+  } else {
+    const matches = places.filter(matchesActivity);
+    selectPlace(matches.includes(selected) ? selected : matches.find(p => p.island === selected.island) || matches[0], true);
+  }
+}
+const filterOption = (name, label, glyph) =>
+  `<button data-filter="${name}" aria-pressed="${activity === name}">${glyph}<span>${label}</span></button>`;
+filterButton.onclick = () => {
+  modal(`<h2>Filter places</h2><div class="filter-options">${filterOption("", "All guide places", icon("map", 19))}
+    ${Object.keys(activityTypes).map(name => filterOption(name, name, icon("layers", 19))).join("")}</div>
+    <h3>Visitor services</h3><div class="filter-options">${Object.keys(visitorServices).map(name =>
+      filterOption(name, name, serviceIcon(name))).join("")}</div>`);
+};
+renderFilter();
 $("#locate").innerHTML = icon("locate", 18);
 $("#locate").onclick = () => {
-  if (selected.island !== "Upolu") selectPlace(places.find(p => p.island === "Upolu" && matchesActivity(p)) || places[0]);
+  if (selected.island !== "Upolu") {
+    if (serviceCategory) {
+      selected = places[0];
+      renderCard();
+    } else selectPlace(places.find(p => p.island === "Upolu" && matchesActivity(p)) || places[0]);
+  }
   maps.locate();
-};
-filterSelect.onchange = () => {
-  activity = filterSelect.value;
-  maps.filter(matchesActivity);
-  const matches = places.filter(matchesActivity);
-  selectPlace(matches.includes(selected) ? selected : matches.find(p => p.island === selected.island) || matches[0], true);
 };
 const byId = (id) => places.find((p) => p.id === id);
 function selectPlace(p, fit = false) {
   if (!matchesActivity(p)) {
-    activity = filterSelect.value = "";
+    activity = "";
+    serviceCategory = false;
+    filteredPoints = [];
+    renderFilter();
     maps.filter(matchesActivity);
   }
   const changed = p.island !== selected.island;
@@ -67,12 +103,20 @@ function selectPlace(p, fit = false) {
 function renderCard() {
   const p = selected,
     has = saved.has(p.id);
-  $("#islands").innerHTML = ["Upolu", "Savaiʻi"]
+  $("#islands").innerHTML = islands
     .map(
       (i) =>
-        `<button data-island="${i}" ${places.some(p => p.island === i && matchesActivity(p)) ? "" : "disabled"} aria-pressed="${i === p.island}">${i}</button>`,
+        `<button data-island="${i}" ${(serviceCategory ? filteredPoints.some(point => pointIsland(point) === i) : places.some(p => p.island === i && matchesActivity(p))) ? "" : "disabled"} aria-pressed="${i === p.island}">${i}</button>`,
     )
     .join("");
+  if (serviceCategory) {
+    const count = filteredPoints.filter(point => pointIsland(point) === p.island).length;
+    $("#card").classList.remove("coastal");
+    $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
+      <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${p.island} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
+      <a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>`;
+    return;
+  }
   $("#card").innerHTML =
     `<div class="handle"></div><div class="card-head"><span class="kicker">${icon("pin", 13)} Place discovery</span><button class="save round ${has ? "saved" : ""}" data-save aria-label="${has ? "Remove from" : "Add to"} saved places" aria-pressed="${has}">${icon(has ? "check" : "bookmark", 17)}</button></div>
   <div class="card-copy"><h2>${p.name}</h2><small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
@@ -206,7 +250,16 @@ document.addEventListener("click", (e) => {
     renderPage();
     page.querySelector('[aria-pressed="true"]').focus();
   }
-  if (d.island)
+  if (d.filter !== undefined) {
+    dialog.close();
+    applyFilter(d.filter);
+    filterButton.focus();
+  }
+  if (d.island && serviceCategory) {
+    selected = places.find(p => p.island === d.island);
+    maps.fit(d.island);
+    renderCard();
+  } else if (d.island)
     selectPlace(
       places.find((p) => p.island === d.island && matchesActivity(p)),
       true,

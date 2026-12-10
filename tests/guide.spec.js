@@ -139,14 +139,16 @@ test("flag appears after three seconds and its ten presets browse independently"
 test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Map", exact: true }).waitFor();
-  const filter = page.getByLabel("Filter map by activity");
-  await filter.selectOption("Food & markets");
+  const filter = page.getByRole("button", { name: "Filter map places" });
+  await filter.click();
+  await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   await expect(page.locator(".placepin")).toHaveCount(3);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
   await page.getByRole("button", { name: "Show demo location in Apia" }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
-  await filter.selectOption("");
+  await filter.click();
+  await page.getByRole("button", { name: "All guide places" }).click();
   await expect(page.locator(".placepin")).toHaveCount(14);
   await page.getByRole("button", { name: "Field guide", exact: true }).click();
   await expect(page.locator("#page .row").first()).toContainText("800 BCE");
@@ -163,8 +165,9 @@ test("activity filters change pins and the place card; guide topics retain their
 
 test("map style arrows wrap and remember the map without moving its pins", async ({ page }) => {
   await page.goto("./");
-  const filter = page.getByLabel("Filter map by activity");
-  await filter.selectOption("Food & markets");
+  const filter = page.getByRole("button", { name: "Filter map places" });
+  await filter.click();
+  await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   const mapImage = page.locator(".leaflet-image-layer");
   const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
@@ -183,7 +186,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   }
   expect(images.size).toBe(10);
   expect(await mapImage.boundingBox()).toEqual(size);
-  await expect(filter).toHaveValue("Food & markets");
+  await expect(filter).toContainText("Food & markets");
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await page.reload();
   await expect(page.locator("#map-style-name")).toContainText("Night atlas");
@@ -211,4 +214,25 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await menu.click();
   await dialog.getByRole("button", { name: "Field guide" }).click();
   await expect(page.locator("#page h2")).toHaveText("Field guide");
+});
+
+test("visitor services have distinct icons and selectable map results", async ({ page }) => {
+  await page.goto("./");
+  const filter = page.getByRole("button", { name: "Filter map places" });
+  await filter.click();
+  const services = page.locator(".filter-options").last().locator("button");
+  const names = await services.allTextContents();
+  expect(names).toHaveLength(13);
+  expect(new Set(await services.locator("svg").evaluateAll(nodes => nodes.map(n => n.innerHTML))).size).toBe(13);
+  for (const name of names) {
+    await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+    await expect(page.locator(".placepin").first()).toBeAttached();
+    if (name !== "Tours & activities") {
+      await expect(page.locator("#card h2")).toHaveText(name);
+      await expect(page.locator(".service-pin").first()).toBeAttached();
+    }
+    await filter.click();
+  }
+  await page.getByRole("button", { name: "All guide places" }).click();
+  await expect(page.locator(".service-pin")).toHaveCount(0);
 });

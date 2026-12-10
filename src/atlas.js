@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { icon } from "./icons.js";
+import { serviceIcon } from "./visitor-services.js";
 
 export function atlas(onSelect) {
   const map = L.map("map", {
@@ -83,10 +84,11 @@ export function atlas(onSelect) {
     waypoint.openPopup();
   }
   const markers = new Map();
+  let guideServiceIcon = "";
   function markerIcon(p, active) {
     return L.divIcon({
       className: "placepin" + (active ? " chosen" : ""),
-      html: icon(p.icon, 15),
+      html: guideServiceIcon ? serviceIcon(guideServiceIcon, 17) : icon(p.icon, 15),
       iconSize: [28, 28],
       iconAnchor: [14, 14],
     });
@@ -131,7 +133,25 @@ export function atlas(onSelect) {
   }
   document.querySelector("#plus").onclick = () => map.zoomIn();
   document.querySelector("#minus").onclick = () => map.zoomOut();
-  function filter(matches) {
+  const services = L.layerGroup().addTo(map);
+  function filter(matches, points = [], serviceGlyph = "") {
+    guideServiceIcon = serviceGlyph;
+    services.clearLayers();
+    for (const [id, category, name, lat, lon] of points) {
+      const detail = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const source = document.createElement("a");
+      source.textContent = "Open map record";
+      source.href = "https://www.openstreetmap.org/" + (id.startsWith("n") ? "node/" : "way/") + id.slice(1);
+      source.target = "_blank";
+      source.rel = "noopener";
+      detail.append(title, document.createElement("br"), source);
+      L.marker([lat, lon], {
+        title: name, alt: name,
+        icon: L.divIcon({ className: "placepin service-pin", html: serviceIcon(category, 17), iconSize: [28, 28] }),
+      }).bindPopup(detail).addTo(services);
+    }
     for (const place of places) {
       const marker = markers.get(place.id);
       if (matches(place)) marker.addTo(map);

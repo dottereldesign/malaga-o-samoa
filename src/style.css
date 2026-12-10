@@ -633,9 +633,8 @@ input {
   border-radius: 18px;
   color: var(--olive);
 }
-.activity-filter { right: 12px; top: 14px; padding-left: 9px; }
-.activity-filter span { display: grid; pointer-events: none; }
-.activity-filter select { max-width: 124px; border: 0; background: transparent; padding: 6px 3px; font: 600 12px/1.45 system-ui; color: inherit; }
+.activity-filter { right: 12px; top: 14px; gap: 5px; padding: 7px 10px; max-width: 48%; font: 600 12px/1.4 system-ui; }
+.activity-filter span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .north { top: 53px; pointer-events: none; }
 #locate { right: 12px; bottom: 30px; width: 36px; height: 36px; justify-content: center; }
 .demo-waypoint { background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
@@ -679,3 +678,6 @@ input {
 .travel-agents article { border-top: 1px solid var(--line); padding: 14px 0; }
 .travel-agents h3 { font-size: 22px; margin: 0; }
 .travel-agents p { margin: 4px 0 10px; }
+.filter-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 system-ui; }
+.filter-options button[aria-pressed=true] { color: white; background: var(--olive); }
