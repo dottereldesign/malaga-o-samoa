@@ -252,7 +252,7 @@ function renderPage() {
       .join("") ||
     (guide ? "" : '<p>Tap the yellow flower on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>')
   }</div>
-  ${pager(pageNo, pages, "page")}${guide && ["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}${guide ? '<div class="page-art" aria-hidden="true"></div>' : ""}`;
+  ${pager(pageNo, pages, "page")}${guide && ["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;
   if (guide && section === "Currency") showCurrency(page.querySelector(".guide-tool"));
   if (guide && section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }

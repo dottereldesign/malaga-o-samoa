@@ -442,14 +442,6 @@ h2 {
   padding: clamp(18px, 4vh, 38px) 22px;
   gap: 18px;
 }
-.page-art {
-  flex: 1;
-  min-height: 0;
-  background: url("/assets/places/lalomanu.webp") center bottom/contain no-repeat;
-  mix-blend-mode: multiply;
-  opacity: 0.7;
-  z-index: -1;
-}
 .list,
 .row {
   width: 100%;
@@ -634,9 +626,6 @@ input {
   }
   dialog p {
     font-size: 14px;
-  }
-  .page-art {
-    display: none;
   }
   #page {
     padding: 8px 15px;
