@@ -160,3 +160,32 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: /What goes into an umu/ }).click();
   await expect(page.locator("dialog")).toContainText("palusami");
 });
+
+test("map style arrows wrap and remember the map without moving its pins", async ({ page }) => {
+  await page.goto("./");
+  const filter = page.getByLabel("Filter map by activity");
+  await filter.selectOption("Food & markets");
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  const mapImage = page.locator(".leaflet-image-layer");
+  const size = await mapImage.boundingBox();
+  const previous = page.getByRole("button", { name: "Previous map style" });
+  const next = page.getByRole("button", { name: "Next map style" });
+  await previous.click();
+  await expect(page.locator("#map-style-name")).toHaveText("10/10 · Night atlas");
+  const images = new Set();
+  for (let i = 0; i < 10; i++) {
+    await next.click();
+    await mapImage.evaluate(image => image.decode());
+    images.add(await mapImage.getAttribute("src"));
+  }
+  expect(images.size).toBe(10);
+  expect(await mapImage.boundingBox()).toEqual(size);
+  await expect(filter).toHaveValue("Food & markets");
+  await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
+  await page.reload();
+  await expect(page.locator("#map-style-name")).toContainText("Night atlas");
+  for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
+    await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  }
+});

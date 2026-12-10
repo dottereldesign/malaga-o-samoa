@@ -57,3 +57,48 @@ Image.fromarray(np.uint8(out.clip(0,255))).save("public/assets/samoa-relief.webp
 def lat(y):return math.degrees(math.atan(math.sinh(math.pi*(1-2*y/WORLD))))
 with open("src/bounds.json","w") as f:
     json.dump([[lat(bottom),left/WORLD*360-180],[lat(top),right/WORLD*360-180]],f)
+
+# Render the same coastline and elevation grid in nine alternative map styles.
+# Each palette lists ocean, lowlands, highlands and ink.
+styles = [
+    ("lagoon", "#a2e6e7", "#e3f5c4", "#137566", "#327975"),
+    ("contours", "#f1f7fb", "#ffffff", "#f4f7ed", "#576f5e"),
+    ("volcanic", "#252d38", "#533f48", "#ffad60", "#ffce88"),
+    ("blueprint", "#113054", "#24527a", "#4386aa", "#c3efff"),
+    ("forest", "#dcf1ed", "#c4dfab", "#185937", "#446d48"),
+    ("cut-paper", "#86b4d4", "#fff4cf", "#b66360", "#49446a"),
+    ("graphite", "#ffffff", "#e5e5e5", "#888888", "#303030"),
+    ("depth-rings", "#2d689f", "#f4f4de", "#b2ceb0", "#467b91"),
+    ("night", "#101c33", "#204457", "#447585", "#79ece1"),
+]
+from PIL import ImageColor
+rows, cols = np.indices(land.shape)
+elevation = gaussian_filter(np.maximum(height, 0), 1)
+slope = np.hypot(*np.gradient(elevation))
+for name, water, low, high, ink in styles:
+    water, low, high, ink = [np.array(ImageColor.getrgb(c)) for c in (water, low, high, ink)]
+    level = np.clip(elevation / 1500, 0, 1) ** .65
+    shade = relief * .6
+    ocean = np.broadcast_to(water, (*land.shape, 3)).copy()
+    if name in ("cut-paper", "forest"):
+        level = np.floor(level * 6) / 6
+        shade = relief * (.08 if name == "cut-paper" else .8)
+    terrain = low + level[..., None] * (high - low) + shade[..., None]
+    if name in ("contours", "blueprint", "night"):
+        step = 100 if name == "contours" else 150
+        line = np.abs((elevation + step/2) % step - step/2) < np.clip(slope*.65, 1, step*.22)
+        terrain[(elevation > 20) & line] = ink
+    if name == "graphite":
+        terrain -= (25 * ((rows+cols) % 5 == 0) * (elevation > 120))[..., None]
+    if name == "blueprint":
+        ocean[(rows % 60 == 0) | (cols % 60 == 0)] += 20
+    if name in ("depth-rings", "lagoon"):
+        shelf = np.exp(-dist / 25)
+        if name == "depth-rings":
+            shelf = np.ceil(shelf * 8) / 8
+        ocean = water + shelf[..., None] * (np.array([223, 250, 241]) - water)
+    terrain[inland <= 1.5] = ink
+    frame = np.where(land[..., None], terrain, ocean)
+    Image.fromarray(frame.clip(0,255).astype("uint8")).save(
+        f"public/assets/map-{name}.webp", quality=90
+    )

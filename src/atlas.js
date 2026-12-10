@@ -16,11 +16,42 @@ export function atlas(onSelect) {
     maxBoundsViscosity: 1,
     scrollWheelZoom: false,
   });
-  L.imageOverlay(
-    import.meta.env.BASE_URL + "assets/samoa-relief.webp",
-    bounds,
-    { interactive: false },
-  ).addTo(map);
+  const styles = [
+    ["Island relief", "samoa-relief", "#99c0b6"],
+    ["Lagoon", "map-lagoon", "#a2e6e7"],
+    ["Contour lines", "map-contours", "#f1f7fb"],
+    ["Volcanic ember", "map-volcanic", "#252d38", true],
+    ["Blueprint", "map-blueprint", "#113054", true],
+    ["Rainforest", "map-forest", "#dcf1ed"],
+    ["Cut paper", "map-cut-paper", "#86b4d4"],
+    ["Graphite", "map-graphite", "#ffffff"],
+    ["Coastal rings", "map-depth-rings", "#2d689f"],
+    ["Night atlas", "map-night", "#101c33", true],
+  ];
+  let styleIndex = 0;
+  try {
+    const savedStyle = localStorage.getItem("malaga-map-style");
+    styleIndex = Math.max(0, styles.findIndex(([, file]) => file === savedStyle));
+  } catch {}
+  const imageUrl = () => import.meta.env.BASE_URL + "assets/" + styles[styleIndex][1] + ".webp";
+  const terrain = L.imageOverlay(imageUrl(), bounds, { interactive: false }).addTo(map);
+  function showStyle() {
+    const [name, , ocean, dark] = styles[styleIndex];
+    document.querySelector("#map-style-name").textContent = `${styleIndex + 1}/10 · ${name}`;
+    map.getContainer().style.backgroundColor = ocean;
+    document.querySelector("#atlas").classList.toggle("dark-map", Boolean(dark));
+  }
+  for (const [id, direction, step] of [["previous-style", "prev", -1], ["next-style", "next", 1]]) {
+    const button = document.getElementById(id);
+    button.innerHTML = icon(direction, 17);
+    button.onclick = () => {
+      styleIndex = (styleIndex + step + styles.length) % styles.length;
+      terrain.setUrl(imageUrl());
+      showStyle();
+      try { localStorage.setItem("malaga-map-style", styles[styleIndex][1]); } catch {}
+    };
+  }
+  showStyle();
   L.control
     .scale({ imperial: false, maxWidth: 65, position: "bottomleft" })
     .addTo(map);
