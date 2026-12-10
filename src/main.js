@@ -136,7 +136,7 @@ function renderCard() {
     `<div class="handle"></div>
   <div class="card-copy"><div class="card-head"><h2>${p.name}</h2>
     <button class="save" data-save aria-pressed="${has}" title="${has ? "Remove from saved places" : "Save this place"}">${icon(has ? "check" : "frangipani", 18)}<span>${has ? "Saved" : "Save"}</span></button></div>
-    <small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
+    <small class="location">${p.region}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
   $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
 }
