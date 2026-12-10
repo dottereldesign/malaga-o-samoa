@@ -617,12 +617,17 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   const locate = page.getByRole("button", {name:"Use my location"});
   await expect(locate).toBeFocused();
   await expect(locate).toHaveCSS("border-top-color", "rgb(206, 17, 38)");
-  const picker = page.getByLabel("Reminder style");
-  const styles = await picker.locator("option").allTextContents();
+  await expect(page.getByLabel("Reminder style")).toHaveCount(0);
+  expect(await locate.evaluate(el => el.getAnimations().some(a =>
+    a.effect.getKeyframes().some(frame => frame.backgroundColor === "rgb(249, 220, 224)")))).toBe(true);
+  const picker = page.getByLabel("Progress bar style");
+  const styles = await picker.locator("option").evaluateAll(items => items.map(item => item.value));
   expect(styles).toHaveLength(10);
   for (const style of styles) {
     await picker.selectOption(style);
-    expect(await locate.evaluate(el => el.getAnimations({subtree:true}).length)).toBeGreaterThan(0);
+    await expect(page.getByRole("progressbar")).toHaveAttribute("data-style", style);
+    const count = await page.locator("#tour-count").boundingBox();
+    expect((await page.getByRole("progressbar").boundingBox()).y).toBeGreaterThan(count.y + count.height);
   }
   await locate.click();
   await expect(page.locator("#tour-pin-label")).toHaveText("Apia");

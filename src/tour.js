@@ -28,6 +28,18 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   back.insertAdjacentHTML("afterbegin", icon("prev", 18));
   const steps = [...tour.querySelectorAll(".tour-step")];
   const progress = byId("tour-progress");
+  const progressStyles = ["Classic", "Chapters", "Beads", "Stitches", "Ribbon", "Lagoon", "Outline", "Twin rails", "Weave", "Stepping stones"];
+  const picker = byId("progress-style");
+  for (const [i, name] of progressStyles.entries()) picker.add(new Option(`${i + 1}. ${name}`, name));
+  try {
+    const saved = localStorage.getItem("malaga-progress-style");
+    if (progressStyles.includes(saved)) picker.value = saved;
+  } catch {}
+  progress.dataset.style = picker.value;
+  picker.onchange = () => {
+    progress.dataset.style = picker.value;
+    try { localStorage.setItem("malaga-progress-style", picker.value); } catch {}
+  };
   renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
   const example = [-13.829, -171.752];
   let locationShown = false;
@@ -95,38 +107,15 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     byId("tour-pin-label").textContent = label;
   }
 
-  const reminderStyles = {
-    "Soft pulse": { transform: ["scale(1)", "scale(1.045)", "scale(1)"] },
-    "Side nudge": { transform: ["none", "translateX(-4px)", "translateX(3px)", "none"] },
-    "Gentle lift": { transform: ["none", "translateY(-5px)", "none"] },
-    "Ripple": { boxShadow: ["0 0 0 0 #ce112652", "0 0 0 9px #ce112600"] },
-    "Warm glow": { boxShadow: ["0 0 0 transparent", "0 0 14px #ce11265c", "0 0 0 transparent"] },
-    "Colour wash": { backgroundColor: ["#fff", "#f9dce0", "#fff"] },
-    "Soft tilt": { transform: ["none", "rotate(-2deg)", "rotate(1deg)", "none"] },
-    "Outline echo": { outline: ["2px solid #ce112680", "2px solid #ce112600"], outlineOffset: ["1px", "7px"] },
-    "Press and release": { transform: ["none", "scale(.965)", "none"] },
-    "Compass turn": { transform: ["rotate(0deg)", "rotate(32deg)", "rotate(-8deg)", "rotate(0deg)"] },
-  };
-  const reminderPicker = byId("location-reminder");
-  for (const name of Object.keys(reminderStyles)) reminderPicker.add(new Option(name, name));
-  try {
-    const saved = localStorage.getItem("malaga-location-reminder");
-    if (Object.hasOwn(reminderStyles, saved)) reminderPicker.value = saved;
-  } catch {}
   let reminderAnimation;
   function remind() {
     reminderAnimation?.cancel();
     locate.classList.add("needs-location");
     byId("tour-position").textContent = "Choose Use my location to continue.";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const target = reminderPicker.value === "Compass turn" ? locate.querySelector("svg") : locate;
-    reminderAnimation = target.animate(reminderStyles[reminderPicker.value],
+    reminderAnimation = locate.animate({ backgroundColor: ["#fff", "#f9dce0", "#fff"] },
       { duration: 950, easing: "ease-in-out" });
   }
-  reminderPicker.onchange = () => {
-    try { localStorage.setItem("malaga-location-reminder", reminderPicker.value); } catch {}
-    remind();
-  };
   locate.onclick = () => {
     locationShown = true;
     reminderAnimation?.cancel();
@@ -134,7 +123,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     byId("tour-dot").hidden = false;
     camera.classList.add("focused");
     byId("tour-position").textContent = "Demo location shown in Apia, Upolu.";
-    byId("reminder-choice").style.visibility = "hidden";
   };
 
   function showStep(index) {
@@ -216,7 +204,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     locate.classList.remove("needs-location");
     camera.classList.remove("focused");
     byId("tour-dot").hidden = true;
-    byId("reminder-choice").style.visibility = "";
     markLocation(...example, "Apia");
     byId("tour-position").textContent = "";
     app.dataset.intro = "assembling";
