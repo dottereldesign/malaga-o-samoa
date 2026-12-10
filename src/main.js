@@ -25,7 +25,7 @@ try {
   saved = new Set(places.filter((p) => ids.includes(p.id)).map((p) => p.id));
 } catch {}
 const guideReady = startLoader();
-const maps = atlas(selectPlace);
+let maps;
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -126,11 +126,7 @@ function renderCard() {
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
   $("#card").classList.toggle("coastal", p.id === "lalomanu");
 }
-function showTab(next) {
-  tab = next;
-  pageNo = 0;
-  explore.hidden = tab !== "Map";
-  page.hidden = !explore.hidden;
+function updateNav() {
   if (!$("#menu-button")) $("#nav").innerHTML = navTabs
     .map(
       ([name, glyph]) =>
@@ -147,6 +143,13 @@ function showTab(next) {
     ).join("")}</div>`);
     dialog.classList.add("page-menu");
   };
+}
+function showTab(next) {
+  tab = next;
+  pageNo = 0;
+  explore.hidden = tab !== "Map";
+  page.hidden = !explore.hidden;
+  updateNav();
   if (tab === "Map") {
     maps.fit(selected.island);
     maps.select(selected);
@@ -309,10 +312,13 @@ document.addEventListener("click", (e) => {
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
-showTab("Map");
-setupNavMotion();
+updateNav();
+setupNavMotion(() => {
+  maps ??= atlas(selectPlace);
+  showTab("Map");
+});
 new ResizeObserver(() => {
-  if (tab === "Map") maps.fit(selected.island);
+  if (tab === "Map") maps?.fit(selected.island);
 }).observe($("#atlas"));
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>

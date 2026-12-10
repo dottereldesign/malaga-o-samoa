@@ -35,7 +35,7 @@ export function startLoader() {
   const replay = document.querySelector("#replay-welcome");
   let painter;
   let shown;
-  let replaying = false;
+
   const arrows = loader.querySelectorAll("[data-step]");
   const modes = loader.querySelectorAll("[data-mode]");
   const sets = { glasses: effects, flag: paints };
@@ -80,7 +80,7 @@ export function startLoader() {
   }
   async function close() {
     if (loader.inert) return;
-    const restoreFocus = loader.contains(document.activeElement);
+
     loader.inert = true;
     painter.stop();
     const motions = [];
@@ -108,8 +108,7 @@ export function startLoader() {
     loader.inert = false;
     app.inert = false;
     app.dispatchEvent(new Event("welcome-finished"));
-    if (replaying) replay.focus();
-    else if (restoreFocus) document.querySelector("#search").focus();
+
   }
   function hold() {
     held = true;
@@ -156,7 +155,7 @@ export function startLoader() {
   }
   replay.onclick = () => {
     if (loader.isConnected) return;
-    replaying = true;
+    app.dataset.intro = "waiting";
     app.inert = true;
     app.before(loader);
     begin();

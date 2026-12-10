@@ -43,7 +43,7 @@
         <button type="button" data-step="1" aria-label="Next glasses effect">&#8594;</button>
       </div>
     </section>
-    <main id="app" inert>
+    <main id="app" data-intro="waiting" inert>
       <header>
         <div class="mast">
           <button id="replay-welcome" type="button" aria-label="Replay welcome animation" title="Replay welcome animation">
@@ -75,13 +75,17 @@
       </section>
       <section id="page" hidden></section>
       <footer class="nav-footer">
-        <div class="nav-motion" role="group" aria-label="Navigation entrance style">
-          <button id="motion-prev" aria-label="Previous navigation animation">‹</button>
-          <button id="motion-replay" aria-label="Replay navigation animation"><span aria-live="polite" id="motion-name"></span></button>
-          <button id="motion-next" aria-label="Next navigation animation">›</button>
+        <nav aria-label="Main navigation" id="nav" inert></nav>
+        <div id="intro-copy" hidden>
+          <div class="nav-hints"><span><b class="visually-hidden">Map. </b>Find places</span><span><b class="visually-hidden">Handbook. </b>Learn local customs</span><span><b class="visually-hidden">Saved. </b>Keep favourite stops</span><span><b class="visually-hidden">Menu. </b>See all pages</span></div>
+          <button class="primary" id="intro-next">Next &rarr;</button>
         </div>
-        <nav aria-label="Main navigation" id="nav"></nav>
       </footer>
+      <div id="wordmark-picker" role="group" aria-label="Wordmark entrance" hidden>
+        <button id="word-prev" aria-label="Previous wordmark style">&larr;</button>
+        <button id="word-style" aria-label="Replay wordmark reveal"></button>
+        <button id="word-next" aria-label="Next wordmark style">&rarr;</button>
+      </div>
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>
       </dialog>

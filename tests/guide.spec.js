@@ -1,4 +1,11 @@
 import { test, expect } from "@playwright/test";
+async function enterGuide(page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", {name: "Hold screen"}).click();
+  await page.getByRole("button", {name: "Enter guide"}).click();
+  await page.locator("#intro-next").click();
+}
+
 test("islands, place notes, search, saved stops and offline reopening", async ({
   page,
   context,
@@ -6,6 +13,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
+  await enterGuide(page);
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
@@ -30,6 +38,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
     .toBeTruthy();
   await context.setOffline(true);
   await page.reload();
+  await enterGuide(page);
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
@@ -37,6 +46,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
 });
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   await page.goto("./");
+  await enterGuide(page);
   const wordmark = page.locator(".mast img[src$='malaga-wordmark.svg']");
   await wordmark.evaluate(image => image.decode());
   for (const [width, height] of [
@@ -65,6 +75,7 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   }
 });
 test("portrait loader cycles ten effects, remembers the selection and exits", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("./");
   const next = page.getByRole("button", { name: "Next glasses effect" });
@@ -88,9 +99,11 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
   await page.getByRole("button", { name: "Enter guide" }).click();
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(headerArt.locator(".lens-drift").first()).toHaveCSS("animation-name", "lens-travel");
   await expect(page.locator("#header-lenses")).toHaveCount(1);
-  await page.getByRole("button", { name: "Handbook", exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#intro-next").click();
   const replay = page.getByRole("button", { name: "Replay welcome animation" });
   for (let play = 0; play < 2; play++) {
     await replay.click();
@@ -99,8 +112,8 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
     await page.clock.fastForward(3100);
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
-    await expect(replay).toBeFocused();
-    await expect(page.locator("#page h2")).toHaveText("Handbook");
+    await page.locator("#intro-next").click();
+    await expect(page.locator("#nav [aria-current]")).toBeFocused();
   }
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
@@ -165,6 +178,7 @@ test("flag appears after three seconds and its ten presets browse independently"
 
 test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
   await page.goto("./");
+  await enterGuide(page);
   await page.getByRole("button", { name: "Map", exact: true }).waitFor();
   const filter = page.getByRole("button", { name: "Filter map places" });
   await filter.click();
@@ -192,6 +206,7 @@ test("activity filters change pins and the place card; guide topics retain their
 
 test("map style arrows wrap and remember the map without moving its pins", async ({ page }) => {
   await page.goto("./");
+  await enterGuide(page);
   const filter = page.getByRole("button", { name: "Filter map places" });
   await filter.click();
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
@@ -216,6 +231,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   await expect(filter).toContainText("Food & markets");
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await page.reload();
+  await enterGuide(page);
   await expect(page.locator("#map-style-name")).toContainText("Night atlas");
   for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
@@ -224,6 +240,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
 
 test("rightmost menu opens travel agents and links back to the guide", async ({ page }) => {
   await page.goto("./");
+  await enterGuide(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   await expect(page.locator("#nav button").last()).toHaveText("Menu", { timeout: 10000 });
   await menu.click();
@@ -245,6 +262,7 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
 
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {
   await page.goto("./");
+  await enterGuide(page);
   const filter = page.getByRole("button", { name: "Filter map places" });
   await filter.click();
   const services = page.locator(".filter-options").last().locator("button");
@@ -274,6 +292,7 @@ test.describe("Handbook tools", () => {
         rates:{NZD:1,WST:1.5,AUD:0.9,USD:0.6,GBP:0.5,EUR:0.55} } });
     });
     await page.goto("./");
+  await enterGuide(page);
     await page.getByRole("button", { name:"Handbook", exact:true }).click();
     expect(calls).toBe(0);
     await page.getByRole("button", { name:"Currency", exact:true }).click();
@@ -301,6 +320,7 @@ test.describe("Handbook tools", () => {
       calls++; return route.fulfill({status:429,body:""});
     });
     await page.goto("./");
+  await enterGuide(page);
     await page.getByRole("button",{name:"Handbook",exact:true}).click();
     for (let i=0;i<2;i++) {
       await page.getByRole("button",{name:"Currency",exact:true}).click();
@@ -309,4 +329,28 @@ test.describe("Handbook tools", () => {
     }
     expect(calls).toBe(1);
   });
+});
+
+test("onboarding waits for Next and remembers the chosen wordmark", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Hold screen" }).click();
+  await page.getByRole("button", { name: "Enter guide" }).click();
+  const next = page.locator("#intro-next");
+  await next.waitFor();
+  await expect(page.locator("#map .leaflet-pane")).toHaveCount(0);
+  await expect(page.locator("#card")).toBeHidden();
+  const row = await page.locator("#nav").boundingBox();
+  expect(row.y + row.height / 2).toBeCloseTo(page.viewportSize().height / 2, 0);
+  await page.locator("#word-prev").click();
+  await expect(page.locator("#word-style")).toHaveText("10/10 · Typesetter");
+  await next.click();
+  await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  const docked = await page.locator("#nav").boundingBox();
+  expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await page.getByRole("button", { name: "Hold screen" }).click();
+  await page.getByRole("button", { name: "Enter guide" }).click();
+  await expect(page.locator("#word-style")).toHaveText("10/10 · Typesetter");
 });
