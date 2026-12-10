@@ -37,6 +37,8 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
 });
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   await page.goto("./");
+  const wordmark = page.locator(".mast img[src$='malaga-wordmark.svg']");
+  await wordmark.evaluate(image => image.decode());
   for (const [width, height] of [
     [320, 568],
     [390, 844],
@@ -44,6 +46,12 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height });
+    const lettering = await wordmark.boundingBox();
+    const portrait = await page.locator("#replay-welcome").boundingBox();
+    const search = await page.locator("#search").boundingBox();
+    expect(lettering.width).toBeGreaterThan(0);
+    expect(lettering.x).toBeGreaterThanOrEqual(portrait.x + portrait.width - 1);
+    expect(lettering.x + lettering.width).toBeLessThanOrEqual(search.x + 1);
     const metrics = await page.evaluate(() => ({
       scroll: document.documentElement.scrollHeight,
       nav: document.querySelector("#nav").getBoundingClientRect().bottom,
