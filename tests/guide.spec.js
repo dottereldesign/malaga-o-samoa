@@ -568,36 +568,29 @@ test("four-step onboarding docks the icons and carries a shared location into th
   await expect(page.locator(".header-wordmark")).toBeVisible();
 });
 
-test("the bottom tour controls preview ten greens and remember the selection", async ({page}) => {
-  await page.setViewportSize({width:320,height:568});
+test("the first tour step fits mobile screens and uses the app emerald", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-tour-green", "Lime"));
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
-  async function openTour() {
-    await page.locator("#portrait-loader").waitFor({ state: "detached" });
-    await page.locator("#tour-colours summary").click();
-  }
-  await openTour();
-  const choices = page.getByRole("radio");
-  await expect(choices).toHaveCount(10);
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
   const next = page.locator("#intro-next");
-  const colours = new Set();
-  for (const choice of await choices.all()) {
-    await choice.check();
-    const colour = await next.evaluate(el => getComputedStyle(el).backgroundColor);
-    await expect(page.getByRole("progressbar")).toHaveCSS("color", colour);
-    colours.add(colour);
+  await expect(next).toBeEnabled({timeout:20000});
+  await expect(next).toBeVisible();
+  await expect(page.locator("#tour-navigation h2, #tour-colours")).toHaveCount(0);
+  const emerald = "rgb(0, 131, 77)";
+  await expect(next).toHaveCSS("background-color", emerald);
+  await expect(page.locator("#tour-progress")).toHaveCSS("color", emerald);
+  for (const [width,height] of [[320,568],[375,667],[390,844],[844,390],[568,320]]) {
+    await page.setViewportSize({width,height});
+    const body = page.locator(".tour-body");
+    expect(await body.evaluate(el => el.scrollHeight - el.clientHeight), width + "px").toBeLessThanOrEqual(1);
+    await expect(page.locator(".tour-rows li").last()).toBeInViewport();
+    await expect(next).toBeInViewport();
   }
-  expect(colours.size).toBe(10);
-  await page.keyboard.press("Escape");
-  const progress = await page.getByRole("progressbar").boundingBox();
-  const skip = await page.locator("#tour-skip").boundingBox();
-  const forward = await next.boundingBox();
-  expect(progress.y).toBeGreaterThan(568 / 2);
-  expect(progress.y + progress.height).toBeLessThan(forward.y);
-  expect(skip.x + skip.width).toBeLessThan(forward.x);
-  await page.reload();
-  await openTour();
-  await expect(page.getByRole("radio", {name:"Lime"})).toBeChecked();
+  await page.locator("#tour-skip").click();
+  await expect(page.locator("[data-detail=story]")).toHaveCSS("background-color", emerald);
+  await page.locator("[data-save]").click();
+  await expect(page.locator("[data-save]")).toHaveCSS("background-color", emerald);
 });
 
 test("the membership comparison fits short screens and finishes the tour", async ({ page, context }) => {

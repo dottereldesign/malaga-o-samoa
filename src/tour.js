@@ -1,48 +1,6 @@
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
 
-const greens = [
-  ["Jade", "#007356"], ["Pine", "#184539"], ["Emerald", "#00834d"],
-  ["Fern", "#427536"], ["Moss", "#5e6b30"], ["Eucalyptus", "#588c78", "dark"],
-  ["Sage", "#a7be99", "dark"], ["Palm", "#78ac52", "dark"], ["Mint", "#97dfbb", "dark"], ["Lime", "#bcdb60", "dark"],
-];
-
-function setupTourColours(tour, picker) {
-  const key = "malaga-tour-green";
-  let saved;
-  try { saved = localStorage.getItem(key); } catch {}
-  const options = picker.querySelector("fieldset");
-  function apply([name, colour, ink]) {
-    tour.style.setProperty("--tour-green", colour);
-    tour.style.setProperty("--tour-button-ink", ink === "dark" ? "#07120a" : "#fff");
-    picker.querySelector("summary").setAttribute("aria-label", `Tour colour, ${name}`);
-  }
-  const initial = greens.find(([name]) => name === saved) || greens[0];
-  for (const green of greens) {
-    const [name, colour] = green;
-    const label = document.createElement("label");
-    label.style.setProperty("--swatch", colour);
-    label.innerHTML = `<input type="radio" name="tour-green" value="${name}"><span>${name}</span>`;
-    const input = label.querySelector("input");
-    input.checked = name === initial[0];
-    input.onchange = () => {
-      apply(green);
-      try { localStorage.setItem(key, name); } catch {}
-    };
-    options.append(label);
-  }
-  apply(initial);
-  picker.onkeydown = event => {
-    if (event.key === "Escape" && picker.open) {
-      picker.open = false;
-      picker.querySelector("summary").focus();
-    }
-  };
-  document.addEventListener("pointerdown", event => {
-    if (picker.open && !picker.contains(event.target)) picker.open = false;
-  });
-}
-
 function renderPlanComparison(body) {
   const freeFeatures = ["Offline island maps", "Stories &amp; visitor tips", "Saved stops",
     "Handbook &amp; phrases", "Travel &amp; stays directory"];
@@ -65,8 +23,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   back.insertAdjacentHTML("afterbegin", icon("prev", 18));
   const steps = [...tour.querySelectorAll(".tour-step")];
   const progress = byId("tour-progress");
-  const picker = byId("tour-colours");
-  setupTourColours(tour, picker);
   renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
   const example = [-13.829, -171.752];
   let sharedPoint;
@@ -139,7 +95,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       byId("tour-position").textContent = previousLocationStatus;
       locate.disabled = false;
     }
-    picker.open = false;
     step = index;
     back.hidden = index === 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);
@@ -163,7 +118,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     skip.hidden = last;
     const body = tour.querySelector(".tour-body");
     body.scrollTop = 0;
-    steps[index].querySelector("h2").focus({ preventScroll: true });
+    (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
   }
 
   async function dock() {
