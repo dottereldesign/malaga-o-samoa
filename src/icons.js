@@ -25,6 +25,10 @@ import {
   Info,
   Layers,
   Flower2,
+  Languages,
+  Bus,
+  Luggage,
+  CalendarDays,
 } from "lucide";
 const shapes = {
   map: Map,
@@ -52,6 +56,10 @@ const shapes = {
   info: Info,
   layers: Layers,
   flower: Flower2,
+  languages: Languages,
+  bus: Bus,
+  luggage: Luggage,
+  calendar: CalendarDays,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 export const icon = (name, size = 20) => {

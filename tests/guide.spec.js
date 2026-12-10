@@ -245,7 +245,8 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await expect(page.locator("#nav button").last()).toHaveText("Menu", { timeout: 10000 });
   await menu.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator("[data-tab]")).toHaveCount(4);
+  await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
+  await expect(dialog.locator(".menu-pages button:disabled")).toHaveCount(5);
   await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".travel-agents a")).toHaveCount(2);
@@ -256,7 +257,8 @@ test("rightmost menu opens travel agents and links back to the guide", async ({ 
   await page.keyboard.press("Escape");
   await expect(menu).toBeFocused();
   await menu.click();
-  await dialog.getByRole("button", { name: "Handbook" }).click();
+  await dialog.getByRole("button", { name: "Learn the Language" }).click();
+  await expect(page.locator("[data-section=Language]")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#page h2")).toHaveText("Handbook");
 });
 
