@@ -558,3 +558,24 @@ test("the location preview flies from the island overview to Apia", async ({ pag
   expect(Math.abs(dot.x + dot.width / 2 - frame.x - frame.width / 2)).toBeLessThan(2);
   expect(Math.abs(dot.y + dot.height / 2 - frame.y - frame.height / 2)).toBeLessThan(2);
 });
+
+test("a desktop mouse wheel zooms the map around the pointer in both directions", async ({ page }) => {
+  await page.setViewportSize({ width: 1080, height: 800 });
+  await page.goto("./");
+  await enterGuide(page);
+  const map = await page.locator("#map").boundingBox();
+  const terrain = page.locator(".leaflet-image-layer");
+  const start = await terrain.boundingBox();
+  const x = map.x + map.width * .55;
+  const y = map.y + map.height * .45;
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -80);
+  await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeGreaterThan(start.width);
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  const closer = await terrain.boundingBox();
+  const anchor = (value, origin, size) => (value - origin) / size;
+  expect(anchor(x, closer.x, closer.width)).toBeCloseTo(anchor(x, start.x, start.width), 2);
+  expect(anchor(y, closer.y, closer.height)).toBeCloseTo(anchor(y, start.y, start.height), 2);
+  await page.mouse.wheel(0, 80);
+  await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeLessThan(closer.width);
+});

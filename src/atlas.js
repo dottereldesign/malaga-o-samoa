@@ -17,7 +17,7 @@ export function atlas(onSelect) {
     maxZoom: 11,
     maxBounds: bounds,
     maxBoundsViscosity: 1,
-    scrollWheelZoom: false,
+    scrollWheelZoom: true,
   });
   let styleIndex = 0;
   try {
