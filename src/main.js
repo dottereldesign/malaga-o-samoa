@@ -132,17 +132,14 @@ function updateNav() {
       ([name, glyph]) =>
         `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${navIcon(glyph)}<span>${name}</span></button>`,
     )
-    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${navIcon("woven-menu")}<span>Menu</span></button>`;
+    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false">${navIcon("woven-menu")}<span>Menu</span></button>`;
   for (const button of $("#nav").querySelectorAll("[data-tab]")) {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  $("#menu-button").onclick = () => {
-    modal(`<h2>Menu</h2><div class="menu-pages">${[...navTabs, [travelPage, "palm"]].map(([name, glyph]) =>
-      `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`
-    ).join("")}</div>`);
-    dialog.classList.add("page-menu");
-  };
+  $("#menu-sheet .menu-pages").innerHTML = [...navTabs, [travelPage, "palm"]].map(([name, glyph]) =>
+    `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`
+  ).join("");
 }
 function showTab(next) {
   tab = next;
@@ -165,7 +162,6 @@ function placeRow(p) {
   return `<button class="row" data-place="${p.id}"><i>${icon(p.icon)}</i><span><strong>${p.name}</strong><small>${p.island} · ${p.type}</small></span>${icon("next", 16)}</button>`;
 }
 function modal(content) {
-  dialog.classList.remove("page-menu");
   body.innerHTML = `<button class="round dismiss" data-close aria-label="Close">${icon("close", 18)}</button>${content}`;
   body.querySelector("h2").id = "dialog-title";
   if (!dialog.open) dialog.showModal();
@@ -251,8 +247,8 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.close !== undefined) dialog.close();
   if (d.tab) {
-    const fromMenu = dialog.open;
-    if (fromMenu) dialog.close();
+    const fromMenu = b.closest("#menu-sheet") || dialog.open;
+    if (dialog.open) dialog.close();
     showTab(d.tab);
     if (fromMenu) ($("#nav [aria-current]") || $("#menu-button")).focus();
   }

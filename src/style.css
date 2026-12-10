@@ -719,3 +719,28 @@ input {
 #app[data-intro] #explore { pointer-events: none; }
 #app[data-intro="waiting"] .mast h1, #app[data-intro="waiting"] .nav-footer { opacity: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#nav { position: relative; }
+#menu-sheet {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: 0;
+  max-height: calc(100cqh - 88px);
+  overflow-y: auto;
+  padding: 16px 18px 10px;
+  border: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  background: white;
+  box-shadow: 0 -4px 13px #40381d20;
+  transform: translateY(calc(100% + 16px));
+  visibility: hidden;
+  transition: transform 420ms cubic-bezier(.22,.74,.28,1), visibility 0s 420ms;
+}
+#menu-sheet.open { transform: none; visibility: visible; transition-delay: 0s; }
+#menu-sheet h2 { margin: 0 0 10px; font: 600 25px/1.2 var(--serif); }
+.menu-motion-picker { display: flex; justify-content: center; align-items: center; margin-top: 8px; }
+.menu-motion-picker button { min-width: 40px; min-height: 40px; font: 600 14px/1.2 system-ui; }
+#menu-motion-name { min-width: 155px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  #menu-sheet { transition: none; }
+}

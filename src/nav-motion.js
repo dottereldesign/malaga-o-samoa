@@ -1,6 +1,7 @@
 import map from "../public/assets/island-map.svg?raw";
 import book from "../public/assets/island-handbook.svg?raw";
 import flower from "../public/assets/frangipani.svg?raw";
+import { setupMenu } from "./menu-motion.js";
 import menu from "../public/assets/woven-menu.svg?raw";
 
 const art = { "island-map": map, "island-handbook": book, frangipani: flower, "woven-menu": menu };
@@ -57,6 +58,15 @@ export function setupNavMotion(openMap) {
   const icons = [...nav.querySelectorAll("svg")];
   const names = [...nav.querySelectorAll("button span")];
   const parts = icons.map((svg, i) => layers(svg, selectors[i]));
+  function assemble(index) {
+    parts[index].forEach(part => part.getAnimations().forEach(animation => animation.cancel()));
+    return Promise.all(parts[index].map((part,i) => motion(part,
+        entrance(index,i,parts[index].length).map((transform,step) => ({transform, opacity:step ? 1 : 0})), 460, i*80)));
+  }
+  icons.slice(0, 3).forEach((svg, index) => {
+    svg.closest("button").addEventListener("click", () => assemble(index));
+  });
+  setupMenu(parts[3]);
   const copy = $("intro-copy"), picker = $("wordmark-picker");
   const key = "malaga-wordmark-style";
   let style = 0;
@@ -122,8 +132,7 @@ export function setupNavMotion(openMap) {
     await select(0);
     for (const [index, svg] of icons.entries()) {
       svg.style.visibility = "visible";
-      await Promise.all(parts[index].map((part,i) => motion(part,
-        entrance(index,i,parts[index].length).map((transform,step) => ({transform, opacity:step ? 1 : 0})), 460, i*80)));
+      await assemble(index);
     }
     for (const name of names) {
       name.style.visibility = "visible";
