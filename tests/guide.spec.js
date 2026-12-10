@@ -646,3 +646,26 @@ test("island names always use Gazette lettering", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Next map style" })).toBeVisible();
 });
+
+test("both island toggles centre the land in the visible frame above the card", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const bounds = JSON.parse(readFileSync(new URL("../src/bounds.json", import.meta.url), "utf8"));
+  const northing = latitude => Math.asinh(Math.tan(latitude * Math.PI / 180));
+  for (const [width, height] of [[390, 844], [1440, 900], [844, 390], [320, 568]]) {
+    await page.setViewportSize({width, height});
+    for (const [name, latitude] of [["Savaiʻi", -13.6225], ["Upolu", -13.93]]) {
+      await page.getByRole("button", {name, exact: true}).click();
+      await expect.poll(async () => {
+        const image = await page.locator(".leaflet-image-layer").boundingBox();
+        const frame = await page.locator("#atlas").boundingBox();
+        const fraction = (northing(bounds[1][0]) - northing(latitude)) /
+          (northing(bounds[1][0]) - northing(bounds[0][0]));
+        return Math.abs(image.y + image.height * fraction - frame.y - frame.height / 2);
+      }).toBeLessThan(3);
+      const map = await page.locator("#map").boundingBox();
+      const card = await page.locator("#card").boundingBox();
+      expect(Math.abs(map.y + map.height - card.y - card.height)).toBeLessThan(2);
+    }
+  }
+});

@@ -19,6 +19,15 @@ export function atlas(onSelect) {
     maxBoundsViscosity: 1,
     scrollWheelZoom: true,
   });
+  const frame = document.getElementById("atlas");
+  function visibleSize() {
+    return L.point(frame.clientWidth, frame.clientHeight);
+  }
+  function cameraCenter(location, zoom) {
+    // Leaflet centres on the whole canvas, including the area beneath the card.
+    const offset = (map.getSize().y - visibleSize().y) / 2;
+    return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
+  }
   let styleIndex = 0;
   try {
     const savedStyle = localStorage.getItem("malaga-map-style");
@@ -78,11 +87,11 @@ export function atlas(onSelect) {
   }
   function locate() {
     clusters.collapse();
-    map.setView(waypoint.getLatLng(), 11, { animate: false });
+    map.setView(cameraCenter(waypoint.getLatLng(), 11), 11, { animate: false });
     waypoint.openPopup();
   }
   const markers = new Map();
-  const clusters = mapClusters(map, waypoint);
+  const clusters = mapClusters(map, waypoint, visibleSize, cameraCenter);
   let guideServiceIcon = "";
   function pinIcon(glyph, extraClass = "") {
     return L.divIcon({
@@ -117,12 +126,40 @@ export function atlas(onSelect) {
       [-13.425, -172.17],
     ],
   };
-  let fittedSize;
-  function fit(island, switching = false) {
-    clusters.collapse();
+  let fittedSize, fittedFrameHeight;
+  function measureFrame() {
     map.invalidateSize({ pan: false });
     fittedSize = map.getSize();
-    const center = L.latLngBounds(extents[island]).getCenter();
+    fittedFrameHeight = frame.clientHeight;
+    const overlap = fittedSize.y - fittedFrameHeight;
+    map.getContainer().style.setProperty("--card-overlap", overlap + "px");
+    return overlap;
+  }
+  function fit(island, switching = false) {
+    clusters.collapse();
+    const overlap = measureFrame();
+    // Keep the current scale on a toggle. For an overview, fit both islands
+    // between the top and bottom controls in the uncovered part of the map.
+    const controlSpace = Math.min(100, fittedFrameHeight * .4);
+    const zoom = switching ? map.getZoom() : Math.min(...Object.values(extents).map(extent =>
+      map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
+    // A tall card can put the camera centre south of the artwork. Include the
+    // whole canvas at each island stop so Leaflet cannot clamp the pan early.
+    const panBounds = L.latLngBounds(bounds);
+    const halfSize = fittedSize.divideBy(2).add([2, 2]);
+    let center;
+    for (const [name, extent] of Object.entries(extents)) {
+      const islandBounds = L.latLngBounds(extent);
+      const midpoint = map.project(islandBounds.getNorthWest(), zoom)
+        .add(map.project(islandBounds.getSouthEast(), zoom)).divideBy(2);
+      const target = midpoint.add([0, overlap / 2]);
+      panBounds.extend(map.unproject(target.subtract(halfSize), zoom));
+      panBounds.extend(map.unproject(target.add(halfSize), zoom));
+      if (name === island) center = map.unproject(target, zoom);
+    }
+    // The bounds handler is installed at construction. Update its limits before
+    // the requested move so setMaxBounds cannot start a competing correction pan.
+    map.options.maxBounds = panBounds;
     if (switching) {
       map.closePopup();
       map.panTo(center, {
@@ -130,24 +167,19 @@ export function atlas(onSelect) {
         duration: 0.48,
         easeLinearity: 0.4,
       });
-      return;
+    } else {
+      map.setView(center, zoom, { animate: false });
     }
-    // A shared overview scale fits either island throughout a lateral pan.
-    const zoom = Math.min(...Object.values(extents).map(extent =>
-      map.getBoundsZoom(extent, false, L.point(30, 56))));
-    map.setView(center, zoom, { animate: false });
   }
   function fitOnResize(island) {
     const { clientWidth, clientHeight } = map.getContainer();
-    if (clientWidth && clientHeight && (clientWidth !== fittedSize?.x || clientHeight !== fittedSize?.y)) {
-      if (clusters.isExpanded()) {
-        // A different place card can change the map height while browsing a group.
-        map.invalidateSize({ pan: false });
-        fittedSize = map.getSize();
-        return;
-      }
-      fit(island);
+    if (!clientWidth || !clientHeight) return;
+    if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y && frame.clientHeight === fittedFrameHeight) return;
+    if (clusters.isExpanded()) {
+      measureFrame();
+      return;
     }
+    fit(island);
   }
   function select(p) {
     for (const place of places) {
@@ -165,8 +197,12 @@ export function atlas(onSelect) {
     }
     clusters.select(markers.get(p.id));
   }
-  document.querySelector("#plus").onclick = () => map.zoomIn();
-  document.querySelector("#minus").onclick = () => map.zoomOut();
+  function zoomBy(step) {
+    const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + step));
+    map.setZoomAround(visibleSize().divideBy(2), zoom);
+  }
+  document.querySelector("#plus").onclick = () => zoomBy(map.options.zoomDelta);
+  document.querySelector("#minus").onclick = () => zoomBy(-map.options.zoomDelta);
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
     const filtered = places.filter(matches).map(place => markers.get(place.id));

@@ -46,7 +46,7 @@ function freePosition(origin, occupied) {
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-export function mapClusters(map, waypoint) {
+export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   const displayed = L.layerGroup().addTo(map);
   const badges = L.layerGroup().addTo(map);
   const leaders = L.layerGroup().addTo(map);
@@ -62,8 +62,9 @@ export function mapClusters(map, waypoint) {
   function openGroup(group, fromKeyboard) {
     const members = group.pins;
     const bounds = L.latLngBounds(members.map(pin => pin.location));
-    const size = map.getSize();
+    const size = visibleSize();
     const padding = L.point(Math.min(90, size.x / 3), Math.min(100, size.y / 3));
+    padding.y += map.getSize().y - size.y;
     const current = map.getZoom();
     const zoom = Math.min(map.getMaxZoom(), Math.max(current + 1, map.getBoundsZoom(bounds, false, padding)));
     expanded = {
@@ -71,7 +72,7 @@ export function mapClusters(map, waypoint) {
       scatter: true, focus: fromKeyboard,
     };
     map.closePopup();
-    map.setView(bounds.getCenter(), zoom, { animate: !reducedMotion.matches });
+    map.setView(cameraCenter(bounds.getCenter(), zoom), zoom, { animate: !reducedMotion.matches });
     if (current === zoom) render();
   }
 

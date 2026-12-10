@@ -124,6 +124,8 @@ header::before {
   background: #fff;
 }
 #explore {
+  container-type: size;
+  overflow: clip;
   display: grid;
   min-height: 0;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -136,7 +138,8 @@ header::before {
 }
 #map {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100cqh;
   background: #002b7f;
 }
 #atlas::after {
@@ -198,6 +201,7 @@ header::before {
   border-radius: 3px;
   padding: 2px 5px;
 }
+#map .leaflet-bottom { bottom: var(--card-overlap, 0px); }
 .leaflet-control-scale-line {
   margin: 0 0 3px 10px;
   font: 9px/1.2 system-ui;
@@ -279,7 +283,6 @@ dialog,
   position: relative;
   z-index: 3;
   border-radius: 22px 22px 0 0;
-  margin-top: -6px;
   padding: 22px 21px 17px;
   box-shadow: 0 -4px 13px #40381d20;
   border-top: 1px solid #d7dcd8;
