@@ -74,7 +74,7 @@ export function atlas(onSelect, onVisibleIsland) {
       ? "Your approximate location" : "Demo location · Apia waterfront<br>Sample waypoint.");
     const control = document.getElementById("locate");
     control.title = point ? "Show my location" : "Show demo location in Apia";
-    control.setAttribute("aria-label", control.title);
+    control.setAttribute("aria-label", point ? "Show location · your location" : "Show location · demo in Apia");
   }
   function locate() {
     beginExploring();

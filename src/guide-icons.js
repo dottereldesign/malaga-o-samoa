@@ -56,14 +56,6 @@ const drawings = {
     base: path(leather, "m5 5 17-1 3 23-18 2Z") + path(paper, "m8 6 13-1 2 20-13 2Z") + line("m7 9-3 1m4 5-3 1m4 5-3 1m5-7 6-1m-5 5 4-.5"),
     detail: path(gold, "m14 22 2-6L26 4q1-1 3 1l1 2-11 13Z") + path(leather, "m14 22 2-6 3 4Z") + line("m19 16 8-10"), motion: "translate(2px,-3px)",
   },
-  locate: {
-    base: disc(gold, 16, 17, 13) + disc(paper, 16, 17, 10.5) + line("M16 7v2m10 8h-2m-8 10v-2M6 17h2"),
-    detail: path(coral, "m21 9-3 10-7 6 3-10Z") + path(reef, "m11 25 3-10 4 4Z") + disc(gold, 16, 17, 1.6), motion: "rotate(-38deg)",
-  },
-  filter: {
-    base: path(paper, "m4 5 24-1 1 23-24 1Z") + line("M8 10h16M8 16h16M8 22h16"),
-    detail: disc(coral, 12, 10, 2.6) + disc(reef, 21, 16, 2.6) + disc(gold, 14, 22, 2.6), motion: "translateX(3px)",
-  },
 };
 
 export function guideIcon(name) {

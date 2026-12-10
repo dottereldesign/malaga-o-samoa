@@ -79,7 +79,7 @@ test("locating the demo waypoint pulls back before arriving in Apia", async ({ p
     observer.observe(el);
     return el.offsetWidth;
   });
-  await page.getByRole("button", { name: "Show demo location in Apia" }).click();
+  await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint", { timeout: 8000 });
   expect(await terrain.evaluate(el => performance.now() - Number(el.dataset.approachStart))).toBeGreaterThan(1200);
   expect(await terrain.evaluate(el => Number(el.dataset.minWidth))).toBeLessThan(startWidth);
@@ -115,11 +115,16 @@ test("opening a saved stop animates to its pin above the card", async ({ page })
 
 test.describe("touch map controls", () => {
   test.use({ hasTouch: true });
-  test("pinch zoom works with icon-only map controls", async ({ page, context }) => {
+  test("pinch zoom works with stacked text controls", async ({ page, context }) => {
     await page.goto("./");
     await enterGuide(page);
-    await expect(page.locator("#atlas .guide-icon")).toHaveCount(2);
-    await expect(page.locator("#activity-filter")).toHaveText("");
+    await expect(page.locator(".map-actions svg")).toHaveCount(0);
+    const filter = page.locator("#activity-filter"), locate = page.locator("#locate");
+    await expect(filter).toHaveText("Filter places");
+    await expect(locate).toHaveText("Show location");
+    const top = await filter.boundingBox(), bottom = await locate.boundingBox();
+    expect(top.x).toBe(bottom.x);
+    expect(bottom.y - top.y - top.height).toBe(4);
     await expect(page.locator("#atlas .leaflet-control-scale, #plus, #minus")).toHaveCount(0);
     const terrain = page.locator(".leaflet-image-layer");
     const initial = await terrain.evaluate(el => el.offsetWidth);
@@ -338,13 +343,13 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.goto("./");
   await enterGuide(page);
   await page.getByRole("button", { name: "Map", exact: true }).waitFor();
-  const filter = page.getByRole("button", { name: "Filter map places" });
+  const filter = page.getByRole("button", { name: "Filter places" });
   await filter.click();
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
-  await page.getByRole("button", { name: "Show demo location in Apia" }).click();
+  await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
   await filter.click();
   await page.getByRole("button", { name: "All guide places" }).click();
@@ -399,7 +404,7 @@ test("toggle designs wrap, persist and keep the river-free map in place", async 
 test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
-  await page.getByRole("button", {name: "Filter map places"}).click();
+  await page.getByRole("button", {name: "Filter places"}).click();
   await page.getByRole("button", {name: "Food & markets", exact: true}).click();
   const pair = page.locator('.map-cluster[data-count="2"]');
   await expect(pair).toHaveText("2");
@@ -498,7 +503,7 @@ test("free trip tools work offline and keep personal entries after a reload", as
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
-  const filter = page.getByRole("button", { name: "Filter map places" });
+  const filter = page.getByRole("button", { name: "Filter places" });
   await filter.click();
   const services = page.locator(".filter-options").last().locator("button");
   const names = await services.allTextContents();
@@ -621,7 +626,7 @@ test("four-step onboarding docks the icons and carries a shared location into th
   await next.click();
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
-  await page.getByRole("button", {name:"Show my location"}).click();
+  await page.getByRole("button", {name:"Show location · your location"}).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Your approximate location");
   const docked = await page.locator("#nav").boundingBox();
   expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
@@ -700,7 +705,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await page.getByRole("button", {name: "Finished"}).click();
   await expect(page.locator("#tour")).toBeHidden();
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
-  await expect(page.getByRole("button", {name:"Show demo location in Apia"})).toBeVisible();
+  await expect(page.getByRole("button", {name:"Show location · demo in Apia"})).toBeVisible();
 });
 
 test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {

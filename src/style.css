@@ -596,23 +596,27 @@ input {
   }
 }
 
-.activity-filter, #locate {
+.map-actions {
   position: absolute;
   z-index: 600;
-  right: 12px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
+  right: 8px;
+  bottom: 12px;
   display: grid;
-  place-items: center;
+  gap: 4px;
+}
+.map-actions button {
+  min-height: 44px;
+  padding: 4px 8px;
   background: var(--paper);
   border: 1px solid #758169;
-  border-radius: 50%;
+  border-radius: 12px;
   color: var(--emerald);
+  font: 600 12px/1.2 var(--sans);
 }
-.activity-filter { top: 14px; }
-.activity-filter[data-active="true"] { box-shadow: inset 0 0 0 2px var(--emerald); }
-#locate { bottom: 14px; }
+#activity-filter[data-active="true"] { box-shadow: inset 0 0 0 2px var(--emerald); }
+@media (max-width: 370px) {
+  .map-actions { bottom: 84px; }
+}
 .guide-icon { display: block; flex: none; }
 .guide-icon-detail { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
