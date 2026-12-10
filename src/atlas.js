@@ -47,25 +47,6 @@ export function atlas(onSelect) {
   L.control
     .scale({ imperial: false, maxWidth: 65, position: "bottomleft" })
     .addTo(map);
-  const labelStyles = ["Atlas", "Wide caps", "Bookplate", "Wayfinder", "Gazette", "Pennant", "Seal", "Field notes", "Marquee", "Compass"];
-  const labelKey = "malaga-island-label";
-  let labelIndex = 0;
-  try { labelIndex = Math.max(0, labelStyles.indexOf(localStorage.getItem(labelKey))); } catch {}
-  function showLabels() {
-    const name = labelStyles[labelIndex];
-    map.getContainer().dataset.islandLabel = name;
-    document.getElementById("label-style-name").textContent = `${labelIndex + 1}/${labelStyles.length} · ${name}`;
-  }
-  for (const [id, direction, offset] of [["previous-label", "prev", -1], ["next-label", "next", 1]]) {
-    const button = document.getElementById(id);
-    button.innerHTML = icon(direction, 17);
-    button.onclick = () => {
-      labelIndex = (labelIndex + offset + labelStyles.length) % labelStyles.length;
-      showLabels();
-      try { localStorage.setItem(labelKey, labelStyles[labelIndex]); } catch {}
-    };
-  }
-  showLabels();
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,

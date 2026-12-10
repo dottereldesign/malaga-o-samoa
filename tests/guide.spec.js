@@ -632,30 +632,17 @@ test("a desktop mouse wheel zooms the map around the pointer in both directions"
   await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeLessThan(closer.width);
 });
 
-test("island name arrows preview ten upright white styles independently of the map art", async ({ page }) => {
+test("island names always use Gazette lettering", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-island-label", "Compass"));
   await page.goto("./");
   await enterGuide(page);
   const names = page.locator("#map .island-name span");
   await expect(names).toHaveText(["Upolu", "Savaiʻi"]);
-  await expect(page.locator(".leaflet-marker-icon.island-name").first()).toHaveCSS("display", "grid");
-  await expect(page.locator("#map")).not.toContainText(/South Pacific Ocean|Apolima Strait/);
-  const filter = await page.locator("#activity-filter").boundingBox();
-  const picker = await page.getByRole("group", { name: "Island name style" }).boundingBox();
-  expect(picker.y).toBeGreaterThan(filter.y + filter.height);
-  const next = page.getByRole("button", {name: "Next island name style"});
-  const output = page.locator("#label-style-name");
-  const styles = new Set();
-  for (let i = 0; i < 10; i++) {
-    styles.add(await output.textContent());
-    await expect(names.first()).toHaveCSS("font-style", "normal");
-    await expect(names.first()).toHaveCSS("color", "rgb(255, 255, 255)");
-    await next.click();
+  for (const name of await names.all()) {
+    await expect(name).toHaveCSS("font-variant-caps", "small-caps");
+    await expect(name).toHaveCSS("font-weight", "700");
+    await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
   }
-  expect(styles.size).toBe(10);
-  await expect(output).toHaveText("1/10 · Atlas");
-  await page.getByRole("button", {name: "Previous island name style"}).click();
-  await page.reload();
-  await enterGuide(page);
-  await expect(output).toHaveText("10/10 · Compass");
-  await expect(page.locator("#map-style-name")).toHaveText("1/22 · Island relief");
+  await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next map style" })).toBeVisible();
 });
