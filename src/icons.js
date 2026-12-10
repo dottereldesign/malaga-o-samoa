@@ -1,5 +1,6 @@
 import {
   createElement,
+  Menu,
   ShoppingBasket,
   LocateFixed,
   ListFilter,
@@ -28,6 +29,7 @@ import {
   Flower2,
 } from "lucide";
 const shapes = {
+  menu: Menu,
   map: Map,
   basket: ShoppingBasket,
   locate: LocateFixed,

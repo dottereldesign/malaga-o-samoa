@@ -26,6 +26,12 @@ const navTabs = [
   ["Field guide", "book"],
   ["Saved", "bookmark"],
 ];
+const travelPage = "Travel & Accommodation";
+const travelAgents = [
+  { name: "House of Travel", detail: "Explore Samoa resort stays and flight packages.", url: "https://www.houseoftravel.co.nz/deals/pacific-islands/samoa" },
+  { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
+];
+let agent = "";
 const sections = { History: "Island history", Customs: "Village etiquette", "Food & language": "Food & language", Essentials: "Trip essentials" };
 let section = "History";
 let activity = "";
@@ -83,7 +89,13 @@ function showTab(next) {
       ([name, glyph]) =>
         `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 21)}<span>${name}</span></button>`,
     )
-    .join("");
+    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${icon("menu", 21)}<span>Menu</span></button>`;
+  $("#menu-button").onclick = () => {
+    modal(`<h2>Menu</h2><div class="menu-pages">${[...navTabs, [travelPage, "palm"]].map(([name, glyph]) =>
+      `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 24)}<span>${name}</span></button>`
+    ).join("")}</div>`);
+    dialog.classList.add("page-menu");
+  };
   if (tab === "Map") {
     maps.fit(selected.island);
     maps.select(selected);
@@ -99,6 +111,7 @@ function placeRow(p) {
   return `<button class="row" data-place="${p.id}"><i>${icon(p.icon)}</i><span><strong>${p.name}</strong><small>${p.island} · ${p.type}</small></span>${icon("next", 16)}</button>`;
 }
 function modal(content) {
+  dialog.classList.remove("page-menu");
   body.innerHTML = `<button class="round dismiss" data-close aria-label="Close">${icon("close", 18)}</button>${content}`;
   body.querySelector("h2").id = "dialog-title";
   if (!dialog.open) dialog.showModal();
@@ -106,6 +119,20 @@ function modal(content) {
 const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
+  if (tab === travelPage) {
+    page.innerHTML = `<div class="section-title"><h2>${travelPage}</h2></div>
+      <label class="agent-picker">Travel agent<select id="travel-agent"><option value="">All travel agents</option>${travelAgents.map(a =>
+        `<option ${a.name === agent ? "selected" : ""}>${a.name}</option>`
+      ).join("")}</select></label><div class="travel-agents">${travelAgents.filter(a => !agent || a.name === agent).map(a =>
+        `<article><h3>${a.name}</h3><p>${a.detail}</p>${link(a.url, "View Samoa packages at " + a.name)}</article>`
+      ).join("")}</div>`;
+    $("#travel-agent").onchange = e => {
+      agent = e.target.value;
+      renderPage();
+      $("#travel-agent").focus();
+    };
+    return;
+  }
   const guide = tab === "Field guide",
     list = guide ? notes.filter(n => n.group === sections[section]).sort((a,b) => (a.year || 0) - (b.year || 0)) : places.filter((p) => saved.has(p.id));
   const pages = Math.ceil(list.length / 3);
@@ -167,7 +194,12 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.close !== undefined) dialog.close();
-  if (d.tab) showTab(d.tab);
+  if (d.tab) {
+    const fromMenu = dialog.open;
+    if (fromMenu) dialog.close();
+    showTab(d.tab);
+    if (fromMenu) ($("#nav [aria-current]") || $("#menu-button")).focus();
+  }
   if (d.section) {
     section = d.section;
     pageNo = 0;

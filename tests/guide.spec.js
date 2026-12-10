@@ -165,9 +165,11 @@ test("map style arrows wrap and remember the map without moving its pins", async
   await page.goto("./");
   const filter = page.getByLabel("Filter map by activity");
   await filter.selectOption("Food & markets");
-  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
-  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
   const mapImage = page.locator(".leaflet-image-layer");
+  const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect.poll(() => mapImage.evaluate(image => image.offsetWidth)).toBeGreaterThan(initialWidth);
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
   const size = await mapImage.boundingBox();
   const previous = page.getByRole("button", { name: "Previous map style" });
   const next = page.getByRole("button", { name: "Next map style" });
@@ -188,4 +190,25 @@ test("map style arrows wrap and remember the map without moving its pins", async
   for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
   }
+});
+
+test("rightmost menu opens travel agents and links back to the guide", async ({ page }) => {
+  await page.goto("./");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(page.locator("#nav button").last()).toHaveText("Menu", { timeout: 10000 });
+  await menu.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator("[data-tab]")).toHaveCount(4);
+  await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".travel-agents a")).toHaveCount(2);
+  await page.getByLabel("Travel agent").selectOption("Our Pacific");
+  await expect(page.locator(".travel-agents a")).toHaveCount(1);
+  await expect(page.locator(".travel-agents a")).toHaveAttribute("href", /ourpacific\.co\.nz\/hot-deals\/samoa/);
+  await menu.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await dialog.getByRole("button", { name: "Field guide" }).click();
+  await expect(page.locator("#page h2")).toHaveText("Field guide");
 });
