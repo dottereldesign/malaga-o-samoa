@@ -359,16 +359,15 @@ h2 {
 .coastal:before {
   content: "";
   position: absolute;
-  right: 0;
-  top: 24%;
-  width: 39%;
-  height: 54%;
-  background: url("/assets/fale.webp") 42% center/contain no-repeat;
+  inset: 0 0 0 62%;
+  border-top-right-radius: inherit;
+  background: url("/assets/fale.webp") left center/cover no-repeat;
   filter: grayscale(1) contrast(1.2) brightness(1.12);
   mix-blend-mode: multiply;
   mask-image: linear-gradient(to right, transparent, #000 18%);
   pointer-events: none;
 }
+.coastal .actions .secondary { background-color: var(--paper); }
 .actions {
   position: relative;
   display: grid;
@@ -569,10 +568,6 @@ input {
   #page {
     gap: 10px;
   }
-  .coastal:before {
-    top: 21%;
-    height: 54%;
-  }
 }
 @media (max-height: 480px) {
   #app {
@@ -613,9 +608,6 @@ input {
   #nav button {
     min-height: 37px;
     flex-direction: row;
-  }
-  .coastal:before {
-    display: none;
   }
   .row {
     min-height: 38px;
