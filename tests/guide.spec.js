@@ -1,9 +1,16 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
+
+function mappedPlaces(page) {
+  return page.locator("#map .placepin, #map .map-cluster").evaluateAll(markers =>
+    markers.reduce((total, marker) => total + Number(marker.dataset.count || 1), 0));
+}
+
 async function enterGuide(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", {name: "Hold screen"}).click();
-  await page.getByRole("button", {name: "Enter guide"}).click();
-  await page.locator("#intro-next").click();
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await page.getByRole("button", {name: "Skip tour"}).click();
 }
 
 test("islands, place notes, search, saved stops and offline reopening", async ({
@@ -44,6 +51,49 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
+test("island pans keep their scale and can reverse mid-crossing", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("./");
+  await enterGuide(page);
+  const upolu = page.getByRole("button", { name: "Upolu", exact: true });
+  const savaii = page.getByRole("button", { name: "Savaiʻi", exact: true });
+  await expect(upolu).toHaveAttribute("aria-pressed", "true");
+  const terrain = page.locator(".leaflet-image-layer");
+  const start = await terrain.boundingBox();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.pauseAt(new Date(Date.now() + 2000));
+  await savaii.focus();
+  await page.keyboard.press("Enter");
+  await expect(savaii).toBeFocused();
+  await page.clock.runFor(144);
+  const crossing = await terrain.boundingBox();
+  expect(crossing.x).toBeGreaterThan(start.x + 5);
+  expect(crossing.width).toBeCloseTo(start.width, 2);
+  await upolu.focus();
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(700);
+  const returned = await terrain.boundingBox();
+  expect(Math.abs(returned.x - start.x)).toBeLessThanOrEqual(1);
+  expect(returned.width).toBeCloseTo(start.width, 2);
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+
+  const map = await page.locator("#map").boundingBox();
+  const x = map.x + map.width / 2;
+  const y = map.y + map.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 50, y + 10, { steps: 6 });
+  await page.clock.runFor(200);
+  await page.mouse.up();
+  await page.clock.runFor(700);
+  const dragged = await terrain.boundingBox();
+  expect(dragged.x).toBeGreaterThan(returned.x + 5);
+  await upolu.focus();
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(700);
+  expect(await terrain.boundingBox()).toEqual(dragged);
+});
+
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
@@ -74,56 +124,32 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
     expect(metrics.atlas).toBeGreaterThan(80);
   }
 });
-test("portrait loader cycles ten effects, remembers the selection and exits", async ({ page }) => {
+test("Double Gleam carries into the header and the welcome advances automatically on replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem("malaga-lens", "9");
+    localStorage.setItem("malaga-flag", "2");
+  });
   await page.goto("./");
-  const next = page.getByRole("button", { name: "Next glasses effect" });
-  const previous = page.getByRole("button", { name: "Previous glasses effect" });
-  await page.getByRole("button", { name: "Hold screen" }).click();
-  await page.clock.fastForward(10000);
-  await expect(page.getByRole("button", { name: "Enter guide" })).toBeVisible();
-  await expect(page.locator("#effect-name")).toContainText("02 / 10 · Double Gleam");
   const headerArt = page.locator(".mast [clip-path] > g");
-  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
-  await previous.click();
-  await previous.click();
-  await expect(page.locator("#effect-name")).toContainText("10 / 10");
-  const drawings = new Set();
-  for (let i = 1; i <= 10; i++) {
-    await next.click();
-    await expect(page.locator("#effect-name")).toContainText(String(i).padStart(2, "0") + " / 10");
-    drawings.add(await page.locator("#lens-art").innerHTML());
-  }
-  expect(drawings.size).toBe(10);
-  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
-  await page.getByRole("button", { name: "Enter guide" }).click();
-  await expect(page.locator("#portrait-loader")).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(headerArt.locator(".lens-drift").first()).toHaveCSS("animation-name", "lens-travel");
-  await expect(page.locator("#header-lenses")).toHaveCount(1);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator("#intro-next").click();
-  const replay = page.getByRole("button", { name: "Replay welcome animation" });
   for (let play = 0; play < 2; play++) {
-    await replay.click();
-    await expect(page.locator(".loader-flag")).toBeHidden();
-    await expect(page.locator("#effect-name")).toContainText("Island voyage");
+    if (play) await page.getByRole("button", { name: "Replay welcome animation" }).click();
+    await expect(page.locator("#portrait-loader button")).toHaveCount(0);
+    await expect(page.locator("#lens-art .lens-drift path").first()).toHaveAttribute("d", "M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z");
+    expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
     await page.clock.fastForward(3100);
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
-    await page.locator("#intro-next").click();
+    await expect(page.locator("#portrait-loader")).toHaveCount(0);
+    await page.getByRole("button", {name: "Skip tour"}).click();
     await expect(page.locator("#nav [aria-current]")).toBeFocused();
   }
-  await page.reload();
-  await expect(page.locator("#effect-name")).toContainText("Island voyage");
-  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
-  await page.clock.fastForward(7000);
-  await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(headerArt.locator(".lens-drift")).toHaveCSS("animation-name", "lens-travel");
 });
 
-
-test("flag appears after three seconds and its ten presets browse independently", async ({ page }) => {
+test("Tidal Ribbons reveals the flag after three seconds and fits the viewport", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   await page.goto("./");
@@ -155,15 +181,6 @@ test("flag appears after three seconds and its ten presets browse independently"
   expect(firstDab.outside).toBe(0);
   await page.clock.fastForward(550);
   expect((await paintCoverage()).outside).toBeGreaterThan(100);
-  await page.getByRole("button", { name: "Flag Animation" }).click();
-  const textures = new Set();
-  for (let i = 0; i < 10; i++) {
-    await page.clock.fastForward(1300);
-    textures.add(await flag.locator("canvas").evaluate(canvas => canvas.toDataURL()));
-    await page.getByRole("button", { name: "Next flag effect" }).click();
-  }
-  expect(textures.size).toBe(10);
-  await expect(page.locator("#effect-name")).toHaveText("01 / 10 · Ink bloom");
   expect(await page.locator("#lens-art").innerHTML()).toBe(lens);
   for (const [width, height] of [[320,568], [844,390], [1440,900]]) {
     await page.setViewportSize({ width, height });
@@ -172,8 +189,7 @@ test("flag appears after three seconds and its ten presets browse independently"
     expect(box.width).toBeLessThanOrEqual(width + 1);
     expect(box.height).toBeLessThanOrEqual(height + 1);
   }
-  await page.getByRole("button", { name: "Glasses Animation" }).click();
-  await expect(page.locator("#effect-name")).toContainText("Double Gleam");
+
 });
 
 test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
@@ -183,14 +199,14 @@ test("activity filters change pins and the place card; guide topics retain their
   const filter = page.getByRole("button", { name: "Filter map places" });
   await filter.click();
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
-  await expect(page.locator(".placepin")).toHaveCount(3);
+  await expect.poll(() => mappedPlaces(page)).toBe(3);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
   await page.getByRole("button", { name: "Show demo location in Apia" }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
   await filter.click();
   await page.getByRole("button", { name: "All guide places" }).click();
-  await expect(page.locator(".placepin")).toHaveCount(14);
+  await expect.poll(() => mappedPlaces(page)).toBe(14);
   await page.getByRole("button", { name: "Handbook", exact: true }).click();
   await expect(page.locator("#page .row").first()).toContainText("800 BCE");
   await page.getByRole("button", { name: "Customs", exact: true }).click();
@@ -211,6 +227,7 @@ test("map style arrows wrap and remember the map without moving its pins", async
   await filter.click();
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   const mapImage = page.locator(".leaflet-image-layer");
+  await expect(page.locator("#map")).toHaveCSS("background-color", "rgb(0, 43, 127)");
   const initialWidth = await mapImage.evaluate(image => image.offsetWidth);
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect.poll(() => mapImage.evaluate(image => image.offsetWidth)).toBeGreaterThan(initialWidth);
@@ -219,23 +236,52 @@ test("map style arrows wrap and remember the map without moving its pins", async
   const previous = page.getByRole("button", { name: "Previous map style" });
   const next = page.getByRole("button", { name: "Next map style" });
   await previous.click();
-  await expect(page.locator("#map-style-name")).toHaveText("10/10 · Night atlas");
+  await expect(page.locator("#map-style-name")).toHaveText("20/20 · Citrus");
   const images = new Set();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     await next.click();
     await mapImage.evaluate(image => image.decode());
     images.add(await mapImage.getAttribute("src"));
   }
-  expect(images.size).toBe(10);
+  expect(images.size).toBe(20);
   expect(await mapImage.boundingBox()).toEqual(size);
   await expect(filter).toContainText("Food & markets");
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await page.reload();
   await enterGuide(page);
-  await expect(page.locator("#map-style-name")).toContainText("Night atlas");
+  await expect(page.locator("#map-style-name")).toContainText("Citrus");
   for (const selector of ["body", "header", "#card", "#nav", "#page", "dialog"]) {
     await expect(page.locator(selector)).toHaveCSS("background-color", "rgb(255, 255, 255)");
   }
+});
+
+test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.getByRole("button", {name: "Filter map places"}).click();
+  await page.getByRole("button", {name: "Food & markets", exact: true}).click();
+  const pair = page.locator('.map-cluster[data-count="2"]');
+  await expect(pair).toHaveText("2");
+  const terrain = page.locator(".leaflet-image-layer");
+  const overviewWidth = await terrain.evaluate(image => image.offsetWidth);
+  await page.emulateMedia({reducedMotion: "no-preference"});
+  await pair.click();
+  await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeGreaterThan(overviewWidth);
+  const market = page.locator('.placepin[title="Fugalei Produce Market"]');
+  const village = page.locator('.placepin[title="Apia Cultural Village"]');
+  await expect(market).toBeVisible();
+  await expect(village).toBeVisible();
+  await market.click();
+  await expect(page.locator("#card h2")).toHaveText("Fugalei Produce Market");
+  const face = await market.locator(".pin-face").boundingBox();
+  const art = await market.locator("svg").boundingBox();
+  expect(art.x + art.width / 2).toBeCloseTo(face.x + face.width / 2, 0);
+  expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height / 2, 0);
+  await village.click();
+  await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
+  await page.getByRole("button", {name: "Zoom out", exact: true}).click();
+  await expect(pair).toBeVisible();
+  await expect.poll(() => mappedPlaces(page)).toBe(3);
 });
 
 test("rightmost menu lists trip tools and opens travel agents", async ({ page }) => {
@@ -272,11 +318,14 @@ test("visitor services have distinct icons and selectable map results", async ({
   expect(new Set(await services.locator("svg").evaluateAll(nodes => nodes.map(n => n.innerHTML))).size).toBe(13);
   for (const name of names) {
     await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
-    await expect(page.locator(".placepin").first()).toBeAttached();
     if (name !== "Tours & activities") {
       await expect(page.locator("#card h2")).toHaveText(name);
-      await expect(page.locator(".service-pin").first()).toBeAttached();
-    }
+      await expect.poll(() => mappedPlaces(page)).toBe(servicePoints.filter(point => point[1] === name).length);
+      if (name === "Internet access") {
+        await page.locator(".service-pin").click();
+        await expect(page.locator(".leaflet-popup")).toContainText("LTS Internet Cafe");
+      }
+    } else await expect.poll(() => mappedPlaces(page)).toBe(6);
     await filter.click();
   }
   await page.getByRole("button", { name: "All guide places" }).click();
@@ -332,26 +381,123 @@ test.describe("Handbook tools", () => {
   });
 });
 
-test("onboarding waits for Next and remembers the chosen wordmark", async ({ page }) => {
+test("four-step onboarding docks the icons and carries a shared location into the guide", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-wordmark-style", "1"));
   await page.goto("./");
-  await page.getByRole("button", { name: "Hold screen" }).click();
-  await page.getByRole("button", { name: "Enter guide" }).click();
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await expect(page.locator(".word-fragment")).toHaveCount(12);
+  const rows = page.locator(".tour-rows li");
+  for (let i = 0; i < 4; i++) {
+    await expect(rows.nth(i)).toHaveAttribute("data-reveal", "icon");
+    await expect(rows.nth(i).locator("div")).toHaveCSS("opacity", "0");
+    if (i < 3) await expect(rows.nth(i + 1)).toHaveAttribute("data-reveal", "pending");
+    await expect(rows.nth(i)).toHaveAttribute("data-reveal", "ready");
+  }
   const next = page.locator("#intro-next");
   await next.waitFor();
   await expect(page.locator("#map .leaflet-pane")).toHaveCount(0);
   await expect(page.locator("#card")).toBeHidden();
-  const row = await page.locator("#nav").boundingBox();
-  expect(row.y + row.height / 2).toBeCloseTo(page.viewportSize().height / 2, 0);
-  await page.locator("#word-prev").click();
-  await expect(page.locator("#word-style")).toHaveText("10/10 · Typesetter");
+  await expect(rows).toHaveCount(4);
+  const first = await rows.first().boundingBox();
+  const second = await rows.nth(1).boundingBox();
+  expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 1);
+  await expect(next).toHaveAccessibleName("Next");
+  await expect(next.locator("svg")).toHaveCount(1);
+  await expect(next).toHaveCSS("font-family", await page.locator("#nav button").first().evaluate(button => getComputedStyle(button).fontFamily));
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({latitude: -13.83, longitude: -171.75});
+  await next.click();
+  await expect(page.getByRole("heading", {name:"You are here"})).toBeVisible();
+  await expect(page.locator('#nav [data-tab="Saved"] img')).toHaveAttribute("src", /frangipani\.svg$/);
+  await expect(page.locator("#tour-dot")).toBeVisible();
+  await page.getByRole("button", {name:"Use my location"}).click();
+  await expect(page.locator("#tour-pin-label")).toHaveText("You are here");
+  await next.click();
+  await expect(page.locator("#tour-places")).toBeVisible();
+  await expect(page.locator("#tour-location")).toBeHidden();
+  await expect(page.locator("#map")).toBeHidden();
+  await next.click();
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
+  await expect(page.locator(".offer-price")).toContainText("$4.95");
+  await page.getByRole("button", {name:"Preview plan"}).click();
+  await expect(page.locator("#offer-note")).toContainText("No payment has been taken");
   await next.click();
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await page.getByRole("button", {name:"Show my location"}).click();
+  await expect(page.locator(".leaflet-popup")).toContainText("Your approximate location");
   const docked = await page.locator("#nav").boundingBox();
   expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await page.getByRole("button", { name: "Hold screen" }).click();
-  await page.getByRole("button", { name: "Enter guide" }).click();
-  await expect(page.locator("#word-style")).toHaveText("10/10 · Typesetter");
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await expect(next).toBeVisible();
+  await expect(page.locator(".header-wordmark")).toBeVisible();
+});
+
+test("the bottom tour controls preview ten greens and remember the selection", async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  async function openTour() {
+    await page.locator("#portrait-loader").waitFor({ state: "detached" });
+    await page.locator("#tour-colours summary").click();
+  }
+  await openTour();
+  const choices = page.getByRole("radio");
+  await expect(choices).toHaveCount(10);
+  const next = page.locator("#intro-next");
+  const colours = new Set();
+  for (const choice of await choices.all()) {
+    await choice.check();
+    const colour = await next.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(page.getByRole("progressbar")).toHaveCSS("color", colour);
+    colours.add(colour);
+  }
+  expect(colours.size).toBe(10);
+  await page.keyboard.press("Escape");
+  const progress = await page.getByRole("progressbar").boundingBox();
+  const skip = await page.locator("#tour-skip").boundingBox();
+  const forward = await next.boundingBox();
+  expect(progress.y).toBeGreaterThan(568 / 2);
+  expect(progress.y + progress.height).toBeLessThan(forward.y);
+  expect(skip.x + skip.width).toBeLessThan(forward.x);
+  await page.reload();
+  await openTour();
+  await expect(page.getByRole("radio", {name:"Lime"})).toBeChecked();
+});
+
+test("the monthly offer can be skipped from a short screen outside Samoa", async ({ page, context }) => {
+  await page.setViewportSize({width: 844, height: 390});
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({latitude: -36.85, longitude: 174.76});
+  await page.goto("./");
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  const next = page.locator("#intro-next");
+  await next.click();
+  await page.getByRole("button", {name:"Use my location"}).click();
+  await expect(page.locator("#tour-position")).toContainText("outside this map");
+  await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
+  await next.click();
+  await next.click();
+  await next.click();
+  const back = page.getByRole("button", {name:"Back", exact:true});
+  await back.click();
+  await expect(next).toHaveAccessibleName("Preview plan");
+  for (const value of [3, 2, 1]) {
+    await back.click();
+    await expect(page.getByRole("progressbar")).toHaveJSProperty("value", value);
+  }
+  await expect(back).toBeHidden();
+  await expect(page.locator(".tour-art > *")).toHaveCount(4);
+  await next.click();
+  await expect(page.locator("#tour-position")).toContainText("outside this map");
+  await next.click();
+  await next.click();
+  await page.getByRole("button", {name: "Skip for now"}).click();
+  await expect(page.locator("#tour")).toBeHidden();
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.getByRole("button", {name:"Show demo location in Apia"})).toBeVisible();
 });

@@ -1,0 +1,22 @@
+[
+  {"name": "Island relief", "file": "samoa-relief", "ocean": "#002b7f", "darkWater": true},
+  {"name": "Lagoon", "file": "map-lagoon", "ocean": "#a2e6e7", "low": "#e3f5c4", "high": "#137566", "ink": "#327975"},
+  {"name": "Contour lines", "file": "map-contours", "ocean": "#f1f7fb", "low": "#ffffff", "high": "#f4f7ed", "ink": "#576f5e"},
+  {"name": "Volcanic ember", "file": "map-volcanic", "ocean": "#252d38", "low": "#533f48", "high": "#ffad60", "ink": "#ffce88", "dark": true},
+  {"name": "Blueprint", "file": "map-blueprint", "ocean": "#113054", "low": "#24527a", "high": "#4386aa", "ink": "#c3efff", "dark": true},
+  {"name": "Rainforest", "file": "map-forest", "ocean": "#dcf1ed", "low": "#c4dfab", "high": "#185937", "ink": "#446d48"},
+  {"name": "Cut paper", "file": "map-cut-paper", "ocean": "#86b4d4", "low": "#fff4cf", "high": "#b66360", "ink": "#49446a"},
+  {"name": "Graphite", "file": "map-graphite", "ocean": "#ffffff", "low": "#e5e5e5", "high": "#888888", "ink": "#303030"},
+  {"name": "Coastal rings", "file": "map-depth-rings", "ocean": "#2d689f", "low": "#f4f4de", "high": "#b2ceb0", "ink": "#467b91"},
+  {"name": "Night atlas", "file": "map-night", "ocean": "#101c33", "low": "#204457", "high": "#447585", "ink": "#79ece1", "dark": true},
+  {"name": "Hibiscus", "file": "map-hibiscus", "ocean": "#891c48", "low": "#ffdcaa", "high": "#f5856e", "ink": "#602441", "darkWater": true},
+  {"name": "Amber tide", "file": "map-amber-tide", "ocean": "#e1a83b", "low": "#3d6274", "high": "#c2e6ea", "ink": "#243e58"},
+  {"name": "Jade reef", "file": "map-jade-reef", "ocean": "#075d4e", "low": "#fff3b9", "high": "#d08048", "ink": "#59442c", "darkWater": true},
+  {"name": "Orchid dusk", "file": "map-orchid-dusk", "ocean": "#654198", "low": "#ffd0ba", "high": "#ab72b1", "ink": "#553260", "darkWater": true},
+  {"name": "Sea glass", "file": "map-sea-glass", "ocean": "#64d9c1", "low": "#faf7d6", "high": "#197c78", "ink": "#1f5752"},
+  {"name": "Salt flats", "file": "map-salt-flats", "ocean": "#f2e8ca", "low": "#d07f50", "high": "#8f3947", "ink": "#673b36"},
+  {"name": "Copper coast", "file": "map-copper-coast", "ocean": "#984c30", "low": "#d5efc2", "high": "#52886f", "ink": "#3f594a", "darkWater": true},
+  {"name": "Rose quartz", "file": "map-rose-quartz", "ocean": "#f2b8d0", "low": "#687f70", "high": "#dbe8b3", "ink": "#415e51"},
+  {"name": "Polar sky", "file": "map-polar-sky", "ocean": "#b4cef5", "low": "#fafaff", "high": "#69528f", "ink": "#4c5076"},
+  {"name": "Citrus", "file": "map-citrus", "ocean": "#c6db63", "low": "#516265", "high": "#182f4d", "ink": "#182c39"}
+]

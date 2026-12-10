@@ -8,8 +8,11 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import urlopen
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+with open("src/map-styles.json", encoding="utf8") as f:
+    styles = json.load(f)
 
 Z = 10
 WORLD = 256 * 2**Z
@@ -47,36 +50,24 @@ grain=rng.normal(0,2,size=land.shape)
 dist=distance_transform_edt(~land)
 inland=distance_transform_edt(land)
 out=np.empty((*land.shape,3))
+deep_water = ImageColor.getrgb(styles[0]["ocean"])
 for k in range(3):
-    sea=np.interp(dist,[0,5,16,42,150],[[92,137,126][k],[169,196,170][k],[184,210,191][k],[159,197,185][k],[153,192,182][k]])
+    sea=np.interp(dist,[0,5,16,42,100],[[41,111,153][k],[76,159,190][k],[38,112,170][k],[10,64,146][k],deep_water[k]])
     ripple=np.where((dist>4)&(dist<60),np.maximum(0,np.cos(dist*.59))**14*9,0)
     forest=np.interp(height,[0,100,550,1300,1900],[[214,207,151][k],[187,190,133][k],[145,162,110][k],[126,144,101][k],[181,171,121][k]])
     contour=np.where((height>80)&(np.mod(height,100)<5),-7,0)
-    out[:,:,k]=np.where(land,forest+relief+contour-np.where(inland<1.5,32,0),sea+ripple)+grain
+    out[:,:,k]=np.where(land,forest+relief+contour-np.where(inland<1.5,32,0)+grain,sea+ripple)
 Image.fromarray(np.uint8(out.clip(0,255))).save("public/assets/samoa-relief.webp",quality=90)
 def lat(y):return math.degrees(math.atan(math.sinh(math.pi*(1-2*y/WORLD))))
 with open("src/bounds.json","w") as f:
     json.dump([[lat(bottom),left/WORLD*360-180],[lat(top),right/WORLD*360-180]],f)
 
-# Render the same coastline and elevation grid in nine alternative map styles.
-# Each palette lists ocean, lowlands, highlands and ink.
-styles = [
-    ("lagoon", "#a2e6e7", "#e3f5c4", "#137566", "#327975"),
-    ("contours", "#f1f7fb", "#ffffff", "#f4f7ed", "#576f5e"),
-    ("volcanic", "#252d38", "#533f48", "#ffad60", "#ffce88"),
-    ("blueprint", "#113054", "#24527a", "#4386aa", "#c3efff"),
-    ("forest", "#dcf1ed", "#c4dfab", "#185937", "#446d48"),
-    ("cut-paper", "#86b4d4", "#fff4cf", "#b66360", "#49446a"),
-    ("graphite", "#ffffff", "#e5e5e5", "#888888", "#303030"),
-    ("depth-rings", "#2d689f", "#f4f4de", "#b2ceb0", "#467b91"),
-    ("night", "#101c33", "#204457", "#447585", "#79ece1"),
-]
-from PIL import ImageColor
 rows, cols = np.indices(land.shape)
 elevation = gaussian_filter(np.maximum(height, 0), 1)
 slope = np.hypot(*np.gradient(elevation))
-for name, water, low, high, ink in styles:
-    water, low, high, ink = [np.array(ImageColor.getrgb(c)) for c in (water, low, high, ink)]
+for style in styles[1:]:
+    name = style["file"].removeprefix("map-")
+    water, low, high, ink = [np.array(ImageColor.getrgb(style[key])) for key in ("ocean", "low", "high", "ink")]
     level = np.clip(elevation / 1500, 0, 1) ** .65
     shade = relief * .6
     ocean = np.broadcast_to(water, (*land.shape, 3)).copy()

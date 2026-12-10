@@ -26,50 +26,6 @@
   width: min(34vw, 43vh, 330px);
   filter: drop-shadow(0 1px 1px #0002);
 }
-.effect-controls {
-  position: absolute;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  left: max(20px, env(safe-area-inset-left));
-  right: max(20px, env(safe-area-inset-right));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.effect-controls [data-step] {
-  width: 48px;
-  height: 48px;
-  color: #000;
-  background: #fff;
-  border: 1px solid #000;
-  border-radius: 50%;
-  font: 24px/1 system-ui;
-}
-.effect-controls [data-step]:hover { background: #000; color: white; }
-.effect-caption { display: grid; justify-items: center; gap: 3px; }
-#effect-name { font: 600 12px/1.4 system-ui; letter-spacing: .07em; }
-#loader-action { font: 600 14px/1.4 system-ui; padding: 8px 18px; min-height: 44px; background: #000; color: #fff; border-radius: 24px; }
-#portrait-loader button:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
 .lens-drift { animation: lens-travel var(--period) linear infinite; }
 @keyframes lens-travel { to { transform: translateX(var(--travel)); } }
 @media (prefers-reduced-motion: reduce) { .lens-drift { animation: none; } }
-
-.effect-modes {
-  display: flex;
-  padding: 3px;
-  background: white;
-  border: 1px solid #a8a8a8;
-  border-radius: 24px;
-}
-.effect-modes button {
-  border-radius: 20px;
-  padding: 7px 10px;
-  font: 600 12px/1.25 system-ui;
-  color: black;
-}
-.effect-modes [aria-pressed="true"] { background: black; color: white; }
-#effect-name { padding: 2px 9px; border-radius: 12px; background: white; }
-@media (max-width: 420px) {
-  .effect-controls { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
-  .effect-modes button { padding: 8px 6px; font-size: 11px; }
-  .effect-controls [data-step] { width: 40px; height: 44px; }
-}

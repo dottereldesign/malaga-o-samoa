@@ -1,9 +1,11 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import styles from "./map-styles.json";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { icon } from "./icons.js";
-import { serviceIcon } from "./visitor-services.js";
+import { mapGlyph } from "./map-glyphs.js";
+import { mapClusters } from "./map-clusters.js";
 
 export function atlas(onSelect) {
   const map = L.map("map", {
@@ -17,30 +19,20 @@ export function atlas(onSelect) {
     maxBoundsViscosity: 1,
     scrollWheelZoom: false,
   });
-  const styles = [
-    ["Island relief", "samoa-relief", "#99c0b6"],
-    ["Lagoon", "map-lagoon", "#a2e6e7"],
-    ["Contour lines", "map-contours", "#f1f7fb"],
-    ["Volcanic ember", "map-volcanic", "#252d38", true],
-    ["Blueprint", "map-blueprint", "#113054", true],
-    ["Rainforest", "map-forest", "#dcf1ed"],
-    ["Cut paper", "map-cut-paper", "#86b4d4"],
-    ["Graphite", "map-graphite", "#ffffff"],
-    ["Coastal rings", "map-depth-rings", "#2d689f"],
-    ["Night atlas", "map-night", "#101c33", true],
-  ];
   let styleIndex = 0;
   try {
     const savedStyle = localStorage.getItem("malaga-map-style");
-    styleIndex = Math.max(0, styles.findIndex(([, file]) => file === savedStyle));
+    styleIndex = Math.max(0, styles.findIndex(({ file }) => file === savedStyle));
   } catch {}
-  const imageUrl = () => import.meta.env.BASE_URL + "assets/" + styles[styleIndex][1] + ".webp";
+  const imageUrl = () => import.meta.env.BASE_URL + "assets/" + styles[styleIndex].file + ".webp";
   const terrain = L.imageOverlay(imageUrl(), bounds, { interactive: false }).addTo(map);
   function showStyle() {
-    const [name, , ocean, dark] = styles[styleIndex];
-    document.querySelector("#map-style-name").textContent = `${styleIndex + 1}/10 · ${name}`;
+    const { name, ocean, dark, darkWater } = styles[styleIndex];
+    document.querySelector("#map-style-name").textContent = `${styleIndex + 1}/${styles.length} · ${name}`;
     map.getContainer().style.backgroundColor = ocean;
-    document.querySelector("#atlas").classList.toggle("dark-map", Boolean(dark));
+    const atlas = document.querySelector("#atlas");
+    atlas.classList.toggle("dark-map", Boolean(dark));
+    atlas.classList.toggle("dark-water", Boolean(darkWater));
   }
   for (const [id, direction, step] of [["previous-style", "prev", -1], ["next-style", "next", 1]]) {
     const button = document.getElementById(id);
@@ -49,7 +41,7 @@ export function atlas(onSelect) {
       styleIndex = (styleIndex + step + styles.length) % styles.length;
       terrain.setUrl(imageUrl());
       showStyle();
-      try { localStorage.setItem("malaga-map-style", styles[styleIndex][1]); } catch {}
+      try { localStorage.setItem("malaga-map-style", styles[styleIndex].file); } catch {}
     };
   }
   showStyle();
@@ -78,30 +70,48 @@ export function atlas(onSelect) {
     alt: "Demo location in Apia",
     zIndexOffset: 150,
     icon: L.divIcon({ className: "demo-waypoint", iconSize: [14, 14], iconAnchor: [7, 7] }),
-  }).addTo(map).bindPopup("Demo location · Apia waterfront<br>Sample waypoint for a future GPS fix.");
+  }).addTo(map);
+  function setWaypoint(point) {
+    const label = point ? "Your location" : "Demo location in Apia";
+    waypoint.options.title = waypoint.options.alt = label;
+    waypoint.getElement().title = label;
+    waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(point
+      ? "Your approximate location" : "Demo location · Apia waterfront<br>Sample waypoint.");
+    const control = document.getElementById("locate");
+    control.title = point ? "Show my location" : "Show demo location in Apia";
+    control.setAttribute("aria-label", control.title);
+  }
   function locate() {
-    map.setView(demoPoint, 11, { animate: false });
+    clusters.collapse();
+    map.setView(waypoint.getLatLng(), 11, { animate: false });
     waypoint.openPopup();
   }
   const markers = new Map();
+  const clusters = mapClusters(map, waypoint);
   let guideServiceIcon = "";
-  function markerIcon(p, active) {
+  function pinIcon(glyph, extraClass = "") {
     return L.divIcon({
-      className: "placepin" + (active ? " chosen" : ""),
-      html: guideServiceIcon ? serviceIcon(guideServiceIcon, 17) : icon(p.icon, 15),
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+      className: ("placepin " + extraClass).trim(),
+      html: `<span class="pin-face">${mapGlyph(glyph)}</span>`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
     });
   }
   for (const p of places) {
     const m = L.marker(p.xy, {
       title: p.name,
       alt: p.name,
-      icon: markerIcon(p, false),
-    }).addTo(map);
+      icon: pinIcon(p.type),
+    });
     m.on("click", () => onSelect(p));
+    m.on("keydown", ({ originalEvent }) => {
+      if (originalEvent.key !== "Enter" && originalEvent.key !== " ") return;
+      L.DomEvent.stop(originalEvent);
+      if (!originalEvent.repeat) onSelect(p);
+    });
     markers.set(p.id, m);
   }
+  clusters.setMarkers([...markers.values()]);
   const extents = {
     Upolu: [
       [-14.08, -172.08],
@@ -113,19 +123,34 @@ export function atlas(onSelect) {
     ],
   };
   let fittedSize;
-  function fit(island, fly = false) {
+  function fit(island, switching = false) {
+    clusters.collapse();
     map.invalidateSize({ pan: false });
     fittedSize = map.getSize();
-    const padding = [15, 28];
-    if (fly && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      map.flyToBounds(extents[island], { padding, duration: 1 });
-    } else {
-      map.fitBounds(extents[island], { padding, animate: false });
+    const center = L.latLngBounds(extents[island]).getCenter();
+    if (switching) {
+      map.closePopup();
+      map.panTo(center, {
+        animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        duration: 0.48,
+        easeLinearity: 0.4,
+      });
+      return;
     }
+    // A shared overview scale fits either island throughout a lateral pan.
+    const zoom = Math.min(...Object.values(extents).map(extent =>
+      map.getBoundsZoom(extent, false, L.point(30, 56))));
+    map.setView(center, zoom, { animate: false });
   }
   function fitOnResize(island) {
     const { clientWidth, clientHeight } = map.getContainer();
     if (clientWidth && clientHeight && (clientWidth !== fittedSize?.x || clientHeight !== fittedSize?.y)) {
+      if (clusters.isExpanded()) {
+        // A different place card can change the map height while browsing a group.
+        map.invalidateSize({ pan: false });
+        fittedSize = map.getSize();
+        return;
+      }
       fit(island);
     }
   }
@@ -133,7 +158,7 @@ export function atlas(onSelect) {
     for (const place of places) {
       const m = markers.get(place.id);
       m.unbindTooltip()
-        .setIcon(markerIcon(place, place === p))
+        .setIcon(pinIcon(guideServiceIcon || place.type, place === p ? "chosen" : ""))
         .setZIndexOffset(place === p ? 100 : 0);
       if (place === p)
         m.bindTooltip(place.id === "apia" ? "Apia" : place.name, {
@@ -143,13 +168,13 @@ export function atlas(onSelect) {
           className: "map-label",
         }).openTooltip();
     }
+    clusters.select(markers.get(p.id));
   }
   document.querySelector("#plus").onclick = () => map.zoomIn();
   document.querySelector("#minus").onclick = () => map.zoomOut();
-  const services = L.layerGroup().addTo(map);
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
-    services.clearLayers();
+    const filtered = places.filter(matches).map(place => markers.get(place.id));
     for (const [id, category, name, lat, lon] of points) {
       const detail = document.createElement("div");
       const title = document.createElement("strong");
@@ -160,16 +185,13 @@ export function atlas(onSelect) {
       source.target = "_blank";
       source.rel = "noopener";
       detail.append(title, document.createElement("br"), source);
-      L.marker([lat, lon], {
+      const marker = L.marker([lat, lon], {
         title: name, alt: name,
-        icon: L.divIcon({ className: "placepin service-pin", html: serviceIcon(category, 17), iconSize: [28, 28] }),
-      }).bindPopup(detail).addTo(services);
+        icon: pinIcon(category, "service-pin"),
+      }).bindPopup(detail);
+      filtered.push(marker);
     }
-    for (const place of places) {
-      const marker = markers.get(place.id);
-      if (matches(place)) marker.addTo(map);
-      else marker.remove();
-    }
+    clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, filter, locate };
+  return { fit, fitOnResize, select, filter, locate, setWaypoint };
 }
