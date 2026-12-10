@@ -671,6 +671,11 @@ input {
   font: 600 14px/1.3 system-ui;
 }
 .menu-pages button[aria-current] { border-color: var(--olive); color: var(--olive); }
+#nav [data-tab="Saved"] { gap: 1px; }
+#nav [data-tab="Saved"] span { font-size: 14px; color: #000; }
+.menu-pages [data-tab="Saved"] span { font-size: 17px; color: #000; }
+[data-tab="Saved"] img { width: 30px; height: 30px; }
+.save img { width: 24px; height: 24px; }
 .agent-picker { display: grid; gap: 6px; font: 600 13px system-ui; }
 .agent-picker select { padding: 10px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .travel-agents article { border-top: 1px solid var(--line); padding: 14px 0; }
