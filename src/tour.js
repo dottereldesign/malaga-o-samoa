@@ -71,7 +71,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   const example = [-13.829, -171.752];
   let sharedPoint;
   let previousLocationStatus;
-  let step = 0, locationRequest = 0, previewed = false;
+  let step = 0, locationRequest = 0;
 
   const rows = [...tour.querySelectorAll(".tour-rows li")];
   const navButtons = icons.map(item => item.closest("button"));
@@ -159,8 +159,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     progress.value = index + 1;
     byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
     const last = index === steps.length - 1;
-    next.innerHTML = (last ? "Preview plan" : "Next") + icon("next", 18);
-    skip.textContent = last ? "Skip for now" : "Skip tour";
+    next.innerHTML = (last ? "Finished" : "Next") + icon("next", 18);
+    skip.hidden = last;
     const body = tour.querySelector(".tour-body");
     body.scrollTop = 0;
     steps[index].querySelector("h2").focus({ preventScroll: true });
@@ -200,47 +200,31 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   async function advance(skipping) {
     back.disabled = next.disabled = skip.disabled = true;
     if (step === 0) await dock();
-    if (skipping || previewed) {
+    if (skipping || step === steps.length - 1) {
       await finish();
-    } else if (step < steps.length - 1) {
+    } else {
       app.dataset.intro = "tour";
       showStep(step + 1);
-    } else {
-      previewed = true;
-      byId("offer-note").textContent = "This is a preview of the monthly plan. No payment has been taken.";
-      next.innerHTML = "Enter guide" + icon("next", 18);
-      skip.hidden = true;
     }
     back.disabled = next.disabled = skip.disabled = false;
-    if (previewed && !tour.hidden) next.focus();
   }
 
   next.onclick = () => advance(false);
   skip.onclick = () => advance(true);
   back.onclick = () => {
-    if (previewed) {
-      previewed = false;
-      skip.hidden = false;
-      byId("offer-note").textContent = offerDescription;
-      showStep(step);
-      return;
-    }
     if (step === 1) {
       app.dataset.intro = "assembling";
       rows.forEach((row, i) => row.querySelector(".tour-art").append(icons[i]));
     }
     showStep(step - 1);
   };
-  const offerDescription = byId("offer-note").textContent;
   app.addEventListener("welcome-finished", async () => {
     next.disabled = skip.disabled = true;
     sharedPoint = undefined;
-    previewed = false;
     skip.hidden = false;
     locate.disabled = false;
     markLocation(...example, "Apia");
     byId("tour-position").textContent = "Example location · Apia, Upolu";
-    byId("offer-note").textContent = offerDescription;
     app.dataset.intro = "assembling";
     nav.inert = explore.inert = true;
     byId("replay-welcome").disabled = true;

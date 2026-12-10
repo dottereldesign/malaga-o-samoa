@@ -479,8 +479,7 @@ test("four-step onboarding docks the icons and carries a shared location into th
   await next.click();
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
   await expect(page.locator(".offer-price")).toContainText("$4.95");
-  await page.getByRole("button", {name:"Preview plan"}).click();
-  await expect(page.locator("#offer-note")).toContainText("No payment has been taken");
+  await expect(next).toHaveAccessibleName("Finished");
   await next.click();
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
@@ -527,7 +526,7 @@ test("the bottom tour controls preview ten greens and remember the selection", a
   await expect(page.getByRole("radio", {name:"Lime"})).toBeChecked();
 });
 
-test("the monthly offer can be skipped from a short screen outside Samoa", async ({ page, context }) => {
+test("the membership comparison fits short screens and finishes the tour", async ({ page, context }) => {
   await page.setViewportSize({width: 844, height: 390});
   await page.emulateMedia({reducedMotion: "reduce"});
   await context.grantPermissions(["geolocation"]);
@@ -541,10 +540,15 @@ test("the monthly offer can be skipped from a short screen outside Samoa", async
   await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
   await next.click();
   await next.click();
-  await next.click();
   const back = page.getByRole("button", {name:"Back", exact:true});
-  await back.click();
-  await expect(next).toHaveAccessibleName("Preview plan");
+  await expect(next).toHaveAccessibleName("Finished");
+  for (const [width, height] of [[844, 390], [320, 568], [390, 844]]) {
+    await page.setViewportSize({width, height});
+    const body = page.locator(".tour-body");
+    expect(await body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("heading", {name:"Membership", exact:true})).toBeInViewport();
+    await expect(page.getByRole("row").filter({hasText:"Local tide times"})).toBeInViewport();
+  }
   for (const value of [3, 2, 1]) {
     await back.click();
     await expect(page.getByRole("progressbar")).toHaveJSProperty("value", value);
@@ -555,7 +559,7 @@ test("the monthly offer can be skipped from a short screen outside Samoa", async
   await expect(page.locator("#tour-position")).toContainText("outside this map");
   await next.click();
   await next.click();
-  await page.getByRole("button", {name: "Skip for now"}).click();
+  await page.getByRole("button", {name: "Finished"}).click();
   await expect(page.locator("#tour")).toBeHidden();
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   await expect(page.getByRole("button", {name:"Show demo location in Apia"})).toBeVisible();
