@@ -98,19 +98,22 @@ export function atlas(onSelect, onVisibleIsland) {
     const travelZoom = Math.max(map.getMinZoom(), Math.min(map.getZoom() - 0.8,
       map.getBoundsZoom(L.latLngBounds(visibleCenter(), target), false,
         map.getSize().subtract(visibleSize()).add([48, 48]))));
+    function glide(point, zoom, duration, next) {
+      onArrival(next);
+      locatingFlight = true;
+      map.flyTo(cameraCenter(point, zoom), zoom, { duration });
+    }
     function approach() {
-      onArrival(() => waypoint.openPopup());
-      map.setView(cameraCenter(target, closeZoom), closeZoom, { animate: true });
+      glide(target, closeZoom, 1.4 + 0.35 * (closeZoom - travelZoom), () => waypoint.openPopup());
     }
     function cross() {
       onArrival(approach);
       map.panTo(cameraCenter(target, travelZoom), {
-        animate: true, duration: 0.65, easeLinearity: 0.4,
+        animate: true, duration: 0.9, easeLinearity: 0.5,
       });
     }
     if (map.getZoom() > travelZoom) {
-      onArrival(cross);
-      map.setView(cameraCenter(visibleCenter(), travelZoom), travelZoom, { animate: true });
+      glide(visibleCenter(), travelZoom, 0.85 + 0.25 * (map.getZoom() - travelZoom), cross);
     } else {
       cross();
     }
@@ -175,6 +178,7 @@ export function atlas(onSelect, onVisibleIsland) {
   map.on("dragstart boxzoomstart", beginExploring);
   map.on("drag moveend", recordView);
   let zooming = false, afterZoom, afterCrossing, arrivalFrame;
+  let locatingFlight = false;
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
     zooming = false;
@@ -186,9 +190,16 @@ export function atlas(onSelect, onVisibleIsland) {
     if (afterCrossing) map.off("moveend", afterCrossing);
     afterCrossing = undefined;
     cancelAnimationFrame(arrivalFrame);
+    if (locatingFlight) {
+      locatingFlight = false;
+      map.setView(map.getCenter(), map.getZoom(), { reset: true, animate: false });
+      // Leaflet stops an interrupted flight without ending its zoom lifecycle.
+      if (zooming) map.fire("zoomend");
+    }
   }
   function onArrival(next) {
     afterCrossing = () => {
+      locatingFlight = false;
       cancelArrival();
       arrivalFrame = requestAnimationFrame(next);
     };

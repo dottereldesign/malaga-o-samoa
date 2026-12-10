@@ -63,14 +63,18 @@ test("locating the demo waypoint pulls back before arriving in Apia", async ({ p
   const terrain = page.locator(".leaflet-image-layer");
   const startWidth = await terrain.evaluate(el => {
     const observer = new ResizeObserver(() => {
-      el.dataset.minWidth = Math.min(Number(el.dataset.minWidth), el.offsetWidth);
+      const minimum = Math.min(Number(el.dataset.minWidth), el.offsetWidth);
+      el.dataset.minWidth = minimum;
+      if (el.offsetWidth > minimum * 1.05 && !el.dataset.approachStart)
+        el.dataset.approachStart = performance.now();
     });
     el.dataset.minWidth = el.offsetWidth;
     observer.observe(el);
     return el.offsetWidth;
   });
   await page.getByRole("button", { name: "Show demo location in Apia" }).click();
-  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
+  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint", { timeout: 8000 });
+  expect(await terrain.evaluate(el => performance.now() - Number(el.dataset.approachStart))).toBeGreaterThan(1200);
   expect(await terrain.evaluate(el => Number(el.dataset.minWidth))).toBeLessThan(startWidth);
   expect(await terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(startWidth);
   await expect(page.getByRole("button", { name: "Upolu", exact: true })).toHaveAttribute("aria-pressed", "true");
