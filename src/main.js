@@ -89,7 +89,7 @@ $("#locate").onclick = () => {
   maps.locate();
 };
 const byId = (id) => places.find((p) => p.id === id);
-function selectPlace(p, fit = false) {
+function selectPlace(p, fit = false, fly = false) {
   if (!matchesActivity(p)) {
     activity = "";
     serviceCategory = false;
@@ -100,9 +100,9 @@ function selectPlace(p, fit = false) {
   const changed = p.island !== selected.island;
   selected = p;
   if (tab !== "Map") showTab("Map");
-  if (changed || fit) maps.fit(p.island);
   maps.select(p);
   renderCard();
+  if (changed || fit) maps.fit(p.island, fly && changed);
 }
 function renderCard() {
   const p = selected,
@@ -281,13 +281,14 @@ document.addEventListener("click", (e) => {
     filterButton.focus();
   }
   if (d.island && serviceCategory) {
+    const changed = selected.island !== d.island;
     selected = places.find(p => p.island === d.island);
-    maps.fit(d.island);
     renderCard();
+    maps.fit(d.island, changed);
   } else if (d.island)
     selectPlace(
       places.find((p) => p.island === d.island && matchesActivity(p)),
-      true,
+      true, true,
     );
   if (d.place) {
     if (dialog.open) dialog.close();
@@ -332,7 +333,7 @@ setupNavMotion(() => {
   showTab("Map");
 });
 new ResizeObserver(() => {
-  if (tab === "Map") maps?.fit(selected.island);
+  if (tab === "Map") maps?.fitOnResize(selected.island);
 }).observe($("#atlas"));
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>

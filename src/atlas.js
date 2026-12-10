@@ -112,9 +112,22 @@ export function atlas(onSelect) {
       [-13.425, -172.17],
     ],
   };
-  function fit(island) {
-    map.invalidateSize();
-    map.fitBounds(extents[island], { padding: [15, 28], animate: false });
+  let fittedSize;
+  function fit(island, fly = false) {
+    map.invalidateSize({ pan: false });
+    fittedSize = map.getSize();
+    const padding = [15, 28];
+    if (fly && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      map.flyToBounds(extents[island], { padding, duration: 1 });
+    } else {
+      map.fitBounds(extents[island], { padding, animate: false });
+    }
+  }
+  function fitOnResize(island) {
+    const { clientWidth, clientHeight } = map.getContainer();
+    if (clientWidth && clientHeight && (clientWidth !== fittedSize?.x || clientHeight !== fittedSize?.y)) {
+      fit(island);
+    }
   }
   function select(p) {
     for (const place of places) {
@@ -158,5 +171,5 @@ export function atlas(onSelect) {
       else marker.remove();
     }
   }
-  return { fit, select, filter, locate };
+  return { fit, fitOnResize, select, filter, locate };
 }
