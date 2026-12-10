@@ -765,6 +765,18 @@ input {
 .tour-controls .primary { margin-left: auto; padding-inline: 20px; background: var(--tour-green); color: var(--tour-button-ink); }
 #tour-skip { padding: 10px 4px; font-weight: 600; color: var(--olive); }
 .tour-atlas { position: relative; overflow: hidden; border-radius: 16px; margin: 18px 0 10px; }
+.tour-map-camera { position: relative; transform-origin: top left; }
+.tour-map-camera.focused {
+  transform: translate(var(--camera-x), var(--camera-y)) scale(2);
+  transition: transform 1250ms cubic-bezier(.38, 0, .18, 1) var(--camera-delay, 0ms);
+}
+.tour-map-camera.focused #tour-dot {
+  scale: .5;
+  transition: scale 1250ms cubic-bezier(.38, 0, .18, 1) var(--camera-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-map-camera.focused, .tour-map-camera.focused #tour-dot { transition: none; }
+}
 .tour-atlas img { width: 100%; display: block; }
 .tour-island { position: absolute; font: italic 600 14px var(--serif); color: #314936; }
 .tour-island.savaii { left: 18%; top: 25%; }
@@ -773,6 +785,7 @@ input {
 #tour-dot::after { content: ""; position: absolute; inset: -5px; border: 2px solid #126593; border-radius: 50%; animation: tour-location-pulse 1.6s ease-out 3; }
 @keyframes tour-location-pulse { to { transform: scale(2.4); opacity: 0; } }
 #tour-pin-label { position: absolute; bottom: 16px; left: 0; background: white; color: #25483c; border-radius: 6px; padding: 3px 7px; white-space: nowrap; font: 600 12px system-ui; }
+#tour-dot.near-top b { top: 16px; bottom: auto; }
 #tour-dot.near-edge b { right: 0; left: auto; }
 #tour-locate { margin-top: 10px; }
 .tour-place { position: relative; padding: 22px; margin: 18px 0; background: #faf9f2; border: 1px solid #d9decb; border-radius: 16px; }

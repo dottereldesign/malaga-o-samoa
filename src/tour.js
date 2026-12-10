@@ -80,17 +80,25 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   }
   locate.insertAdjacentHTML("afterbegin", icon("locate", 17));
 
+  const camera = tour.querySelector(".tour-map-camera");
   function markLocation(lat, lon, label) {
     const [[south, west], [north, east]] = bounds;
     const mercator = angle => Math.asinh(Math.tan(angle * Math.PI / 180));
     const dot = byId("tour-dot");
-    dot.style.left = (lon - west) / (east - west) * 100 + "%";
-    dot.style.top = (mercator(north) - mercator(lat)) / (mercator(north) - mercator(south)) * 100 + "%";
-    dot.classList.toggle("near-edge", lon > east - (east - west) * .22);
+    const x = (lon - west) / (east - west);
+    const y = (mercator(north) - mercator(lat)) / (mercator(north) - mercator(south));
+    dot.style.left = x * 100 + "%";
+    dot.style.top = y * 100 + "%";
+    dot.classList.toggle("near-edge", x > .78);
+    dot.classList.toggle("near-top", y < .16);
+    // At 2×, one frame of travel keeps the image covering the viewport at every edge.
+    const offset = fraction => Math.max(-100, Math.min(0, 50 - 200 * fraction)) + "%";
+    camera.style.setProperty("--camera-x", offset(x));
+    camera.style.setProperty("--camera-y", offset(y));
     byId("tour-pin-label").textContent = label;
   }
 
-  locate.onclick = () => {
+  function findLocation() {
     const request = ++locationRequest;
     const status = byId("tour-position");
     if (!navigator.geolocation) {
@@ -102,6 +110,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     status.textContent = "Finding your locationâ€¦";
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (request !== locationRequest) return;
+      camera.style.setProperty("--camera-delay", "0ms");
       const { latitude, longitude } = coords;
       const [[south, west], [north, east]] = bounds;
       if (latitude < south || latitude > north || longitude < west || longitude > east) {
@@ -121,7 +130,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       markLocation(...example, "Apia");
       locate.disabled = false;
     }, { timeout: 10000, maximumAge: 60000 });
-  };
+  }
+  locate.onclick = findLocation;
 
   function showStep(index) {
     if (locate.disabled) {
@@ -133,6 +143,19 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     step = index;
     back.hidden = index === 0;
     steps.forEach((panel, i) => panel.hidden = i !== index);
+    camera.classList.remove("focused");
+    const visit = ++locationRequest;
+    if (index === 1) {
+      camera.style.setProperty("--camera-delay", "300ms");
+      camera.getBoundingClientRect(); // Commit the overview before starting the flight.
+      camera.classList.add("focused");
+      // A returning visitor who already granted access can fly straight to their location.
+      if (!sharedPoint && navigator.permissions) {
+        navigator.permissions.query({ name: "geolocation" }).then(permission => {
+          if (permission.state === "granted" && visit === locationRequest) findLocation();
+        }).catch(() => {});
+      }
+    }
     progress.value = index + 1;
     byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
     const last = index === steps.length - 1;

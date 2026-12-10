@@ -415,6 +415,9 @@ test("four-step onboarding docks the icons and carries a shared location into th
   await expect(page.getByRole("heading", {name:"You are here"})).toBeVisible();
   await expect(page.locator('#nav [data-tab="Saved"] img')).toHaveAttribute("src", /frangipani\.svg$/);
   await expect(page.locator("#tour-dot")).toBeVisible();
+  await expect(page.locator("#tour-pin-label")).toHaveText("You are here");
+  const camera = page.locator(".tour-map-camera");
+  await expect.poll(() => camera.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a)).toBe(2);
   await page.getByRole("button", {name:"Use my location"}).click();
   await expect(page.locator("#tour-pin-label")).toHaveText("You are here");
   await next.click();
@@ -533,4 +536,25 @@ test("button sounds respond once per activation and respect the saved mute prefe
   await sound.focus();
   await sound.press("Space");
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
+});
+
+test("the location preview flies from the island overview to Apia", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const next = page.locator("#intro-next");
+  await next.waitFor();
+  await expect(next).toBeEnabled();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await next.click();
+  const camera = page.locator(".tour-map-camera");
+  const scale = () => camera.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
+  await expect(camera).toBeVisible();
+  expect(await scale()).toBeLessThan(1.1);
+  await expect.poll(scale, { intervals: [50] }).toBeGreaterThan(1.1);
+  expect(await scale()).toBeLessThan(2);
+  await expect.poll(scale).toBe(2);
+  const frame = await page.locator(".tour-atlas").boundingBox();
+  const dot = await page.locator("#tour-dot").boundingBox();
+  expect(Math.abs(dot.x + dot.width / 2 - frame.x - frame.width / 2)).toBeLessThan(2);
+  expect(Math.abs(dot.y + dot.height / 2 - frame.y - frame.height / 2)).toBeLessThan(2);
 });
