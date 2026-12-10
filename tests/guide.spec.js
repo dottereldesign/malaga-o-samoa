@@ -371,38 +371,23 @@ test("activity filters change pins and the place card; guide topics retain their
   await expect(page.locator("dialog")).toContainText("palusami");
 });
 
-test("toggle designs wrap, persist and keep the river-free map in place", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("malaga-map-style", "map-satellite"));
+test("red tabs follow the selected island even with an older saved style", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-island-toggle-style", "Classic"));
   await page.goto("./");
   await enterGuide(page);
-  const terrain = page.locator(".leaflet-image-layer");
-  await expect(terrain).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
+  await expect(page.locator(".leaflet-image-layer")).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
+  await expect(page.getByRole("group", {name: "Island toggle style"})).toHaveCount(0);
   const toggle = page.getByRole("group", {name: "Choose island"});
-  const controls = page.getByRole("group", {name: "Island toggle style"});
-  const picker = await controls.boundingBox();
-  const islands = await toggle.boundingBox();
-  const atlas = await page.locator("#atlas").boundingBox();
-  expect(picker.y + picker.height).toBeLessThanOrEqual(islands.y);
-  expect(islands.y + islands.height).toBeGreaterThan(atlas.y + atlas.height - 20);
-  const initial = await terrain.boundingBox();
-  const next = controls.getByRole("button", {name: "Next toggle style"});
-  const styles = new Set();
-  for (let i = 0; i < 8; i++) {
-    styles.add(await toggle.getAttribute("data-style"));
-    await next.click();
-  }
-  expect(styles.size).toBe(8);
-  await expect(toggle).toHaveAttribute("data-style", "Flag badge");
-  expect(await terrain.boundingBox()).toEqual(initial);
+  const upolu = toggle.getByRole("button", {name: "Upolu"});
   const savaii = toggle.getByRole("button", {name: "Savaiʻi"});
+  const red = "rgb(186, 16, 37)";
+  await expect(upolu).toHaveCSS("background-color", red);
   await savaii.click();
   await expect(savaii).toHaveAttribute("aria-pressed", "true");
-  await expect(toggle.getByRole("button", {name:"Upolu"})).toHaveAttribute("aria-pressed","false");
-  await controls.getByRole("button", {name:"Previous toggle style"}).click();
-  await page.reload();
-  await enterGuide(page);
-  await expect(toggle).toHaveAttribute("data-style","Classic");
-  await expect(terrain).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
+  await expect(savaii).toHaveCSS("background-color", red);
+  await expect(upolu).not.toHaveCSS("background-color", red);
+  await upolu.click();
+  await expect(upolu).toHaveCSS("background-color", red);
 });
 
 test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {

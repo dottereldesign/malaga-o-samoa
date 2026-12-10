@@ -2,7 +2,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
-import { icon } from "./icons.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 
@@ -29,24 +28,6 @@ export function atlas(onSelect, onVisibleIsland) {
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
   L.imageOverlay(import.meta.env.BASE_URL + "assets/map-kingdom-hexes-dry.svg", bounds, { interactive: false }).addTo(map);
-  const variants = ["Flag badge", "Blue stripe", "Red tabs", "Pennant", "Outline", "Scoreboard", "Underline", "Classic"];
-  const storageKey = "malaga-island-toggle-style";
-  let variant = 0;
-  try { variant = Math.max(0, variants.indexOf(localStorage.getItem(storageKey))); } catch {}
-  function showToggleStyle() {
-    document.getElementById("islands").dataset.style = variants[variant];
-    document.getElementById("toggle-style-name").textContent = `${variant + 1}/${variants.length} · ${variants[variant]}`;
-  }
-  for (const [id, direction, step] of [["previous-toggle", "prev", -1], ["next-toggle", "next", 1]]) {
-    const button = document.getElementById(id);
-    button.innerHTML = icon(direction, 17);
-    button.onclick = () => {
-      variant = (variant + step + variants.length) % variants.length;
-      showToggleStyle();
-      try { localStorage.setItem(storageKey, variants[variant]); } catch {}
-    };
-  }
-  showToggleStyle();
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
