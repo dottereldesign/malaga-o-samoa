@@ -6,8 +6,9 @@ import { icon } from "./icons.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 
-export function atlas(onSelect) {
+export function atlas(onSelect, onVisibleIsland) {
   const map = L.map("map", {
+    trackResize: false,
     zoomControl: false,
     attributionControl: false,
     zoomSnap: 0.05,
@@ -79,7 +80,11 @@ export function atlas(onSelect) {
     control.setAttribute("aria-label", control.title);
   }
   function locate() {
-    cancelQueuedPan();
+    beginExploring();
+    if (zooming) {
+      afterZoom = locate;
+      return;
+    }
     clusters.collapse();
     map.setView(cameraCenter(waypoint.getLatLng(), 11), 11, { animate: false });
     waypoint.openPopup();
@@ -120,7 +125,29 @@ export function atlas(onSelect) {
       [-13.425, -172.17],
     ],
   };
-  let fittedSize, fittedFrameHeight, overviewZoom, framedIsland;
+  let fittedSize, fittedFrameHeight, framedIsland, exploredCenter;
+  let exploring = false;
+  function visibleCenter() {
+    return map.containerPointToLatLng(visibleSize().divideBy(2));
+  }
+  function recordView() {
+    if ((!exploring && !clusters.isExpanded()) || !frame.clientWidth) return;
+    exploredCenter = visibleCenter();
+    const longitude = exploredCenter.lng;
+    // Keep the toggle steady while the centre hovers over the strait.
+    const island = longitude < -172.16 ? "Savaiʻi" : longitude > -172.12 ? "Upolu" : framedIsland;
+    if (island && island !== framedIsland) {
+      framedIsland = island;
+      onVisibleIsland(island);
+    }
+  }
+  function beginExploring() {
+    cancelQueuedPan();
+    exploring = true;
+    recordView();
+  }
+  map.on("dragstart boxzoomstart", beginExploring);
+  map.on("drag moveend", recordView);
   let zooming = false, afterZoom;
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
@@ -130,8 +157,9 @@ export function atlas(onSelect) {
     resume?.();
   });
   function cancelQueuedPan() { afterZoom = undefined; }
+  const container = map.getContainer();
   for (const event of ["pointerdown", "wheel", "keydown"]) {
-    map.getContainer().addEventListener(event, cancelQueuedPan, { capture: true, passive: true });
+    container.addEventListener(event, beginExploring, { capture: true, passive: true });
   }
   function measureFrame() {
     map.invalidateSize({ pan: false });
@@ -142,6 +170,11 @@ export function atlas(onSelect) {
     return overlap;
   }
   function fit(island, switching = false) {
+    const departure = switching ? visibleCenter() : undefined;
+    framedIsland = island;
+    exploring = false;
+    exploredCenter = undefined;
+    onVisibleIsland(island);
     const overlap = measureFrame();
     if (zooming || afterZoom) {
       afterZoom = () => fit(island, switching);
@@ -150,10 +183,8 @@ export function atlas(onSelect) {
     clusters.collapse();
     // Both islands share the same overview scale for the crossing.
     const controlSpace = Math.min(100, fittedFrameHeight * .4);
-    if (!switching) {
-      overviewZoom = Math.min(...Object.values(extents).map(extent =>
-        map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
-    }
+    const overviewZoom = Math.min(...Object.values(extents).map(extent =>
+      map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
     const zoom = switching ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
     // A tall card can put the camera centre south of the artwork. Include the
     // whole canvas at each island stop so Leaflet cannot clamp the pan early.
@@ -174,17 +205,15 @@ export function atlas(onSelect) {
     map.options.maxBounds = panBounds;
     const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     function crossToIsland() {
-      framedIsland = island;
       map.panTo(centers[island], { animate, duration: 0.48, easeLinearity: 0.4 });
     }
     if (switching) map.closePopup();
     if (animate && map.getZoom() > zoom + .001) {
       afterZoom = crossToIsland;
-      map.setView(centers[framedIsland], zoom, { animate: true });
+      map.setView(cameraCenter(departure, zoom), zoom, { animate: true });
     } else if (animate) {
       crossToIsland();
     } else {
-      framedIsland = island;
       map.setView(centers[island], zoom, { animate: false });
     }
   }
@@ -192,8 +221,10 @@ export function atlas(onSelect) {
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y && frame.clientHeight === fittedFrameHeight) return;
-    if (clusters.isExpanded()) {
+    if (exploredCenter || clusters.isExpanded()) {
+      const center = exploredCenter;
       measureFrame();
+      if (center) map.setView(cameraCenter(center, map.getZoom()), map.getZoom(), { animate: false });
       return;
     }
     fit(island);
@@ -215,7 +246,11 @@ export function atlas(onSelect) {
     clusters.select(markers.get(p.id));
   }
   function zoomBy(step) {
-    cancelQueuedPan();
+    beginExploring();
+    if (zooming) {
+      afterZoom = () => zoomBy(step);
+      return;
+    }
     const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + step));
     map.setZoomAround(visibleSize().divideBy(2), zoom);
   }

@@ -98,6 +98,62 @@ test("island pans keep their scale and can reverse mid-crossing", async ({ page 
   expect(await terrain.boundingBox()).toEqual(dragged);
 });
 
+test("dragging between islands and choosing a pin preserves the manual camera", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const terrain = page.locator(".leaflet-image-layer");
+  const overview = await terrain.boundingBox();
+  await page.getByRole("button", {name: "Zoom in", exact: true}).click();
+  await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(overview.width);
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  const zoomed = await terrain.boundingBox();
+  const frame = await page.locator("#atlas").boundingBox();
+  const pin = page.locator('.placepin[title="Saleaula Lava Field"]');
+  const targetX = frame.x + frame.width * .45;
+  const targetY = frame.y + frame.height * .4;
+  const startX = frame.x + 35;
+  const startY = frame.y + 60;
+  for (let swipe = 0; swipe < 6; swipe++) {
+    const box = await pin.boundingBox();
+    const dx = targetX - box.x - box.width / 2;
+    const dy = targetY - box.y - box.height / 2;
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) break;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + Math.min(dx, frame.width - 70),
+      startY + Math.min(dy, frame.height / 2), {steps: 10});
+    // Release after the drag has settled so inertia does not change the sampled camera.
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+  }
+  const dragged = await terrain.boundingBox();
+  expect(dragged.width).toBe(zoomed.width);
+  expect(dragged.x).toBeGreaterThan(zoomed.x + 100);
+  const savaii = page.getByRole("button", {name: "Savaiʻi", exact: true});
+  await expect(savaii).toHaveAttribute("aria-pressed", "true");
+  await pin.click();
+  await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
+  await page.waitForTimeout(800);
+  expect(await terrain.boundingBox()).toEqual(dragged);
+
+  const viewport = page.viewportSize();
+  await page.setViewportSize({...viewport, height: viewport.height - 40});
+  const resizedFrame = await page.locator("#atlas").boundingBox();
+  const yShift = resizedFrame.y - frame.y + (resizedFrame.height - frame.height) / 2;
+  await expect.poll(async () => Math.abs((await terrain.boundingBox()).y - dragged.y - yShift)).toBeLessThan(2);
+  const resized = await terrain.boundingBox();
+  expect(resized.width).toBe(dragged.width);
+  expect(Math.abs(resized.x - dragged.x)).toBeLessThan(2);
+
+  await page.getByRole("button", {name: "Handbook", exact: true}).click();
+  await expect(terrain).toBeHidden();
+  await page.getByRole("button", {name: "Map", exact: true}).click();
+  await expect(terrain).toBeVisible();
+  expect(await terrain.boundingBox()).toEqual(resized);
+  await expect(savaii).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
+});
+
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);

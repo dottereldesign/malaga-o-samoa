@@ -50,7 +50,15 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   const displayed = L.layerGroup().addTo(map);
   const badges = L.layerGroup().addTo(map);
   const leaders = L.layerGroup().addTo(map);
-  let pins = [], expanded, selected;
+  let pins = [], expanded, selected, pendingGroup;
+  let zooming = false;
+
+  function cancelPendingGroup() { pendingGroup = undefined; }
+  const inputEvents = ["pointerdown", "wheel", "keydown"];
+  for (const event of inputEvents) document.addEventListener(event, cancelPendingGroup, { capture: true, passive: true });
+  map.once("unload", () => {
+    for (const event of inputEvents) document.removeEventListener(event, cancelPendingGroup, true);
+  });
 
   function select(marker) {
     selected = marker;
@@ -59,8 +67,12 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     });
   }
 
-  function openGroup(group, fromKeyboard) {
-    const members = group.pins;
+  function openGroup(members, origin, fromKeyboard) {
+    // Leaflet ignores a second animated setView until its current zoom finishes.
+    if (zooming) {
+      pendingGroup = () => openGroup(members, origin, fromKeyboard);
+      return;
+    }
     const bounds = L.latLngBounds(members.map(pin => pin.location));
     const size = visibleSize();
     const padding = L.point(Math.min(90, size.x / 3), Math.min(100, size.y / 3));
@@ -68,7 +80,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     const current = map.getZoom();
     const zoom = Math.min(map.getMaxZoom(), Math.max(current + 1, map.getBoundsZoom(bounds, false, padding)));
     expanded = {
-      members: new Set(members), origin: map.unproject(group.center), zoom,
+      members: new Set(members), origin, zoom,
       scatter: true, focus: fromKeyboard,
     };
     map.closePopup();
@@ -91,11 +103,11 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     const element = badge.getElement();
     element.dataset.count = count;
     element.setAttribute("aria-label", label);
-    badge.on("click", () => openGroup(group, false));
+    badge.on("click", () => openGroup(group.pins, badge.getLatLng(), false));
     badge.on("keydown", ({ originalEvent }) => {
       if (originalEvent.key !== "Enter" && originalEvent.key !== " ") return;
       L.DomEvent.stop(originalEvent);
-      if (!originalEvent.repeat) openGroup(group, true);
+      if (!originalEvent.repeat) openGroup(group.pins, badge.getLatLng(), true);
     });
   }
 
@@ -147,12 +159,14 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   }
 
   function collapse() {
+    cancelPendingGroup();
     if (!expanded) return;
     expanded = undefined;
     render();
   }
 
   function setMarkers(markers) {
+    cancelPendingGroup();
     // Expanded markers can be offset. Restore their geographic coordinates
     // before taking a snapshot of the next filtered set.
     for (const pin of pins) {
@@ -164,7 +178,17 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   }
 
   map.whenReady(() => {
-    map.on("zoomend", render);
+    map.on("zoomstart", () => { zooming = true; });
+    map.on("zoomend", () => {
+      zooming = false;
+      render();
+    });
+    map.on("moveend", () => {
+      if (zooming || !pendingGroup) return;
+      const open = pendingGroup;
+      cancelPendingGroup();
+      open();
+    });
     render();
   });
   return { setMarkers, select, collapse, isExpanded: () => Boolean(expanded) };

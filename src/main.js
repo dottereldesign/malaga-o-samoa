@@ -46,6 +46,12 @@ const matchesActivity = p => !activity || (activity === "Tours & activities"
   ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
 const filterButton = $("#activity-filter");
 const islandButtons = document.querySelectorAll("#islands [data-island]");
+let visibleIsland = selected.island;
+function showVisibleIsland(island) {
+  visibleIsland = island;
+  for (const button of islandButtons)
+    button.setAttribute("aria-pressed", String(button.dataset.island === island));
+}
 const pointIsland = point => point[4] < -172.14 ? "Savaiʻi" : "Upolu";
 let serviceCategory = false;
 let filteredPoints = [];
@@ -60,13 +66,15 @@ function applyFilter(name) {
   maps.filter(matchesActivity, filteredPoints, name === "Tours & activities" ? name : "");
   renderFilter();
   if (serviceCategory) {
-    if (filteredPoints.length && !filteredPoints.some(point => pointIsland(point) === selected.island))
-      selected = places.find(p => p.island === pointIsland(filteredPoints[0]));
+    const island = filteredPoints.length && !filteredPoints.some(point => pointIsland(point) === visibleIsland)
+      ? pointIsland(filteredPoints[0]) : visibleIsland;
+    if (selected.island !== island) selected = places.find(p => p.island === island);
     maps.fit(selected.island);
     renderCard();
   } else {
     const matches = places.filter(matchesActivity);
-    selectPlace(matches.includes(selected) ? selected : matches.find(p => p.island === selected.island) || matches[0], true);
+    const current = selected.island === visibleIsland && matches.includes(selected);
+    selectPlace(current ? selected : matches.find(p => p.island === visibleIsland) || matches[0], true);
   }
 }
 const filterOption = (name, label, glyph) =>
@@ -98,12 +106,11 @@ function selectPlace(p, fit = false, pan = false) {
     renderFilter();
     maps.filter(matchesActivity);
   }
-  const changed = p.island !== selected.island;
   selected = p;
   if (tab !== "Map") showTab("Map");
   maps.select(p);
   renderCard();
-  if (changed || fit) maps.fit(p.island, pan && changed);
+  if (fit) maps.fit(p.island, pan);
 }
 function renderCard() {
   const p = selected,
@@ -113,7 +120,6 @@ function renderCard() {
     button.disabled = serviceCategory
       ? !filteredPoints.some(point => pointIsland(point) === island)
       : !places.some(place => place.island === island && matchesActivity(place));
-    button.setAttribute("aria-pressed", String(island === p.island));
   }
   if (serviceCategory) {
     const count = filteredPoints.filter(point => pointIsland(point) === p.island).length;
@@ -163,7 +169,7 @@ function showTab(next) {
   page.hidden = !explore.hidden;
   updateNav();
   if (tab === "Map") {
-    maps.fit(selected.island);
+    maps.fitOnResize(visibleIsland);
     maps.select(selected);
     renderCard();
   } else renderPage();
@@ -311,7 +317,7 @@ document.addEventListener("click", (e) => {
     applyFilter(d.filter);
     filterButton.focus();
   }
-  if (d.island === selected.island) return;
+  if (d.island === visibleIsland) return;
   if (d.island && serviceCategory) {
     selected = places.find(p => p.island === d.island);
     renderCard();
@@ -360,13 +366,13 @@ dialog.addEventListener("click", (e) => {
 updateNav();
 setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 setupNavMotion(point => {
-  maps ??= atlas(selectPlace);
+  maps ??= atlas(selectPlace, showVisibleIsland);
   locationIsland = point && point[1] < -172.14 ? "Savaiʻi" : "Upolu";
   showTab("Map");
   maps.setWaypoint(point);
 });
 new ResizeObserver(() => {
-  if (tab === "Map") maps?.fitOnResize(selected.island);
+  if (tab === "Map") maps?.fitOnResize(visibleIsland);
 }).observe($("#atlas"));
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>
