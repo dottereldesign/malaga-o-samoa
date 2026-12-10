@@ -66,7 +66,8 @@ export function flagPainter(layer) {
   function draw(now) {
     const t = (now-start) % (paintDuration + displayDuration + resetDuration);
     if (t <= paintDuration && now-lastTick >= 30) {
-      const progress = t / paintDuration;
+      // A small dab under the face sweeps outward, then settles at the edges.
+      const progress = 1 - .96 * (1 - t / paintDuration) ** 3;
       for (let i = 0; i < field.length; i++) {
         paper.data[i*4+3] = min(255,max(0,(field[i]-progress)*10000));
       }
@@ -103,6 +104,7 @@ export function flagPainter(layer) {
       variant = index;
       field = null;
       if (active) play();
+      else if (ctx && !reducedMotion.matches) prepare();
     },
     stop() {
       clearTimeout(timer);

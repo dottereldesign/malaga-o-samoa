@@ -86,12 +86,34 @@ test("flag appears after three seconds and its ten presets browse independently"
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   await page.goto("./");
   const flag = page.locator(".loader-flag");
-  await page.getByRole("button", { name: "Flag Animation" }).click();
   const lens = await page.locator("#lens-art").innerHTML();
   await page.clock.fastForward(2999);
   await expect(flag).toBeHidden();
   await page.clock.fastForward(1);
   await expect(flag).toBeVisible();
+  const paintCoverage = () => flag.locator("canvas").evaluate(canvas => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+    const portrait = document.querySelector(".loader-portrait").getBoundingClientRect();
+    const box = canvas.getBoundingClientRect();
+    let inside = 0, outside = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const screenX = box.left + (x + .5) * box.width / width;
+        const screenY = box.top + (y + .5) * box.height / height;
+        if (data[(y*width+x)*4+3] !== 0) continue;
+        if (screenX < portrait.left || screenX > portrait.right || screenY < portrait.top || screenY > portrait.bottom) outside++;
+        else inside++;
+      }
+    }
+    return { inside, outside };
+  });
+  const firstDab = await paintCoverage();
+  expect(firstDab.inside).toBeGreaterThan(0);
+  expect(firstDab.outside).toBe(0);
+  await page.clock.fastForward(550);
+  expect((await paintCoverage()).outside).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Flag Animation" }).click();
   const textures = new Set();
   for (let i = 0; i < 10; i++) {
     await page.clock.fastForward(1300);
