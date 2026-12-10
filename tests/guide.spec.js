@@ -7,6 +7,12 @@ function mappedPlaces(page) {
     markers.reduce((total, marker) => total + Number(marker.dataset.count || 1), 0));
 }
 
+async function wheelZoom(page, delta) {
+  const frame = await page.locator("#atlas").boundingBox();
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  await page.mouse.wheel(0, delta);
+}
+
 async function enterGuide(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
@@ -107,6 +113,30 @@ test("opening a saved stop animates to its pin above the card", async ({ page })
   }
 });
 
+test.describe("touch map controls", () => {
+  test.use({ hasTouch: true });
+  test("pinch zoom works with icon-only map controls", async ({ page, context }) => {
+    await page.goto("./");
+    await enterGuide(page);
+    await expect(page.locator("#atlas .guide-icon")).toHaveCount(2);
+    await expect(page.locator("#activity-filter")).toHaveText("");
+    await expect(page.locator("#atlas .leaflet-control-scale, #plus, #minus")).toHaveCount(0);
+    const terrain = page.locator(".leaflet-image-layer");
+    const initial = await terrain.evaluate(el => el.offsetWidth);
+    const frame = await page.locator("#atlas").boundingBox();
+    const x = frame.x + frame.width / 2, y = frame.y + frame.height / 2;
+    const touch = await context.newCDPSession(page);
+    for (const distance of [30, 45, 65, 85]) {
+      await touch.send("Input.dispatchTouchEvent", {
+        type: distance === 30 ? "touchStart" : "touchMove",
+        touchPoints: [{x: x - distance, y, id: 0}, {x: x + distance, y, id: 1}],
+      });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(initial);
+  });
+});
+
 test("island pans keep their scale and can reverse mid-crossing", async ({ page }) => {
   await page.clock.install();
   await page.goto("./");
@@ -155,7 +185,7 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   await enterGuide(page);
   const terrain = page.locator(".leaflet-image-layer");
   const overview = await terrain.boundingBox();
-  await page.getByRole("button", {name: "Zoom in", exact: true}).click();
+  await wheelZoom(page, -90);
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(overview.width);
   await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
   const zoomed = await terrain.boundingBox();
@@ -390,7 +420,7 @@ test("a numbered group opens into centered, separately selectable place pins", a
   expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height / 2, 0);
   await village.click();
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
-  await page.getByRole("button", {name: "Zoom out", exact: true}).click();
+  await wheelZoom(page, 90);
   await expect(pair).toBeVisible();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
 });
@@ -403,6 +433,8 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await menu.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
+  const icons = dialog.locator(".menu-pages button .guide-icon");
+  expect(new Set(await icons.evaluateAll(items => items.map(svg => svg.innerHTML))).size).toBe(12);
   await expect(dialog.locator(".menu-pages [data-membership]")).toHaveCount(6);
   await expect(dialog.locator(".menu-pages button:nth-child(n+7) small")).toHaveText(Array(6).fill("Membership Required"));
   await expect(dialog.locator(".menu-pages small").first()).toHaveCSS("color", "rgb(206, 17, 38)");
@@ -788,7 +820,7 @@ test("a zoomed-out crossing pans first and arrives at the destination overview",
   await other.click();
   const destination = await terrain.boundingBox();
   await page.getByRole("button", {name:"Upolu", exact:true}).click();
-  await page.getByRole("button", {name:"Zoom out", exact:true}).click();
+  await wheelZoom(page, 90);
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeLessThan(destination.width);
   await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
   const wide = await terrain.boundingBox();
@@ -809,11 +841,10 @@ test("zoomed island toggles return to the departure overview before crossing", a
   await enterGuide(page);
   const terrain = page.locator(".leaflet-image-layer");
   const start = await terrain.boundingBox();
-  const zoomIn = page.getByRole("button", {name:"Zoom in", exact:true});
   const other = page.getByRole("button", {name:"Savaiʻi", exact:true});
   const home = page.getByRole("button", {name:"Upolu", exact:true});
   const idle = () => expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
-  await zoomIn.click();
+  await wheelZoom(page, -90);
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(start.width);
   await idle();
   await page.emulateMedia({reducedMotion:"no-preference"});
@@ -832,7 +863,7 @@ test("zoomed island toggles return to the departure overview before crossing", a
   expect(Math.abs(departureX - start.x)).toBeLessThan(25);
   await expect.poll(async () => (await terrain.boundingBox()).x).toBeGreaterThan(start.x + 100);
 
-  await zoomIn.click();
+  await wheelZoom(page, -90);
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(start.width);
   await idle();
   await home.click();

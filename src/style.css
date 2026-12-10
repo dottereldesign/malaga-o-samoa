@@ -162,12 +162,9 @@ header::before {
   pointer-events: none;
   z-index: 401;
 }
-.island-controls,
-.zoom {
+.island-controls {
   position: absolute;
   z-index: 600;
-}
-.island-controls {
   bottom: 12px; left: 50%; transform: translateX(-50%);
   display: grid; justify-items: center; gap: 4px;
 }
@@ -196,32 +193,7 @@ header::before {
 #islands[data-style="Underline"] [aria-pressed="true"] { background: white; color: #002b7f; box-shadow: inset 0 -3px #ce1126; }
 #islands[data-style="Classic"] [aria-pressed="true"] { background: var(--emerald); }
 #islands button:focus-visible { outline-offset: -3px; }
-.zoom {
-  bottom: 29px;
-  left: 15px;
-  border-radius: 16px;
-  border: 1px solid #86917b;
-  background: #fff;
-  box-shadow: 0 2px 5px #36442b19;
-}
-.zoom button {
-  display: block;
-  width: 33px;
-  height: 33px;
-  font: 21px/1 var(--sans);
-}
-.zoom button + button {
-  border-top: 1px solid var(--line);
-}
 .service-credit { padding: 4px 0; color: var(--emerald); text-decoration: underline; font: 500 12px/1.4 var(--sans); }
-#map .leaflet-bottom { bottom: var(--card-overlap, 0px); }
-.leaflet-control-scale-line {
-  margin: 0 0 3px 10px;
-  font: 9px/1.2 var(--sans);
-  background: #fff;
-  border-color: #597267;
-  color: #354b40;
-}
 .leaflet-marker-icon:is(.placepin, .map-cluster) {
   display: grid;
   place-items: center;
@@ -549,12 +521,6 @@ input {
   #nav button {
     min-height: 46px;
   }
-  .zoom {
-    bottom: 24px;
-  }
-  .zoom button {
-    height: 29px;
-  }
   .row {
     min-height: 52px;
   }
@@ -576,8 +542,7 @@ input {
   }
   .mast h1 { width: 166px; }
   .handle,
-  .card-copy p,
-  .zoom {
+  .card-copy p {
     display: none;
   }
   .round {
@@ -634,16 +599,34 @@ input {
 .activity-filter, #locate {
   position: absolute;
   z-index: 600;
-  display: flex;
-  align-items: center;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   background: var(--paper);
   border: 1px solid #758169;
-  border-radius: 18px;
+  border-radius: 50%;
   color: var(--emerald);
 }
-.activity-filter { right: 12px; top: 14px; gap: 5px; padding: 7px 10px; max-width: 48%; font: 600 12px/1.4 var(--sans); }
-.activity-filter span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#locate { right: 12px; bottom: 30px; width: 36px; height: 36px; justify-content: center; }
+.activity-filter { top: 14px; }
+.activity-filter[data-active="true"] { box-shadow: inset 0 0 0 2px var(--emerald); }
+#locate { bottom: 14px; }
+.guide-icon { display: block; flex: none; }
+.guide-icon-detail { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  #menu-sheet.open .guide-icon > g:first-child { animation: guide-base-in 480ms ease-out backwards; }
+  #menu-sheet.open .guide-icon-detail { animation: guide-detail-in 720ms 80ms ease-in-out backwards; }
+  @keyframes guide-base-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes guide-detail-in {
+    from { opacity: 0; transform: var(--detail-motion); }
+    to { opacity: 1; transform: none; }
+  }
+}
 .demo-waypoint { background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
 .guide-sections { display: flex; flex-wrap: wrap; gap: 5px; }
 .guide-sections button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 18px; font: 600 12px/1.3 var(--sans); }

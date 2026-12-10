@@ -47,9 +47,6 @@ export function atlas(onSelect, onVisibleIsland) {
     };
   }
   showToggleStyle();
-  L.control
-    .scale({ imperial: false, maxWidth: 65, position: "bottomleft" })
-    .addTo(map);
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
@@ -218,7 +215,6 @@ export function atlas(onSelect, onVisibleIsland) {
     fittedSize = map.getSize();
     fittedFrameHeight = frame.clientHeight;
     const overlap = fittedSize.y - fittedFrameHeight;
-    map.getContainer().style.setProperty("--card-overlap", overlap + "px");
     return overlap;
   }
   function fit(island, switching = false) {
@@ -307,15 +303,6 @@ export function atlas(onSelect, onVisibleIsland) {
     }
     clusters.select(markers.get(p.id));
   }
-  function zoomBy(step) {
-    beginExploring();
-    if (zooming) {
-      afterZoom = () => zoomBy(step);
-      return;
-    }
-    const zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + step));
-    map.setZoomAround(visibleSize().divideBy(2), zoom);
-  }
   function focusPlace(place) {
     beginExploring();
     if (zooming) {
@@ -333,8 +320,6 @@ export function atlas(onSelect, onVisibleIsland) {
       pan: { duration: 0.55 },
     });
   }
-  document.querySelector("#plus").onclick = () => zoomBy(map.options.zoomDelta);
-  document.querySelector("#minus").onclick = () => zoomBy(-map.options.zoomDelta);
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
     const filtered = places.filter(matches).map(place => markers.get(place.id));

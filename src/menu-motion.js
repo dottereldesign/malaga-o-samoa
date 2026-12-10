@@ -1,3 +1,5 @@
+import { animateGuideIcon } from "./guide-icons.js";
+
 // Bring the woven rails together, then rotate and extend the outside rails.
 function fold(index) {
   const side = 1 - index;
@@ -12,6 +14,12 @@ function fold(index) {
 export function setupMenu(strips) {
   const button = document.querySelector("#menu-button");
   const panel = document.querySelector("#menu-sheet");
+  function animateItem(event) {
+    const item = event.target.closest(".menu-pages button");
+    if (item && !item.contains(event.relatedTarget)) animateGuideIcon(item);
+  }
+  panel.addEventListener("pointerover", animateItem);
+  panel.addEventListener("focusin", animateItem);
   function morph(open) {
     strips.forEach((strip, i) => {
       const frames = fold(i);
