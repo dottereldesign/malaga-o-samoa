@@ -86,8 +86,34 @@ export function atlas(onSelect, onVisibleIsland) {
       return;
     }
     clusters.collapse();
-    map.setView(cameraCenter(waypoint.getLatLng(), 11), 11, { animate: false });
-    waypoint.openPopup();
+    map.closePopup();
+    map.stop();
+    const target = waypoint.getLatLng();
+    const closeZoom = map.getMaxZoom();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      map.setView(cameraCenter(target, closeZoom), closeZoom, { animate: false });
+      waypoint.openPopup();
+      return;
+    }
+    const travelZoom = Math.max(map.getMinZoom(), Math.min(map.getZoom() - 0.8,
+      map.getBoundsZoom(L.latLngBounds(visibleCenter(), target), false,
+        map.getSize().subtract(visibleSize()).add([48, 48]))));
+    function approach() {
+      onArrival(() => waypoint.openPopup());
+      map.setView(cameraCenter(target, closeZoom), closeZoom, { animate: true });
+    }
+    function cross() {
+      onArrival(approach);
+      map.panTo(cameraCenter(target, travelZoom), {
+        animate: true, duration: 0.65, easeLinearity: 0.4,
+      });
+    }
+    if (map.getZoom() > travelZoom) {
+      onArrival(cross);
+      map.setView(cameraCenter(visibleCenter(), travelZoom), travelZoom, { animate: true });
+    } else {
+      cross();
+    }
   }
   const markers = new Map();
   const clusters = mapClusters(map, waypoint, visibleSize, cameraCenter);
@@ -148,7 +174,7 @@ export function atlas(onSelect, onVisibleIsland) {
   }
   map.on("dragstart boxzoomstart", beginExploring);
   map.on("drag moveend", recordView);
-  let zooming = false, afterZoom, afterCrossing;
+  let zooming = false, afterZoom, afterCrossing, arrivalFrame;
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
     zooming = false;
@@ -159,6 +185,14 @@ export function atlas(onSelect, onVisibleIsland) {
   function cancelArrival() {
     if (afterCrossing) map.off("moveend", afterCrossing);
     afterCrossing = undefined;
+    cancelAnimationFrame(arrivalFrame);
+  }
+  function onArrival(next) {
+    afterCrossing = () => {
+      cancelArrival();
+      arrivalFrame = requestAnimationFrame(next);
+    };
+    map.on("moveend", afterCrossing);
   }
   function cancelQueuedPan() {
     afterZoom = undefined;

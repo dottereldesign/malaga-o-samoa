@@ -55,6 +55,27 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
+test("locating the demo waypoint pulls back before arriving in Apia", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const terrain = page.locator(".leaflet-image-layer");
+  const startWidth = await terrain.evaluate(el => {
+    const observer = new ResizeObserver(() => {
+      el.dataset.minWidth = Math.min(Number(el.dataset.minWidth), el.offsetWidth);
+    });
+    el.dataset.minWidth = el.offsetWidth;
+    observer.observe(el);
+    return el.offsetWidth;
+  });
+  await page.getByRole("button", { name: "Show demo location in Apia" }).click();
+  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
+  expect(await terrain.evaluate(el => Number(el.dataset.minWidth))).toBeLessThan(startWidth);
+  expect(await terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(startWidth);
+  await expect(page.getByRole("button", { name: "Upolu", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("opening a saved stop animates to its pin above the card", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("malaga-saved", JSON.stringify(["apia", "saleaula"])));
   await page.goto("./");
