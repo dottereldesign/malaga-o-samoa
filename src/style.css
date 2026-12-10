@@ -751,6 +751,7 @@ input {
 .tour-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
 .tour-step { margin-block: auto; padding: 8px 0; }
 .tour-step h2 { font: 600 clamp(26px, 7vw, 36px)/1.06 var(--serif); margin: 0 0 16px; }
+.tour-step[tabindex="-1"]:focus,
 .tour-step h2:focus { outline: none; }
 .tour-step p { margin: 0; font: 400 14px/1.5 var(--sans); color: #52594b; }
 .tour-rows { list-style: none; margin: 0; padding: 0; }

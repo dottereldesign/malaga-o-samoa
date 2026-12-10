@@ -577,6 +577,8 @@ test("the first tour step fits mobile screens and uses the app emerald", async (
   await expect(next).toBeEnabled({timeout:20000});
   await expect(next).toBeVisible();
   await expect(page.locator("#tour-navigation h2, #tour-colours")).toHaveCount(0);
+  await expect(page.locator("#tour-navigation")).toBeFocused();
+  await expect(page.locator("#tour-navigation")).toHaveCSS("outline-style", "none");
   const emerald = "rgb(0, 131, 77)";
   await expect(next).toHaveCSS("background-color", emerald);
   await expect(page.locator("#tour-progress")).toHaveCSS("color", emerald);
