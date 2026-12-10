@@ -55,17 +55,19 @@ export function startLoader() {
     }
   } catch {}
 
-  function renderGlasses(target = art, index = selected.glasses) {
-    target.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + effects[index][1] + '</g>';
+  function renderGlasses() {
+    const drawing = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + effects[selected.glasses][1] + '</g>';
+    art.innerHTML = drawing;
+    headerArt.innerHTML = drawing;
   }
-  const headerPortrait = loader.querySelector(".loader-portrait").cloneNode(true);
+  const portrait = loader.querySelector(".loader-portrait");
+  const headerPortrait = portrait.cloneNode(true);
   headerPortrait.setAttribute("class", "header-portrait");
   headerPortrait.setAttribute("aria-hidden", "true");
   headerPortrait.querySelector("clipPath").id = "header-lenses";
   headerPortrait.querySelector("[clip-path]").setAttribute("clip-path", "url(#header-lenses)");
   const headerArt = headerPortrait.querySelector("#lens-art");
   headerArt.removeAttribute("id");
-  renderGlasses(headerArt, doubleGleam);
   document.querySelector(".mast .header-portrait").replaceWith(headerPortrait);
   function renderControls() {
     const index = selected[mode];
@@ -76,10 +78,34 @@ export function startLoader() {
       button.setAttribute("aria-label", `${direction} ${mode} effect`);
     }
   }
-  function close() {
+  async function close() {
+    if (loader.inert) return;
     const restoreFocus = loader.contains(document.activeElement);
+    loader.inert = true;
     painter.stop();
+    const motions = [];
+    function animate(element, frames, duration, easing = "ease-out") {
+      const motion = element.animate(frames, { duration, easing, fill: "forwards" });
+      motions.push(motion);
+      return motion.finished;
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const controls = loader.querySelector(".effect-controls");
+      await Promise.all([
+        animate(controls, [{ opacity: 1 }, { opacity: 0 }], 140),
+        ...(flag.hidden ? [] : [animate(flag, [{ transform: "none" }, { transform: "translateX(-100vw)" }], 460, "ease-in")]),
+      ]);
+      const start = portrait.getBoundingClientRect();
+      const end = headerPortrait.getBoundingClientRect();
+      const dx = end.left + end.width / 2 - start.left - start.width / 2;
+      const dy = end.top + end.height / 2 - start.top - start.height / 2;
+      const scale = Math.min(end.width / start.width, end.height / start.height);
+      await animate(portrait, [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }], 600, "cubic-bezier(.4,0,.2,1)");
+      await animate(loader, [{ opacity: 1 }, { opacity: 0 }], 280);
+    }
     loader.remove();
+    for (const motion of motions) motion.cancel();
+    loader.inert = false;
     app.inert = false;
     if (replaying) replay.focus();
     else if (restoreFocus) document.querySelector("#search").focus();

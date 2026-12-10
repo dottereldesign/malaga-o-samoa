@@ -77,9 +77,10 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
     drawings.add(await page.locator("#lens-art").innerHTML());
   }
   expect(drawings.size).toBe(10);
+  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
   await page.getByRole("button", { name: "Enter guide" }).click();
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
-  await expect(headerArt.locator(".lens-drift")).toHaveCSS("animation-name", "lens-travel");
+  await expect(headerArt.locator(".lens-drift").first()).toHaveCSS("animation-name", "lens-travel");
   await expect(page.locator("#header-lenses")).toHaveCount(1);
   await page.getByRole("button", { name: "Field guide", exact: true }).click();
   const replay = page.getByRole("button", { name: "Replay welcome animation" });
@@ -95,6 +96,7 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   }
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
+  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
   await page.clock.fastForward(7000);
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
 });
