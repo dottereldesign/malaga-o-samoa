@@ -124,8 +124,10 @@ function renderCard() {
     return;
   }
   $("#card").innerHTML =
-    `<div class="handle"></div><div class="card-head"><span class="kicker">${icon("pin", 13)} Place discovery</span><button class="save round ${has ? "saved" : ""}" data-save aria-label="${has ? "Remove from" : "Add to"} saved places" aria-pressed="${has}">${icon(has ? "check" : "frangipani", 17)}</button></div>
-  <div class="card-copy"><h2>${p.name}</h2><small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
+    `<div class="handle"></div>
+  <div class="card-copy"><div class="card-head"><h2>${p.name}</h2>
+    <button class="save" data-save aria-pressed="${has}" title="${has ? "Remove from saved places" : "Save this place"}">${icon(has ? "check" : "frangipani", 18)}<span>${has ? "Saved" : "Save"}</span></button></div>
+    <small class="location">${p.region} · ${p.island}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
   $("#card").classList.toggle("coastal", p.id === "lalomanu");
 }

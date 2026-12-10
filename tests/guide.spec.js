@@ -22,9 +22,13 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await page.goto("./");
   await enterGuide(page);
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  const cardHeight = await page.locator("#card").evaluate(el => el.offsetHeight);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
-  await page.getByRole("button", { name: "Add to saved places" }).click();
+  expect(await page.locator("#card").evaluate(el => el.offsetHeight)).toBe(cardHeight);
+  await expect(page.locator(".card-copy p")).toHaveCSS("font-style", "normal");
+  await page.locator("#card").getByRole("button", {name: "Save", exact:true}).click();
+  await expect(page.locator("#card").getByRole("button", {name:"Saved", exact:true})).toHaveAttribute("aria-pressed","true");
   await page.getByRole("button", { name: "Read story" }).click();
   await expect(page.locator("dialog")).toContainText("Matavanu");
   await page.getByRole("button", { name: "Close", exact: true }).click();

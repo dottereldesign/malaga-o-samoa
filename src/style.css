@@ -291,6 +291,8 @@ dialog,
   background-color: var(--paper);
 }
 #card {
+  height: clamp(242px, 29dvh, 266px);
+  overflow: auto;
   position: relative;
   z-index: 3;
   border-radius: 22px 22px 0 0;
@@ -307,7 +309,9 @@ dialog,
   border-radius: 4px;
   background: #b5a581;
 }
+#card:has(.card-copy) { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
 .card-head {
+  gap: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -321,13 +325,11 @@ dialog,
   gap: 5px;
 }
 .save {
-  width: 32px;
-  height: 32px;
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 76px; min-height: 36px; padding: 4px 9px; border: 1px solid #abb49f;
+  border-radius: 20px; color: var(--olive); background: white; font: 650 13px system-ui;
 }
-.save.saved {
-  background: var(--olive);
-  color: white;
-}
+.save[aria-pressed="true"] { background: var(--olive); color: white; }
 h2 {
   font: 600 clamp(29px, 8vw, 40px)/1.04 var(--serif);
   letter-spacing: -1.6px;
@@ -338,15 +340,18 @@ h2 {
   letter-spacing: 1.25px;
 }
 .card-copy {
+  overflow-y: auto;
+  min-height: 0;
   position: relative;
   z-index: 1;
 }
 .card-copy p {
-  font: italic 16px/1.4 var(--serif);
-  max-width: 32ch;
-  margin: 13px 0 17px;
+  font: 400 16px/1.4 var(--serif);
+  margin: 10px 0 0;
 }
-.coastal .card-copy {
+.coastal .card-copy p {
+  overflow-y: auto;
+  min-height: 0;
   max-width: 64%;
 }
 .coastal:before {
@@ -537,11 +542,12 @@ input {
     min-height: 60px;
   }
   #card {
+    height: 224px;
     padding: 15px 16px 12px;
   }
   .card-copy p {
     font-size: 14px;
-    margin: 7px 0 11px;
+    margin: 7px 0 0;
   }
   .card-copy h2 {
     font-size: 30px;
@@ -588,13 +594,8 @@ input {
     height: 30px;
     width: 30px;
   }
-  .card-head {
-    float: right;
-  }
-  .card-head .kicker {
-    display: none;
-  }
   #card {
+    height: 124px;
     padding: 8px 13px;
   }
   .card-copy h2 {
@@ -686,7 +687,7 @@ input {
 @media (max-width: 400px) and (max-height: 480px) {
   #nav button { flex-direction: column; }
 }
-.save img { width: 24px; height: 24px; }
+.save img { width: 20px; height: 20px; }
 .agent-picker { display: grid; gap: 6px; font: 600 13px system-ui; }
 .agent-picker select { padding: 10px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .travel-agents article { border-top: 1px solid var(--line); padding: 14px 0; }
@@ -792,8 +793,8 @@ input {
 #tour-dot.near-edge b { right: 0; left: auto; }
 #tour-locate { margin-top: 10px; }
 .tour-place { position: relative; padding: 22px; margin: 18px 0; background: #faf9f2; border: 1px solid #d9decb; border-radius: 16px; }
-.tour-place img { position: absolute; right: 20px; top: 20px; }
-.tour-place h3 { font: 600 32px var(--serif); margin: 14px 0 2px; }
+.tour-place .save { float: right; }
+.tour-place h3 { font: 600 32px var(--serif); margin: 0 0 2px; }
 .tour-place-actions { display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #d9decb; margin-top: 18px; padding-top: 14px; }
 .tour-place-actions span { display: inline-flex; align-items: center; gap: 5px; font: 600 13px system-ui; }
 #tour-membership { width: 100%; }
