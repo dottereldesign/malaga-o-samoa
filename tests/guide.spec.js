@@ -620,15 +620,11 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.getByLabel("Reminder style")).toHaveCount(0);
   expect(await locate.evaluate(el => el.getAnimations().some(a =>
     a.effect.getKeyframes().some(frame => frame.backgroundColor === "rgb(249, 220, 224)")))).toBe(true);
-  const picker = page.getByLabel("Progress bar style");
-  const styles = await picker.locator("option").evaluateAll(items => items.map(item => item.value));
-  expect(styles).toHaveLength(10);
-  for (const style of styles) {
-    await picker.selectOption(style);
-    await expect(page.getByRole("progressbar")).toHaveAttribute("data-style", style);
-    const count = await page.locator("#tour-count").boundingBox();
-    expect((await page.getByRole("progressbar").boundingBox()).y).toBeGreaterThan(count.y + count.height);
-  }
+  await expect(page.getByLabel("Progress bar style")).toHaveCount(0);
+  const count = await page.locator("#tour-count").boundingBox();
+  const bar = await page.getByRole("progressbar").boundingBox();
+  expect(bar.y).toBeGreaterThan(count.y + count.height);
+  expect(Math.abs(count.x + count.width / 2 - (bar.x + bar.width / 2))).toBeLessThan(1);
   await locate.click();
   await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
   const camera = page.locator(".tour-map-camera");

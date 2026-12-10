@@ -28,18 +28,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   back.insertAdjacentHTML("afterbegin", icon("prev", 18));
   const steps = [...tour.querySelectorAll(".tour-step")];
   const progress = byId("tour-progress");
-  const progressStyles = ["Classic", "Chapters", "Beads", "Stitches", "Ribbon", "Lagoon", "Outline", "Twin rails", "Weave", "Stepping stones"];
-  const picker = byId("progress-style");
-  for (const [i, name] of progressStyles.entries()) picker.add(new Option(`${i + 1}. ${name}`, name));
-  try {
-    const saved = localStorage.getItem("malaga-progress-style");
-    if (progressStyles.includes(saved)) picker.value = saved;
-  } catch {}
-  progress.dataset.style = picker.value;
-  picker.onchange = () => {
-    progress.dataset.style = picker.value;
-    try { localStorage.setItem("malaga-progress-style", picker.value); } catch {}
-  };
   renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
   const example = [-13.829, -171.752];
   let locationShown = false;
