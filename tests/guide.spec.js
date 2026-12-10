@@ -185,7 +185,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Essentials", exact: true }).click();
   await expect(page.locator("#page")).toContainText("Emergency contacts");
-  await page.getByRole("button", { name: "Food & language", exact: true }).click();
+  await page.getByRole("button", { name: "Food", exact: true }).click();
   await page.getByRole("button", { name: /What goes into an umu/ }).click();
   await expect(page.locator("dialog")).toContainText("palusami");
 });
@@ -262,4 +262,51 @@ test("visitor services have distinct icons and selectable map results", async ({
   }
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect(page.locator(".service-pin")).toHaveCount(0);
+});
+test.describe("Field guide tools", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("currency is fetched on demand once, works offline, and phrases search in both languages", async ({ page, context }) => {
+    let calls = 0;
+    await context.route("https://open.er-api.com/v6/latest/NZD", route => {
+      calls++;
+      return route.fulfill({ json: { result:"success", base_code:"NZD", time_last_update_unix:Math.floor(Date.now()/1000),
+        rates:{NZD:1,WST:1.5,AUD:0.9,USD:0.6,GBP:0.5,EUR:0.55} } });
+    });
+    await page.goto("./");
+    await page.getByRole("button", { name:"Field guide", exact:true }).click();
+    expect(calls).toBe(0);
+    await page.getByRole("button", { name:"Currency", exact:true }).click();
+    await expect(page.getByLabel("From", {exact:true})).toHaveValue("NZD");
+    await expect(page.getByLabel("To", {exact:true})).toHaveValue("WST");
+    await page.getByLabel("Amount").fill("10");
+    await expect(page.locator("#fx-value")).toHaveText(/WST\s*15\.00/);
+    await page.getByLabel("To",{exact:true}).selectOption("USD");
+    await expect(page.locator("#fx-value")).toHaveText(/USD\s*6\.00/);
+    await page.getByRole("button", { name:"Language", exact:true }).click();
+    await page.getByLabel("Find a phrase").fill("water");
+    await expect(page.getByText("A cup of water, please.",{exact:true})).toBeVisible();
+    await page.getByLabel("Find a phrase").fill("faafetai");
+    await expect(page.getByText("Thank you",{exact:true})).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole("button", { name:"Currency", exact:true }).click();
+    await expect(page.locator("#fx-status")).toContainText("Cached rate");
+    await expect(page.locator("#fx-value")).toHaveText(/WST\s*1\.50/);
+    expect(calls).toBe(1);
+  });
+
+  test("a rate limit leaves the guide usable and suppresses retries", async ({page,context}) => {
+    let calls=0;
+    await context.route("https://open.er-api.com/v6/latest/NZD", route => {
+      calls++; return route.fulfill({status:429,body:""});
+    });
+    await page.goto("./");
+    await page.getByRole("button",{name:"Field guide",exact:true}).click();
+    for (let i=0;i<2;i++) {
+      await page.getByRole("button",{name:"Currency",exact:true}).click();
+      await expect(page.locator("#fx-status")).toContainText("No exchange rate available");
+      await page.getByRole("button",{name:"Food",exact:true}).click();
+    }
+    expect(calls).toBe(1);
+  });
 });

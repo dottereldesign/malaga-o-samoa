@@ -679,3 +679,15 @@ input {
 .filter-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
 .filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 system-ui; }
 .filter-options button[aria-pressed=true] { color: white; background: var(--olive); }
+.guide-tool { display: grid; gap: 10px; }
+.guide-tool h3, .guide-tool p, .guide-tool dl, .guide-tool dd { margin: 0; }
+.guide-tool label { display: grid; gap: 4px; font: 600 13px/1.5 system-ui; }
+.guide-tool input, .guide-tool select { margin: 0; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); }
+.guide-tool output { font-size: 28px; font-weight: 600; }
+.guide-tool small { color: var(--muted); }
+.phrase-groups details { border-top: 1px solid var(--line); }
+.phrase-groups summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.phrase-groups summary small { margin-left: 4px; }
+.phrase-groups dl div { padding: 7px 0; }
+.phrase-groups dt { font: 500 13px/1.5 system-ui; color: var(--muted); }
+.phrase-groups dd { font-size: 18px; color: var(--ink); }

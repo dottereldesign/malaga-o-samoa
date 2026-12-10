@@ -1,3 +1,5 @@
+import { showCurrency } from "./currency.js";
+import { showPhrasebook } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { startLoader } from "./loader.js";
@@ -34,7 +36,7 @@ const travelAgents = [
   { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
 ];
 let agent = "";
-const sections = { History: "Island history", Customs: "Village etiquette", "Food & language": "Food & language", Essentials: "Trip essentials" };
+const sections = { History: "Island history", Customs: "Village etiquette", Food: "Food", Language: "Language", Essentials: "Trip essentials", Currency: "Currency" };
 let section = "History";
 let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
@@ -192,9 +194,11 @@ function renderPage() {
           : placeRow(item),
       )
       .join("") ||
-    '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>'
+    (guide ? "" : '<p>Tap the bookmark on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>')
   }</div>
-  ${pager(pageNo, pages, "page")}<div class="page-art" aria-hidden="true"></div>`;
+  ${pager(pageNo, pages, "page")}${guide && ["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}<div class="page-art" aria-hidden="true"></div>`;
+  if (guide && section === "Currency") showCurrency(page.querySelector(".guide-tool"));
+  if (guide && section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }
 function results() {
   const normalise = (text) =>
