@@ -74,7 +74,14 @@
         <article id="card" aria-live="polite"></article>
       </section>
       <section id="page" hidden></section>
-      <nav aria-label="Main navigation" id="nav"></nav>
+      <footer class="nav-footer">
+        <div class="nav-motion" role="group" aria-label="Navigation entrance style">
+          <button id="motion-prev" aria-label="Previous navigation animation">‹</button>
+          <button id="motion-replay" aria-label="Replay navigation animation"><span aria-live="polite" id="motion-name"></span></button>
+          <button id="motion-next" aria-label="Next navigation animation">›</button>
+        </div>
+        <nav aria-label="Main navigation" id="nav"></nav>
+      </footer>
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>
       </dialog>

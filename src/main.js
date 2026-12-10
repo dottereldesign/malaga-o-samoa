@@ -4,6 +4,7 @@ import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { startLoader } from "./loader.js";
 import "./style.css";
+import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { atlas } from "./atlas.js";
 import { places, notes } from "./content.js";
 import { activityTypes } from "./field-content.js";
@@ -130,12 +131,16 @@ function showTab(next) {
   pageNo = 0;
   explore.hidden = tab !== "Map";
   page.hidden = !explore.hidden;
-  $("#nav").innerHTML = navTabs
+  if (!$("#menu-button")) $("#nav").innerHTML = navTabs
     .map(
       ([name, glyph]) =>
-        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`,
+        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${navIcon(glyph)}<span>${name}</span></button>`,
     )
-    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${icon("woven-menu", 30)}<span>Menu</span></button>`;
+    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="dialog">${navIcon("woven-menu")}<span>Menu</span></button>`;
+  for (const button of $("#nav").querySelectorAll("[data-tab]")) {
+    if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
   $("#menu-button").onclick = () => {
     modal(`<h2>Menu</h2><div class="menu-pages">${[...navTabs, [travelPage, "palm"]].map(([name, glyph]) =>
       `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${icon(glyph, 30)}<span>${name}</span></button>`
@@ -305,6 +310,7 @@ dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
 showTab("Map");
+setupNavMotion();
 new ResizeObserver(() => {
   if (tab === "Map") maps.fit(selected.island);
 }).observe($("#atlas"));

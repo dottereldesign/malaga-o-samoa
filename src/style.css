@@ -693,3 +693,16 @@ input {
 .phrase-groups dl div { padding: 7px 0; }
 .phrase-groups dt { font: 500 13px/1.5 system-ui; color: var(--muted); }
 .phrase-groups dd { font-size: 18px; color: var(--ink); }
+
+.nav-footer { position: relative; z-index: 4; background: white; }
+.nav-motion { display: flex; justify-content: center; align-items: center; border-top: 1px solid var(--line); }
+.nav-motion button { min-width: 38px; height: 32px; color: #151515; font: 600 22px/1 system-ui; }
+.nav-motion #motion-replay { min-width: 155px; font: 600 12px/1.2 system-ui; }
+.nav-motion button:hover { background: #f3f5f4; }
+#nav svg { width: 30px; height: 30px; overflow: visible; }
+@media (max-height: 440px) {
+  .nav-motion button { height: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #app[inert] #nav svg { visibility: hidden; }
+}

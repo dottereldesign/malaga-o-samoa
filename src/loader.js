@@ -107,6 +107,7 @@ export function startLoader() {
     for (const motion of motions) motion.cancel();
     loader.inert = false;
     app.inert = false;
+    app.dispatchEvent(new Event("welcome-finished"));
     if (replaying) replay.focus();
     else if (restoreFocus) document.querySelector("#search").focus();
   }
