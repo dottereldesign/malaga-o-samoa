@@ -152,12 +152,12 @@ function updateNav() {
     else button.removeAttribute("aria-current");
   }
   const shortcuts = [
-    [travelPage, "palm"], ["Flight Status", "plane"],
-    ["Getting Around", "bus"], ["Car Hire", "car"],
-    ["Ferry Times", "ship"], ["Tide Times", "waves"],
-    ["Island Weather", "weather"], ["Events Calendar", "tickets"],
+    [travelPage, "palm"], ["Getting Around", "bus"],
+    ["Car Hire", "car"], ["Events Calendar", "tickets"],
     ["Trip Planner", "calendar"], ["Trip Budget", "wallet"],
     ["Packing List", "luggage"], ["Travel Journal", "journal"],
+    ["Flight Status", "plane"], ["Ferry Times", "ship"],
+    ["Tide Times", "waves"], ["Island Weather", "weather"],
   ];
   $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
     const member = memberTools.includes(name);

@@ -712,7 +712,7 @@ input {
 .settings-membership { border-bottom: 1px solid var(--line); margin-bottom: 18px; padding-bottom: 16px; }
 .settings-membership strong { margin-left: 10px; }
 .settings-membership h4 { margin: 16px 0 6px; font: 600 18px var(--serif); }
-.menu-pages [data-membership] small { color: var(--muted); }
+.menu-pages [data-membership] small { color: #ce1126; }
 .filter-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
 .filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 var(--sans); }
 .filter-options button[aria-pressed=true] { color: white; background: var(--olive); }
