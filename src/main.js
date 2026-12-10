@@ -43,8 +43,8 @@ const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga
 const matchesActivity = p => !activity || (activity === "Tours & activities"
   ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
 const filterButton = $("#activity-filter");
-const islands = ["Upolu", "Savaiʻi"];
-const pointIsland = point => point[4] < -172.14 ? islands[1] : islands[0];
+const islands = ["Savaiʻi", "Upolu"];
+const pointIsland = point => point[4] < -172.14 ? "Savaiʻi" : "Upolu";
 let serviceCategory = false;
 let filteredPoints = [];
 function renderFilter() {
