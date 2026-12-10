@@ -270,7 +270,7 @@ const creditGroups = [
   ["Samoan language", phraseSources],
   ["Travel & trip tools", tripSources],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
-    byId(id).name, art.source, `${art.title} · ${art.author}. Cropped and rendered in monochrome. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
+    byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
   ])],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
   ["Artwork & icons", [
