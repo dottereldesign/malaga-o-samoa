@@ -14,7 +14,7 @@ const waves = '<path d="M0 0q8 -6 16 0t16 0t16 0t16 0" fill="none" stroke="white
 const palm = '<path d="M1 2Q5 -18 0 -31 M0 -31Q-9 -44 -19 -32Q-9 -36 0 -31Q-16 -32 -20 -19Q-10 -27 0 -31Q14 -36 20 -26Q10 -31 0 -31Q12 -23 12 -13Q8 -24 0 -31" fill="none" stroke="white" stroke-width="2.7"/>';
 const effects = [
   ["Glint", strip(94, 2.2, '<path d="M54 -12h5L14 126H9Z"/>')],
-  ["Double gleam", strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>')],
+  ["Double Gleam", strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>')],
   ["Sparkles", strip(66, 3.8, [ [12,32], [40,58], [8,91] ].map(([x,y]) => `<g transform="translate(${x} ${y})">${star}</g>`).join(""))],
   ["Sound wave", strip(60, 1.8, '<path d="M0 57h9l4 -8 5 17 6 -40 7 61 6 -39 5 9h18" fill="none" stroke="white" stroke-width="3"/>')],
   ["Rolling surf", strip(64, 3.6, waves, 858) + strip(64, 2.4, waves, 870) + strip(64, 4.2, waves, 882)],
@@ -35,22 +35,33 @@ export function startLoader() {
   const modes = loader.querySelectorAll("[data-mode]");
   const sets = { glasses: effects, flag: paints };
   const keys = { glasses: "malaga-lens", flag: "malaga-flag" };
-  const selected = { glasses: 0, flag: 0 };
+  const doubleGleam = effects.findIndex(([name]) => name === "Double Gleam");
+  const selected = { glasses: doubleGleam, flag: 0 };
   let mode = "glasses";
   let held = false;
   let ready = false;
   let timer;
   try {
     for (const group of Object.keys(sets)) {
-      const last = Number(localStorage.getItem(keys[group]));
+      const stored = localStorage.getItem(keys[group]);
+      if (stored === null) continue;
+      const last = Number(stored);
       if (Number.isInteger(last) && sets[group][last]) selected[group] = last;
     }
   } catch {}
 
-  function renderGlasses() {
-    const drawing = effects[selected.glasses][1];
-    art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + drawing + '</g>';
+  function renderGlasses(target = art, index = selected.glasses) {
+    target.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + effects[index][1] + '</g>';
   }
+  const headerPortrait = loader.querySelector(".loader-portrait").cloneNode(true);
+  headerPortrait.setAttribute("class", "header-portrait");
+  headerPortrait.setAttribute("aria-hidden", "true");
+  headerPortrait.querySelector("clipPath").id = "header-lenses";
+  headerPortrait.querySelector("[clip-path]").setAttribute("clip-path", "url(#header-lenses)");
+  const headerArt = headerPortrait.querySelector("#lens-art");
+  headerArt.removeAttribute("id");
+  renderGlasses(headerArt, doubleGleam);
+  document.querySelector(".mast .header-portrait").replaceWith(headerPortrait);
   function renderControls() {
     const index = selected[mode];
     caption.textContent = `${String(index + 1).padStart(2, "0")} / 10 · ${sets[mode][index][0]}`;

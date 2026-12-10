@@ -64,7 +64,10 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   await page.getByRole("button", { name: "Hold screen" }).click();
   await page.clock.fastForward(10000);
   await expect(page.getByRole("button", { name: "Enter guide" })).toBeVisible();
-  await expect(page.locator("#effect-name")).toContainText("01 / 10");
+  await expect(page.locator("#effect-name")).toContainText("02 / 10 · Double Gleam");
+  const headerArt = page.locator(".mast [clip-path] > g");
+  expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
+  await previous.click();
   await previous.click();
   await expect(page.locator("#effect-name")).toContainText("10 / 10");
   const drawings = new Set();
@@ -76,6 +79,8 @@ test("portrait loader cycles ten effects, remembers the selection and exits", as
   expect(drawings.size).toBe(10);
   await page.getByRole("button", { name: "Enter guide" }).click();
   await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await expect(headerArt.locator(".lens-drift")).toHaveCSS("animation-name", "lens-travel");
+  await expect(page.locator("#header-lenses")).toHaveCount(1);
   await page.reload();
   await expect(page.locator("#effect-name")).toContainText("Island voyage");
   await page.clock.fastForward(7000);
@@ -133,7 +138,7 @@ test("flag appears after three seconds and its ten presets browse independently"
     expect(box.height).toBeLessThanOrEqual(height + 1);
   }
   await page.getByRole("button", { name: "Glasses Animation" }).click();
-  await expect(page.locator("#effect-name")).toContainText("Glint");
+  await expect(page.locator("#effect-name")).toContainText("Double Gleam");
 });
 
 test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
