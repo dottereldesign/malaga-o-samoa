@@ -36,24 +36,6 @@ def game_styles(land, elevation, cover, lines):
                 if 0 <= i < w and 0 <= j < h and inland[j, i] > 5:
                     yield int(i), int(j), rng
 
-    def strategy():
-        im = empty("#84b840")
-        pen = ImageDraw.Draw(im)
-        palette = colours("edcc68 b5cd4a 91c448 67ab48 458d51 288473")
-        radius = 12
-        for row, j in enumerate(np.arange(-radius, h+radius, radius*1.5)):
-            for i in np.arange(-radius, w+2*radius, radius*math.sqrt(3)) + (row%2)*radius*.866:
-                a, b = int(np.clip(i, 0, w-1)), int(np.clip(j, 0, h-1))
-                idx = np.digitize(height[b,a] + 65*math.sin(i*.04), [30,100,220,480,850])
-                vertices = [(i+radius*math.cos(math.radians(k)), j+radius*math.sin(math.radians(k))) for k in range(30,390,60)]
-                pen.polygon(vertices, fill=tuple(palette[idx]), outline=tuple((palette[idx]*.90).astype(int)))
-                if idx >= 3 and (a+b)%3 == 0:
-                    for off in (-3, 2):
-                        pen.polygon([(i+off-2,j+2),(i+off,j-4),(i+off+2,j+2)], fill="#216d4b")
-        result = np.array(im)
-        result[river] = (85,191,196)
-        return result
-
     def pixel():
         tiles = {i: Image.open(Path(__file__).parent/"tiles"/"tiny-town"/f"{i}.png").convert("RGBA")
                  for i in (1,2,5,17,28)}
@@ -154,6 +136,6 @@ def game_styles(land, elevation, cover, lines):
         frame[inland < 2] = (167,109,58)
         return frame
 
-    return {"kingdom-hexes": strategy, "pixel-grove": pixel, "lava-kingdom": caldera,
+    return {"pixel-grove": pixel, "lava-kingdom": caldera,
             "harvest-fields": parcels, "rainforest-crowns": canopy, "jewel-mosaic": glass,
             "flower-festival": blossom, "neon-routes": circuit, "patchwork": quilt, "treasure-trail": trail}

@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from game_styles import game_styles
+from kingdom_svg import render_kingdom_maps
 
 import certifi
 import numpy as np
@@ -66,6 +67,7 @@ def osm_lines(pixel_bounds, world):
     if not filename.exists():
         with urlopen(OSM, timeout=90) as response:
             filename.write_bytes(response.read())
+    streams = []
     masks = {key: Image.new("L", (2*size[0], 2*size[1])) for key in ("major", "street", "stream")}
     pens = {key: ImageDraw.Draw(image) for key, image in masks.items()}
     with zipfile.ZipFile(filename) as archive:
@@ -90,8 +92,10 @@ def osm_lines(pixel_bounds, world):
                                   for lon, lat in feature.shape.points[start:end]]
                         if len(points) > 1:
                             pens[key].line(points, fill=255, width=width)
+                            if key == "stream":
+                                streams.append(([(x/2, y/2) for x, y in points], width/2))
     return {key: np.asarray(image.resize(size, Image.Resampling.LANCZOS))/255
-            for key, image in masks.items()}
+            for key, image in masks.items()}, streams
 
 
 def rgb(colour):
@@ -107,7 +111,7 @@ def ink(image, colour, alpha):
     return image + (rgb(colour)-image)*alpha[..., None]
 
 
-def render_islands(styles, base_file, land, height, relief, pixel_bounds, world):
+def render_islands(styles, base_file, land, height, relief, pixel_bounds, world, coastline):
     CACHE.mkdir(exist_ok=True)
     original = np.array(Image.open(base_file).convert("RGB"))
     h, w = land.shape
@@ -116,7 +120,7 @@ def render_islands(styles, base_file, land, height, relief, pixel_bounds, world)
     transform = from_bounds((left-world/2)*metres, (world/2-bottom)*metres,
                             (right-world/2)*metres, (world/2-top)*metres, w, h)
     bands, cover = worldcover((h, w), transform)
-    lines = osm_lines(pixel_bounds, world)
+    lines, streams = osm_lines(pixel_bounds, world)
     major, street, stream = lines["major"], lines["street"], lines["stream"]
     elev = gaussian_filter(np.maximum(height, 0), 1.1)
     dy, dx = np.gradient(elev)
@@ -219,8 +223,11 @@ def render_islands(styles, base_file, land, height, relief, pixel_bounds, world)
                  "summit-steps": terraces, "survey": survey, "engraved": engraving,
                  "night-roads": lambda: roads(True), "facets": facets}
     renderers.update(game_styles(land, elev, cover, lines))
+    render_kingdom_maps(base_file.parent, original, land, elev, coastline, streams)
     for style in styles:
         file = style["file"]
+        if file in ("map-kingdom-hexes", "map-kingdom-hexes-dry"):
+            continue
         terrain = renderers[file.removeprefix("map-")]()
         frame = original.copy()
         frame[land] = np.clip(terrain[land],0,255).astype(np.uint8)

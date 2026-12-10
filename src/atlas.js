@@ -24,7 +24,10 @@ export function atlas(onSelect) {
     const savedStyle = localStorage.getItem("malaga-map-style");
     styleIndex = Math.max(0, styles.findIndex(({ file }) => file === savedStyle));
   } catch {}
-  const imageUrl = () => import.meta.env.BASE_URL + "assets/" + styles[styleIndex].file + ".webp";
+  function imageUrl() {
+    const { file, format = "webp" } = styles[styleIndex];
+    return `${import.meta.env.BASE_URL}assets/${file}.${format}`;
+  }
   const terrain = L.imageOverlay(imageUrl(), bounds, { interactive: false }).addTo(map);
   function showStyle() {
     const { name } = styles[styleIndex];

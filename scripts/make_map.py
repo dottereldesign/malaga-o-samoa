@@ -1,6 +1,6 @@
 """Build the bundled atlas from Natural Earth coastlines and Terrarium elevations.
 Optional tooling: python -m pip install numpy pillow scipy rasterio pyshp certifi
-Run from repository root. The browser only needs the finished WebP.
+Run from repository root. The browser only needs the finished map artwork.
 """
 import io
 import json
@@ -30,9 +30,12 @@ with urlopen(url, timeout=90) as response:
     country = next(f for f in json.load(response)["features"] if f["properties"]["ADM0_A3"] == "WSM")
 mask = Image.new("L", size)
 draw = ImageDraw.Draw(mask)
+coastline = []
 for polygon in country["geometry"]["coordinates"]:
     for idx, ring in enumerate(polygon):
-        draw.polygon([(x-left, y-top) for x,y in (xy(*v[:2]) for v in ring)], fill=255 if idx == 0 else 0)
+        points = [(x-left, y-top) for x,y in (xy(*v[:2]) for v in ring)]
+        coastline.append(points)
+        draw.polygon(points, fill=255 if idx == 0 else 0)
 land = np.asarray(mask) > 0
 tiles = [(x,y) for x in range(left//256,right//256+1) for y in range(top//256,bottom//256+1)]
 mosaic = Image.new("RGB", size)
@@ -64,4 +67,4 @@ if not base_file.exists():
         out[:,:,k]=np.where(land,forest+relief+contour-np.where(inland<1.5,32,0)+grain,sea+ripple)
     Image.fromarray(np.uint8(out.clip(0,255))).save(base_file, quality=90)
 
-render_islands(styles[1:], base_file, land, height, relief, (left, top, right, bottom), WORLD)
+render_islands(styles[1:], base_file, land, height, relief, (left, top, right, bottom), WORLD, coastline)
