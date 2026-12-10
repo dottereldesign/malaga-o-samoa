@@ -1,4 +1,6 @@
 import { showCurrency } from "./currency.js";
+import { accommodation, rentals, transport, tripSources } from "./trip-directory.js";
+import { personalTools, showTripTool } from "./trip-tools.js";
 import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
@@ -33,6 +35,7 @@ const navTabs = [
   ["Saved", "frangipani"],
 ];
 const travelPage = "Travel & Accommodation";
+const memberTools = ["Flight Status", "Ferry Times", "Island Weather", "Tide Times"];
 const travelAgents = [
   { name: "House of Travel", detail: "Explore Samoa resort stays and flight packages.", url: "https://www.houseoftravel.co.nz/deals/pacific-islands/samoa" },
   { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
@@ -157,9 +160,9 @@ function updateNav() {
     ["Packing List", "luggage"], ["Travel Journal", "journal"],
   ];
   $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
-    const available = name === travelPage;
-    return `<button ${available ? `data-tab="${name}"` : "disabled"} ${available && tab === name ? 'aria-current="page"' : ""}>
-      ${icon(glyph, 21)}<span>${name}${available ? "" : "<small>Coming soon</small>"}</span></button>`;
+    const member = memberTools.includes(name);
+    return `<button ${member ? 'data-membership aria-haspopup="dialog"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
+      ${icon(glyph, 21)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
   }).join("");
 }
 function showTab(next) {
@@ -173,6 +176,7 @@ function showTab(next) {
     maps.select(selected);
     renderCard();
   } else renderPage();
+  page.scrollTop = 0;
 }
 function pager(index, count, prefix) {
   return count > 1
@@ -190,13 +194,18 @@ function modal(content) {
 const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
+  if (personalTools.includes(tab)) return showTripTool(page, tab, places, saved);
+  if (tab === "Getting Around" || tab === "Car Hire") {
+    page.innerHTML = `<div class="section-title"><h2>${tab}</h2></div><div class="trip-directory">${tab === "Car Hire" ? rentals : transport}</div>`;
+    return;
+  }
   if (tab === travelPage) {
     page.innerHTML = `<div class="section-title"><h2>${travelPage}</h2></div>
       <label class="agent-picker">Travel agent<select id="travel-agent"><option value="">All travel agents</option>${travelAgents.map(a =>
         `<option ${a.name === agent ? "selected" : ""}>${a.name}</option>`
       ).join("")}</select></label><div class="travel-agents">${travelAgents.filter(a => !agent || a.name === agent).map(a =>
         `<article><h3>${a.name}</h3><p>${a.detail}</p>${link(a.url, "View Samoa packages at " + a.name)}</article>`
-      ).join("")}</div>`;
+      ).join("")}</div><div class="trip-directory"><h2>Accommodation</h2>${accommodation}</div>`;
     $("#travel-agent").onchange = e => {
       agent = e.target.value;
       renderPage();
@@ -258,6 +267,7 @@ const creditGroups = [
     : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]])],
   ["Handbook", notes.map(n => [n.title, n.url])],
   ["Samoan language", phraseSources],
+  ["Travel & trip tools", tripSources],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
   ["Artwork & icons", [
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
@@ -298,6 +308,19 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.membership !== undefined) {
+    openSettings();
+    settingsPanel.querySelector("#membership-preview").hidden = false;
+    settingsPanel.querySelector("[data-upgrade]").setAttribute("aria-expanded", "true");
+    settingsPanel.querySelector("[data-upgrade]").focus();
+    return;
+  }
+  if (d.upgrade !== undefined) {
+    const preview = settingsPanel.querySelector("#membership-preview");
+    preview.hidden = !preview.hidden;
+    b.setAttribute("aria-expanded", String(!preview.hidden));
+    return;
+  }
   if (d.mapCredit !== undefined) return openSettings(true);
   if (d.close !== undefined) dialog.close();
   if (d.tab) {

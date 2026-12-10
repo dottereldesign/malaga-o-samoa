@@ -40,7 +40,7 @@ export function setupMenu(strips) {
   button.addEventListener("click", () => show(panel.inert));
   document.addEventListener("click", event => {
     if (!panel.inert && !button.contains(event.target) &&
-        (!panel.contains(event.target) || event.target.closest("[data-tab]"))) show(false);
+        (!panel.contains(event.target) || event.target.closest("[data-tab],[data-membership]"))) show(false);
   }, true);
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !panel.inert) {

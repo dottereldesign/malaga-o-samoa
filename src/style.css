@@ -695,6 +695,29 @@ input {
 .travel-agents article { border-top: 1px solid var(--line); padding: 14px 0; }
 .travel-agents h3 { font-size: 22px; margin: 0; }
 .travel-agents p { margin: 4px 0 10px; }
+.trip-directory article, .trip-records article { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.trip-directory h3, .trip-day { margin: 0 0 6px; font: 600 20px/1.2 var(--serif); }
+.trip-directory p, .trip-tool p, .settings-membership p { margin: 4px 0 10px; font: 400 14px/1.5 var(--sans); }
+.directory-links, .trip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.directory-links a, .trip-records button { color: var(--olive); font: 600 13px/1.5 var(--sans); }
+.trip-tool { display: grid; gap: 18px; }
+.trip-tool [role=status]:empty { display: none; }
+.trip-editor form { display: grid; gap: 12px; }
+.trip-editor label { display: grid; gap: 5px; font: 600 13px/1.4 var(--sans); }
+.trip-editor input, .trip-editor select, .trip-editor textarea { width: 100%; min-width: 0; margin: 0; border: 1px solid var(--line); padding: 10px; border-radius: 8px; color: var(--ink); background: white; font: 400 16px/1.4 var(--sans); }
+.trip-records button { min-height: 34px; padding: 4px 0; text-decoration: underline; }
+.trip-day { margin-top: 16px; }
+.pack-check { display: flex; align-items: center; gap: 10px; }
+.pack-check input { margin: 0; width: 18px; height: 18px; accent-color: var(--olive); }
+.pack-check:has(input:checked) { text-decoration: line-through; color: var(--muted); }
+.budget-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-block: 12px; }
+.budget-totals strong { display: block; font-size: 19px; }
+.trip-records img { display: block; width: auto; max-width: 100%; max-height: 260px; border-radius: 8px; }
+.journal-notes { white-space: pre-wrap; }
+.settings-membership { border-bottom: 1px solid var(--line); margin-bottom: 18px; padding-bottom: 16px; }
+.settings-membership strong { margin-left: 10px; }
+.settings-membership h4 { margin: 16px 0 6px; font: 600 18px var(--serif); }
+.menu-pages [data-membership] small { color: var(--muted); }
 .filter-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
 .filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 var(--sans); }
 .filter-options button[aria-pressed=true] { color: white; background: var(--olive); }

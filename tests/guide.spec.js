@@ -351,7 +351,7 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await menu.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
-  await expect(dialog.locator(".menu-pages button:disabled")).toHaveCount(11);
+  await expect(dialog.locator(".menu-pages [data-membership]")).toHaveCount(4);
   await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".travel-agents a")).toHaveCount(2);
@@ -363,7 +363,70 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await expect(menu).toBeFocused();
   await menu.click();
   await expect(dialog.locator('[data-tab="Handbook"]')).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: /Flight Status/ })).toBeDisabled();
+  for (const name of ["Flight Status", "Ferry Times", "Tide Times", "Island Weather"]) {
+    await dialog.getByRole("button", { name: name + " Membership Required" }).click();
+    await expect(page.locator("#membership-preview")).toBeVisible();
+    await page.getByRole("button", {name:"Close", exact:true}).click();
+    if (name !== "Island Weather") await menu.click();
+  }
+});
+
+test("free trip tools work offline and keep personal entries after a reload", async ({ page, context }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  const open = async name => {
+    await page.getByRole("button", {name:"Menu", exact:true}).click();
+    await page.locator("#menu-sheet").getByRole("button", {name, exact:true}).click();
+  };
+  const content = page.locator("#page");
+  await page.locator("[data-save]").click();
+  await open("Trip Planner");
+  await content.getByRole("button", {name:"Add stop"}).click();
+  await expect(content.locator(".trip-records article")).toHaveCount(1);
+  await open("Trip Budget");
+  await content.getByLabel("Expense", {exact:true}).fill("Taxi");
+  await content.getByLabel("Planned (SAT)").fill("68.50");
+  await content.getByLabel("Spent (SAT)").fill("65");
+  await content.getByRole("button", {name:"Add expense"}).click();
+  await expect(content.locator(".budget-totals")).toContainText("SAT 68.50");
+  await open("Packing List");
+  await content.getByLabel("Packing item").fill("Snorkel");
+  await content.getByRole("button", {name:"Add item"}).click();
+  await content.getByRole("checkbox", {name:"Snorkel"}).check();
+  await expect(content).toContainText("1 of 7 packed");
+  await open("Events Calendar");
+  await content.getByLabel("Date", {exact:true}).fill("2099-01-02");
+  await content.getByLabel("Event name").fill("Family dinner");
+  await content.getByRole("button", {name:"Add event"}).click();
+  await expect(content.locator("article").filter({hasText:"Family dinner"})).toBeVisible();
+  await content.getByRole("button", {name:"Edit"}).click();
+  await content.getByLabel("Date", {exact:true}).fill("2000-01-01");
+  await content.getByRole("button", {name:"Save changes"}).click();
+  await expect(content.locator("article").filter({hasText:"Family dinner"})).toHaveCount(0);
+  await open("Travel Journal");
+  await content.getByLabel("Entry title").fill("First swim");
+  await content.getByLabel("Notes").fill("A morning in Savaiʻi");
+  await content.locator("input[type=file]").setInputFiles({
+    name:"lagoon.png", mimeType:"image/png", buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZQAAAABJRU5ErkJggg==","base64"),
+  });
+  await content.getByRole("button", {name:"Save entry"}).click();
+  await expect(content.getByRole("img")).toBeVisible();
+  await page.reload();
+  await enterGuide(page);
+  await open("Travel Journal");
+  await expect(content).toContainText("A morning in Savaiʻi");
+  await expect(content.getByRole("img")).toHaveAttribute("src", /^data:image\/png/);
+  await open("Packing List");
+  await expect(content.getByRole("checkbox", {name:"Snorkel"})).toBeChecked();
+  await open("Car Hire");
+  await expect(content.getByRole("link", {name:"Email reservations"})).toBeVisible();
+  await open("Getting Around");
+  await expect(content.getByRole("heading", {name:"Village buses"})).toBeVisible();
+  await open("Travel & Accommodation");
+  await expect(content.getByRole("link", {name:"Booking enquiries"})).toHaveCount(2);
 });
 
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {
@@ -747,6 +810,8 @@ test("Settings groups credits and keeps its close button in reach on short scree
   await expect(page.getByRole("button",{name:"Map credits"})).toHaveCount(0);
   await page.getByRole("button",{name:"Settings"}).click();
   const settings = page.getByRole("dialog",{name:"Settings"});
+  await settings.getByRole("button", {name:"Upgrade to membership"}).click();
+  await expect(settings.locator("#membership-preview")).toContainText("$4.95 / month");
   await settings.getByText("Map & visitor services",{exact:true}).click();
   await expect(settings.getByRole("link",{name:"© OpenStreetMap contributors"})).toBeVisible();
   await settings.getByText("Handbook",{exact:true}).click();
