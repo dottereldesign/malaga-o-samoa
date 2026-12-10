@@ -110,6 +110,7 @@ header::before {
   text-transform: uppercase;
 }
 .mast small {
+  text-transform: none;
   display: block;
   color: var(--muted);
   margin-top: 5px;
