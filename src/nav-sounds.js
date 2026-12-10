@@ -10,7 +10,7 @@ const clicks = {
 function clickFor(control) {
   if (control.matches("[data-save]")) return control.getAttribute("aria-pressed") === "true" ? "back" : "save";
   if (control.matches("#tour-back, #tour-skip, [data-close], .leaflet-popup-close-button, [aria-expanded='true'], [data-page='-1'], [data-searchpage='-1'], details[open] > summary")) return "back";
-  if (control.matches("#plus, #minus, #previous-style, #next-style, [data-filter], [data-section], .leaflet-marker-icon")) return "step";
+  if (control.matches("#plus, #minus, .map-styles button, [data-filter], [data-section], .leaflet-marker-icon")) return "step";
   return "press";
 }
 

@@ -260,19 +260,26 @@ header::before {
 .leaflet-tooltip-top.map-label:before {
   border-top-color: #705238;
 }
-.carto {
-  text-align: center;
-  font: italic 600 15px/1 Georgia;
-  color: #3c4932;
-  letter-spacing: 5px;
-  text-shadow: 0 1px 4px #f6efc3;
+.leaflet-marker-icon.island-name {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: white;
+  font: 650 18px/1.15 var(--serif);
+  text-shadow: 0 1px 3px #102c51;
+  white-space: nowrap;
 }
-.carto.water {
-  font: italic 13px/1 Georgia;
-  letter-spacing: 1.4px;
-  color: #365f5c;
-  text-shadow: none;
-}
+[data-island-label="Wide caps"] .island-name { font: 650 13px system-ui; text-transform: uppercase; letter-spacing: .29em; }
+[data-island-label="Bookplate"] .island-name span { padding: 1px 9px; border-block: 1px solid #ffffffbd; }
+[data-island-label="Wayfinder"] .island-name span { padding: 4px 13px; border-radius: 20px; background: #153953; font: 650 13px system-ui; }
+[data-island-label="Gazette"] .island-name { font: bold small-caps 23px/1 Georgia, serif; letter-spacing: .06em; }
+[data-island-label="Pennant"] .island-name span { background: #11615b; padding: 4px 19px; clip-path: polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%); font: 700 14px system-ui; }
+[data-island-label="Seal"] .island-name span { border: 3px double #ffffffe0; border-radius: 50%; padding: 2px 15px; font: 600 14px Georgia, serif; }
+[data-island-label="Field notes"] .island-name { font: 600 14px/1.4 ui-monospace, monospace; }
+[data-island-label="Field notes"] .island-name span { border-left: 3px solid white; padding: 1px 7px; background: #193955b8; }
+[data-island-label="Marquee"] .island-name { font: 900 18px/1 system-ui; text-transform: uppercase; -webkit-text-stroke: 2.5px #204162; paint-order: stroke fill; }
+[data-island-label="Compass"] .island-name span { display: flex; align-items: center; gap: 8px; font: 600 16px Georgia, serif; }
+[data-island-label="Compass"] .island-name span::before, [data-island-label="Compass"] .island-name span::after { content: ""; width: 5px; height: 5px; background: white; transform: rotate(45deg); }
 #card,
 dialog,
 #page {
@@ -672,8 +679,9 @@ input {
 }
 .map-styles button { display: grid; place-items: center; width: 35px; height: 36px; border-radius: 50%; }
 .map-styles button:hover { background: #eff3f0; }
-#map-style-name { width: 104px; text-align: center; font: 600 11px/1.25 system-ui; }
-.dark-map .carto, #atlas .carto.water { color: white; text-shadow: 0 1px 3px #122130; }
+#map-style-name, #label-style-name { width: 104px; text-align: center; font: 600 11px/1.25 system-ui; }
+.map-styles.label-styles { top: 53px; right: 12px; bottom: auto; left: auto; transform: none; }
+#label-style-name { width: 88px; }
 .menu-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .menu-pages button {
   display: flex; align-items: center; gap: 9px; min-height: 44px;
@@ -778,9 +786,9 @@ input {
   .tour-map-camera.focused, .tour-map-camera.focused #tour-dot { transition: none; }
 }
 .tour-atlas img { width: 100%; display: block; }
-.tour-island { position: absolute; font: italic 600 14px var(--serif); color: #314936; }
-.tour-island.savaii { left: 18%; top: 25%; }
-.tour-island.upolu { left: 68%; top: 64%; }
+.tour-island { position: absolute; font: 600 14px var(--serif); color: white; text-shadow: 0 1px 3px #102c51; transform: translate(-50%, -100%); }
+.tour-island.savaii { left: 27%; top: 11%; }
+.tour-island.upolu { left: 69%; top: 47%; }
 #tour-dot { position: absolute; width: 14px; height: 14px; margin: -7px; background: #126593; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba344; }
 #tour-dot::after { content: ""; position: absolute; inset: -5px; border: 2px solid #126593; border-radius: 50%; animation: tour-location-pulse 1.6s ease-out 3; }
 @keyframes tour-location-pulse { to { transform: scale(2.4); opacity: 0; } }

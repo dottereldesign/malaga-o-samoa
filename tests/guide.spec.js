@@ -579,3 +579,31 @@ test("a desktop mouse wheel zooms the map around the pointer in both directions"
   await page.mouse.wheel(0, 80);
   await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeLessThan(closer.width);
 });
+
+test("island name arrows preview ten upright white styles independently of the map art", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const names = page.locator("#map .island-name span");
+  await expect(names).toHaveText(["Upolu", "Savaiʻi"]);
+  await expect(page.locator(".leaflet-marker-icon.island-name").first()).toHaveCSS("display", "grid");
+  await expect(page.locator("#map")).not.toContainText(/South Pacific Ocean|Apolima Strait/);
+  const filter = await page.locator("#activity-filter").boundingBox();
+  const picker = await page.getByRole("group", { name: "Island name style" }).boundingBox();
+  expect(picker.y).toBeGreaterThan(filter.y + filter.height);
+  const next = page.getByRole("button", {name: "Next island name style"});
+  const output = page.locator("#label-style-name");
+  const styles = new Set();
+  for (let i = 0; i < 10; i++) {
+    styles.add(await output.textContent());
+    await expect(names.first()).toHaveCSS("font-style", "normal");
+    await expect(names.first()).toHaveCSS("color", "rgb(255, 255, 255)");
+    await next.click();
+  }
+  expect(styles.size).toBe(10);
+  await expect(output).toHaveText("1/10 · Atlas");
+  await page.getByRole("button", {name: "Previous island name style"}).click();
+  await page.reload();
+  await enterGuide(page);
+  await expect(output).toHaveText("10/10 · Compass");
+  await expect(page.locator("#map-style-name")).toHaveText("1/21 · Island relief");
+});
