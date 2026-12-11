@@ -7,7 +7,6 @@ import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { fillStayDirectory, stayPoints, staysOn } from "./stays.js";
 import { startLoader } from "./loader.js";
-import "./style.css";
 import { setupNavSounds } from "./nav-sounds.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { atlas } from "./atlas.js";
