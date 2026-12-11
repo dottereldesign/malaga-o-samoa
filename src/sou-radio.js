@@ -58,6 +58,24 @@ export function setupRadio(player, enabled) {
   let streamReady = false;
   let generation = 0;
   let timeout;
+  let loading = false;
+  let awaitingGesture = false;
+  function clearGestureRetry() {
+    awaitingGesture = false;
+    document.removeEventListener("click", retryOnGesture, true);
+  }
+  function retryOnGesture(event) {
+    if (!event.isTrusted || play.contains(event.target) || skip.contains(event.target) || event.target === enabled) return;
+    if (enabled.checked && awaitingGesture) startFromGesture();
+  }
+  function startFromGesture() {
+    if (awaitingGesture) {
+      clearGestureRetry();
+      // Create the delegated player after the page has received user activation.
+      stop();
+    }
+    start();
+  }
   function sync() {
     const track = tracks[index];
     play.disabled = skip.disabled = !enabled.checked;
@@ -74,6 +92,7 @@ export function setupRadio(player, enabled) {
     generation++;
     clearTimeout(timeout);
     active = false;
+    loading = false;
     audio.pause();
     if (widget) widget.pause();
     if (frame) frame.remove();
@@ -81,18 +100,18 @@ export function setupRadio(player, enabled) {
     streamReady = false;
     sync();
   }
-  async function start() {
+  async function start(automatic = false) {
     if (!enabled.checked) return;
     if (widget && streamReady) {
-      active = true;
-      sync();
       widget.play();
       return;
     }
+    if (loading) return;
+    loading = true;
     const token = ++generation;
     const track = tracks[index];
     unavailable = false;
-    active = true;
+    active = !automatic;
     sync();
     function fail() {
       if (token !== generation) return;
@@ -103,6 +122,7 @@ export function setupRadio(player, enabled) {
       if (track.src) {
         if (audio.getAttribute("src") !== track.src) audio.src = track.src;
         await audio.play();
+        if (token === generation) loading = false;
         return;
       }
       timeout = setTimeout(fail, 20000);
@@ -119,9 +139,17 @@ export function setupRadio(player, enabled) {
       widget.bind(Widget.Events.READY, () => {
         if (token !== generation) return;
         streamReady = true;
+        if (awaitingGesture) clearTimeout(timeout);
         widget.play();
       });
-      widget.bind(Widget.Events.PLAY, () => { if (token === generation) clearTimeout(timeout); });
+      widget.bind(Widget.Events.PLAY, () => {
+        if (token !== generation) return;
+        loading = false;
+        active = true;
+        clearGestureRetry();
+        clearTimeout(timeout);
+        sync();
+      });
       widget.bind(Widget.Events.ERROR, fail);
       widget.bind(Widget.Events.FINISH, () => {
         if (token !== generation || !active) return;
@@ -135,13 +163,14 @@ export function setupRadio(player, enabled) {
     } catch { fail(); }
   }
   function playTrack(trackIndex) {
+    clearGestureRetry();
     stop();
     index = trackIndex;
     audio.currentTime = 0;
     start();
   }
   play.onclick = () => {
-    if (!active) return start();
+    if (!active) return startFromGesture();
     if (!streamReady) return stop();
     active = false;
     clearTimeout(timeout);
@@ -152,8 +181,15 @@ export function setupRadio(player, enabled) {
   audio.onended = () => { if (enabled.checked && active && tracks[index].src) playTrack(0); };
   enabled.onchange = () => {
     localStorage.setItem("sou-radio-enabled", enabled.checked ? "on" : "off");
+    clearGestureRetry();
     stop();
+    if (enabled.checked) start();
   };
   renderLook();
   sync();
+  if (enabled.checked) {
+    awaitingGesture = true;
+    document.addEventListener("click", retryOnGesture, true);
+    start(true);
+  }
 }
