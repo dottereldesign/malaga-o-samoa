@@ -16,6 +16,8 @@ import { activityTypes } from "./field-content.js";
 import { animateGuideIcon, guideIcon } from "./guide-icons.js";
 import { icon } from "./icons.js";
 import { cardSaveButton, toggleCardSave } from "./card-save.js";
+import { showHistory } from "./history-timeline.js";
+import { historyEvents } from "./history-events.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
   explore = $("#explore"),
@@ -47,6 +49,7 @@ const travelAgents = [
 let agent = "";
 const sections = { History: "Island history", Customs: "Village etiquette", Food: "Food", Language: "Language", Essentials: "Trip essentials", Currency: "Currency" };
 let section = "History";
+let closeTimeline;
 let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
 const matchesActivity = p => !activity || (activity === "Tours & activities"
@@ -192,6 +195,8 @@ function showTab(next) {
   page.hidden = !explore.hidden;
   updateNav();
   if (tab === "Map") {
+    closeTimeline?.();
+    closeTimeline = null;
     maps.fitOnResize(visibleIsland);
     maps.select(selected);
     renderCard();
@@ -214,6 +219,8 @@ function modal(content) {
 const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
+  closeTimeline?.();
+  closeTimeline = null;
   if (personalTools.includes(tab)) return showTripTool(page, tab, places, saved);
   if (tab === "Getting Around" || tab === "Car Hire") {
     page.innerHTML = `<div class="section-title"><h2>${tab}</h2></div><div class="trip-directory">${tab === "Car Hire" ? rentals : transport}</div>`;
@@ -233,12 +240,17 @@ function renderPage() {
     };
     return;
   }
-  const guide = tab === "Handbook",
-    list = guide ? notes.filter(n => n.group === sections[section]).sort((a,b) => (a.year || 0) - (b.year || 0)) : places.filter((p) => saved.has(p.id));
+  const guide = tab === "Handbook";
+  const topics = guide ? `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : "";
+  if (guide && section === "History") {
+    page.innerHTML = topics;
+    closeTimeline = showHistory(page);
+    return;
+  }
+  const list = guide ? notes.filter(n => n.group === sections[section]) : places.filter((p) => saved.has(p.id));
   const pages = Math.ceil(list.length / 3);
   pageNo = Math.max(0, Math.min(pageNo, pages - 1));
-  page.innerHTML = `<div class="section-title">${guide ? "" : '<span class="kicker">Your field notes</span>'}<h2>${guide ? "Handbook" : "Saved places"}</h2></div>
-  ${guide ? `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : ""}
+  page.innerHTML = `${guide ? topics : '<div class="section-title"><span class="kicker">Your field notes</span><h2>Saved places</h2></div>'}
   <div class="list">${
     list
       .slice(pageNo * 3, pageNo * 3 + 3)
@@ -285,7 +297,7 @@ const creditGroups = [
   ["Places & visitor information", places.flatMap(p => p.storyLink === p.url
     ? [[p.name, p.url]]
     : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]])],
-  ["Handbook", notes.map(n => [n.title, n.url])],
+  ["Handbook", [...historyEvents.map(e => [e.title, e.source]), ...notes.filter(n => n.group !== "Island history").map(n => [n.title, n.url])]],
   ["Samoan language", phraseSources],
   ["Travel & trip tools", tripSources],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
@@ -296,7 +308,7 @@ const creditGroups = [
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],
-    ["OpenAI ImageGen", null, "Coastal fale illustration"],
+    ["OpenAI ImageGen", null, "Coastal fale illustration and Handbook studies of pottery and pandanus weaving"],
   ]],
 ];
 settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);
@@ -361,6 +373,7 @@ document.addEventListener("click", (e) => {
     section = d.section;
     pageNo = 0;
     renderPage();
+    page.scrollTop = 0;
     page.querySelector('[aria-pressed="true"]').focus();
   }
   if (d.filter !== undefined) {

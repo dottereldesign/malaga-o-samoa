@@ -48,12 +48,10 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await page.getByRole("button", { name: /Piula Cave Pool Upolu/ }).click();
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
   await page.getByRole("button", { name: "Handbook", exact: true }).click();
-  const mau = page.getByRole("button", { name: /The Mau in Apia/ });
-  for (let i = 0; i < 8 && !(await mau.count()); i++)
-    await page.getByRole("button", { name: "Next page" }).click();
-  await mau.click();
-  await expect(page.locator("dialog")).toContainText("1929");
-  await page.keyboard.press("Escape");
+  const mau = page.locator(".history-entry").filter({ has: page.getByRole("heading", { name: "The Mau in Apia" }) });
+  await mau.scrollIntoViewIfNeeded();
+  await expect(mau).toContainText("1929");
+  await expect(mau.getByRole("link")).toHaveAttribute("href", /^https:/);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect
     .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
@@ -395,7 +393,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect.poll(() => mappedPlaces(page)).toBe(14);
   await page.getByRole("button", { name: "Handbook", exact: true }).click();
-  await expect(page.locator("#page .row").first()).toContainText("800 BCE");
+  await expect(page.locator(".history-event").first()).toContainText("800 BCE");
   await page.getByRole("button", { name: "Customs", exact: true }).click();
   await page.getByRole("button", { name: /The evening sā/ }).click();
   await expect(page.locator("dialog")).toContainText("evening prayer");
@@ -564,6 +562,43 @@ test("visitor services have distinct icons and selectable map results", async ({
   await expect(page.locator(".service-pin")).toHaveCount(0);
 });
 test.describe("Handbook tools", () => {
+  test("history styles wrap, preserve the reading position and remember the selection", async ({ page }) => {
+    await page.goto("./");
+    await enterGuide(page);
+    await page.getByRole("button", {name: "Handbook", exact: true}).click();
+    await expect(page.getByRole("heading", {name: "Handbook", exact: true})).toHaveCount(0);
+    const timeline = page.locator(".history-timeline");
+    const picker = page.getByRole("combobox", {name: "Choose timeline style"});
+    await expect(picker.locator("option")).toHaveCount(10);
+    await expect(timeline.locator("li").first()).toContainText("Around 800 BCE");
+    await page.setViewportSize({width:320, height:568});
+    for (let i = 0; i < 10; i++) {
+      expect(await picker.evaluate(el => el.selectedIndex)).toBe(i);
+      expect(await page.locator("#page").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+      await page.getByRole("button", {name:"Next timeline style"}).click();
+    }
+    await expect(timeline).toHaveAttribute("data-style", "simple");
+    await page.getByRole("button", {name:"Previous timeline style"}).click();
+    await expect(timeline).toHaveAttribute("data-style", "exhibition");
+    const weaving = timeline.locator(".history-event").filter({hasText: "The fine mat and the families it joins"});
+    await weaving.scrollIntoViewIfNeeded();
+    await expect.poll(() => weaving.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await weaving.evaluate(el => {
+      const page = document.querySelector("#page");
+      page.scrollTop += el.getBoundingClientRect().top - document.querySelector(".history-picker").getBoundingClientRect().bottom + 2;
+    });
+    await page.getByRole("button", {name:"Previous timeline style"}).click();
+    await expect(weaving.locator("h3")).toBeInViewport();
+    await page.getByRole("button", {name:"Map",exact:true}).click();
+    await page.getByRole("button", {name:"Handbook",exact:true}).click();
+    await expect(picker).toHaveValue("atlas");
+    await expect(timeline.locator("li").first().locator("h3")).toBeInViewport();
+    const firstEntry = timeline.locator(".history-entry").first();
+    await expect(firstEntry).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({reducedMotion: "no-preference"});
+    await picker.selectOption("exhibition");
+    await expect(firstEntry).toHaveCSS("animation-name", "history-exhibit");
+  });
   test.use({ serviceWorkers: "block" });
 
   test("currency is fetched on demand once, works offline, and phrases search in both languages", async ({ page, context }) => {

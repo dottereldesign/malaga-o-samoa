@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { places, notes } from "../src/content.js";
+import { historyEvents } from "../src/history-events.js";
 const bounds = JSON.parse(
   readFileSync(new URL("../src/bounds.json", import.meta.url), "utf8"),
 );
@@ -15,6 +16,19 @@ test("every place and field note has a cited source", () => {
     for (const key of ["visit", "story", "url", "storyLink"]) assert.ok(p[key]);
   for (const entry of [...places, ...notes])
     assert.equal(new URL(entry.url).protocol, "https:");
+});
+
+test("history is chronological, cited, and illustrated with bundled artwork", () => {
+  const years = historyEvents.map(event => event.year);
+  assert.deepEqual(years, [...years].sort((a, b) => a - b));
+  for (const event of historyEvents) {
+    assert.ok(event.date && event.title && event.body && event.sourceName && event.icon);
+    assert.equal(new URL(event.source).protocol, "https:");
+    if (!event.art) continue;
+    assert.ok(event.artCaption);
+    const image = readFileSync(new URL(`../public/assets/${event.art}.webp`, import.meta.url));
+    assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  }
 });
 
 test("every guide place has a bundled card image and each photo adaptation has credits", () => {
