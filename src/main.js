@@ -1,3 +1,4 @@
+import { showSaved } from "./saved-list.js";
 import { showCurrency } from "./currency.js";
 import { accommodation, rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
@@ -31,8 +32,11 @@ let selected = places[0],
 let saved = new Set();
 try {
   const ids = JSON.parse(localStorage.getItem("malaga-saved") || "[]");
-  saved = new Set(places.filter((p) => ids.includes(p.id)).map((p) => p.id));
+  if (Array.isArray(ids)) saved = new Set(ids.filter(id => places.some(p => p.id === id)));
 } catch {}
+function persistSaved() {
+  try { localStorage.setItem("malaga-saved", JSON.stringify([...saved])); } catch {}
+}
 const guideReady = startLoader();
 let maps;
 const navTabs = [
@@ -49,7 +53,7 @@ const travelAgents = [
 let agent = "";
 const sections = { History: "Island history", Customs: "Village etiquette", Food: "Food", Language: "Language", Essentials: "Trip essentials", Currency: "Currency" };
 let section = "History";
-let closeTimeline;
+let closePage;
 let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
 const matchesActivity = p => !activity || (activity === "Tours & activities"
@@ -213,8 +217,8 @@ function showTab(next) {
   page.hidden = !explore.hidden;
   updateNav();
   if (tab === "Map") {
-    closeTimeline?.();
-    closeTimeline = null;
+    closePage?.();
+    closePage = null;
     maps.fitOnResize(visibleIsland);
     maps.select(explore.hasAttribute("data-card-open") && !serviceCategory ? selected : null);
     renderCard();
@@ -237,8 +241,15 @@ function modal(content) {
 const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
-  closeTimeline?.();
-  closeTimeline = null;
+  closePage?.();
+  closePage = null;
+  if (tab === "Saved") {
+    closePage = showSaved(page, [...saved].map(byId), placeRow, ids => {
+      saved = new Set(ids);
+      persistSaved();
+    });
+    return;
+  }
   if (personalTools.includes(tab)) return showTripTool(page, tab, places, saved);
   if (tab === "Getting Around" || tab === "Car Hire") {
     page.innerHTML = `<div class="section-title"><h2>${tab}</h2></div><div class="trip-directory">${tab === "Car Hire" ? rentals : transport}</div>`;
@@ -258,31 +269,28 @@ function renderPage() {
     };
     return;
   }
-  const guide = tab === "Handbook";
-  const topics = guide ? `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>` : "";
-  if (guide && section === "History") {
+  const topics = `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>`;
+  if (section === "History") {
     page.innerHTML = topics;
-    closeTimeline = showHistory(page);
+    closePage = showHistory(page);
     return;
   }
-  const list = guide ? notes.filter(n => n.group === sections[section]) : places.filter((p) => saved.has(p.id));
+  const list = notes.filter(n => n.group === sections[section]);
   const pages = Math.ceil(list.length / 3);
   pageNo = Math.max(0, Math.min(pageNo, pages - 1));
-  page.innerHTML = `${guide ? topics : '<div class="section-title"><span class="kicker">Your field notes</span><h2>Saved places</h2></div>'}
+  page.innerHTML = `${topics}
   <div class="list">${
     list
       .slice(pageNo * 3, pageNo * 3 + 3)
       .map((item) =>
-        guide
-          ? `<button class="row" data-note="${notes.indexOf(item)}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>${icon("next", 16)}</button>`
-          : placeRow(item),
+        `<button class="row" data-note="${notes.indexOf(item)}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>${icon("next", 16)}</button>`
+
       )
-      .join("") ||
-    (guide ? "" : '<p>Tap the yellow flower on a place to keep it here for your trip.</p><button class="primary" data-tab="Map">Explore the islands</button>')
+      .join("")
   }</div>
-  ${pager(pageNo, pages, "page")}${guide && ["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;
-  if (guide && section === "Currency") showCurrency(page.querySelector(".guide-tool"));
-  if (guide && section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
+  ${pager(pageNo, pages, "page")}${["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;
+  if (section === "Currency") showCurrency(page.querySelector(".guide-tool"));
+  if (section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }
 function results() {
   const normalise = (text) =>
@@ -423,9 +431,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.save !== undefined) {
     saved.has(selected.id) ? saved.delete(selected.id) : saved.add(selected.id);
-    try {
-      localStorage.setItem("malaga-saved", JSON.stringify([...saved]));
-    } catch {}
+    persistSaved();
     toggleCardSave(b, saved.has(selected.id));
   }
   if (d.detail) {

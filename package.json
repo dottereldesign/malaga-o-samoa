@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "leaflet": "^1.9.4",
-    "lucide": "^1.89.0"
+    "lucide": "^1.89.0",
+    "sortablejs": "^1.15.7"
   }
 }

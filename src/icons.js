@@ -33,6 +33,7 @@ import {
   Bus,
   Luggage,
   CalendarDays,
+  GripVertical,
 } from "lucide";
 const shapes = {
   map: Map,
@@ -68,6 +69,7 @@ const shapes = {
   bus: Bus,
   luggage: Luggage,
   calendar: CalendarDays,
+  grip: GripVertical,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 export const icon = (name, size = 20) => {

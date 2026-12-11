@@ -941,3 +941,18 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   .language-field option::before { content: ""; width: 25px; height: 18px; background: var(--flag) center / contain no-repeat; }
   .language-field option::checkmark { order: 1; margin-inline-start: auto; }
 }
+.saved-list { list-style: none; padding: 0; margin: 0; }
+.saved-list li { border-bottom: 1px solid var(--line); user-select: none; -webkit-touch-callout: none; }
+.saved-line { display: flex; align-items: center; background: var(--paper); }
+.saved-line .row { min-width: 0; flex: 1; border: 0; }
+.saved-grip { width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; }
+.saved-moves { display: flex; gap: 8px; justify-content: flex-end; padding: 4px 0; }
+.saved-moves button { min-height: 44px; padding-inline: 12px; color: var(--emerald); }
+.saved-moves button:disabled { opacity: .45; }
+.saved-list .sortable-chosen .saved-line { border-radius: 10px; box-shadow: 0 3px 12px #173b261c; }
+.saved-list .sortable-ghost { opacity: .35; }
+.saved-list .sortable-fallback { opacity: .98 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .saved-list .sortable-chosen .saved-line { animation: saved-lift .42s ease-in-out infinite alternate; }
+}
+@keyframes saved-lift { from { transform: rotate(-.35deg); } to { transform: rotate(.35deg); } }

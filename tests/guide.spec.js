@@ -164,6 +164,52 @@ test("opening a saved stop animates to its pin above the card", async ({ page })
 
 test.describe("touch map controls", () => {
   test.use({ hasTouch: true });
+  test("Saved supports a held touch, persists its order and keeps quick taps for the map", async ({page, context}) => {
+    const ids = ["piula", "apia", "lalomanu", "saleaula", "tosua", "afu", "mulifanua", "salelologa"];
+    await page.addInitScript(ids => {
+      if (!localStorage.getItem("malaga-saved")) localStorage.setItem("malaga-saved", JSON.stringify(ids));
+    }, ids);
+    await page.setViewportSize({width: 390, height: 360});
+    await page.goto("./");
+    await enterGuide(page);
+    const savedTab = page.getByRole("button", {name: "Saved", exact: true});
+    await savedTab.tap();
+    const list = page.getByRole("list", {name: "Saved places"});
+    const rows = list.locator("li");
+    await expect(rows).toHaveCount(ids.length);
+    await expect(page.locator("#page h2, #page .kicker")).toHaveCount(0);
+    const touch = await context.newCDPSession(page);
+    const send = (type, x, y) => touch.send("Input.dispatchTouchEvent", {
+      type, touchPoints: type === "touchEnd" ? [] : [{x, y, id: 1}],
+    });
+    const first = await rows.first().boundingBox();
+    const x = first.x + first.width / 2, y = first.y + first.height / 2;
+    await send("touchStart", x, y + first.height * 2);
+    for (let i = 1; i <= 6; i++) await send("touchMove", x, y + first.height * (2 - i / 3));
+    await send("touchEnd");
+    await expect.poll(() => page.locator("#page").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await page.locator("#page").evaluate(el => el.scrollTop = 0);
+    await send("touchStart", x, y);
+    await expect(rows.first()).toHaveClass(/sortable-chosen/);
+    for (let step = 1; step <= 10; step++) {
+      await send("touchMove", x, y + first.height * step / 5);
+      await page.waitForTimeout(45);
+    }
+    await send("touchEnd");
+    const order = () => rows.evaluateAll(items => items.map(el => el.dataset.id));
+    await expect.poll(order).toEqual(["apia", "lalomanu", "piula", ...ids.slice(3)]);
+    await list.getByRole("button", {name: "Reorder Lalomanu"}).tap();
+    await list.getByRole("button", {name: "Move up"}).tap();
+    const reordered = ["lalomanu", "apia", "piula", ...ids.slice(3)];
+    expect(await order()).toEqual(reordered);
+    await page.reload();
+    await enterGuide(page);
+    await savedTab.tap();
+    expect(await order()).toEqual(reordered);
+    await list.locator('[data-place="lalomanu"]').tap();
+    await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  });
+
   test("pinch zoom works with stacked icon controls", async ({ page, context }) => {
     await page.goto("./");
     await enterGuide(page);
