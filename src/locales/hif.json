@@ -126,7 +126,6 @@
   "December 1899": "Disambar 1899",
   "Demo location in Apia": "Apia me misaal ke jagah",
   "Demo location shown in Apia, Upolu.": "Upolu ke Apia me misaal ke jagah dekhaawal hai.",
-  "Demo location · Apia waterfront": "Misaal ke jagah · Apia ke kinaara",
   "Device storage is unavailable. Allow site storage to use this tool.": "Device pe rakhe ke jagah nai mile hai. Ii aujaar khaatir site ke storage chaalu karo.",
   "Directions & transport": "Rasta aur sawaari",
   "Do you have any fruit?": "Aap ke paas kuchh fal hai?",
@@ -373,7 +372,6 @@
   "Samoan language": "Samoan bhaasa",
   "Samoan tālā": "Samoan tālā",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Samoan log bahut dasak se Aotearoa New Zealand jaat rahin. 1950 ke dasak me aur log basain aur rishtedaar samundar ke duno taraf ghar banaain. Ek pariwaar ke kahaani gaon se Auckland ke mohalla aur fir gaon tak jaay sake hai.",
-  "Sample waypoint.": "Misaal ke bindu.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "Savaiʻi Samoa ke dui mukhya taapu me bara waala hai. Salelologa aawe waala yaatri kinaara ke sanghe uttar jaake Saleaula aur Mt Matavanu ke lava maidaan dekhe sake hai.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Uttar-pachhim me Savaiʻi aur dakkhin-purab me Upolu",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "Savaiʻi ke ferry ghaat, jahaan se sarak se taapu ghuume nikle sakta hai.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "Gaon jaae ke rasta kaun hai?",
   "Yes": "Haan",
   "Yesterday": "Biita kal",
-  "Your approximate location": "Aap ke karib ke jagah",
   "Your location": "Aap ke jagah",
   "Zoom to {0} places": "{0} jagah kareeb se dekho",
   "like the “ng” in “sing”.": "jaise “sing” me “ng”.",
@@ -582,5 +579,6 @@
   "Previous icon style": "Pichhla roop",
   "Next icon style": "Agla roop",
   "Filter places by category here.": "Hian jagah ke sreni se chhaanto.",
-  "Tap here anytime to see your location on the map.": "Naksa pe apan jagah dekhe khaatir kabhi bhi hian dabaao."
+  "Tap here anytime to see your location on the map.": "Naksa pe apan jagah dekhe khaatir kabhi bhi hian dabaao.",
+  "You are here": "Aap hian hai"
 }

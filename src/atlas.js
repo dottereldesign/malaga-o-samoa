@@ -42,18 +42,15 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap) {
     }).addTo(map);
   }
   const demoPoint = [-13.829, -171.752];
+  const waypointLabel = "You are here";
   const waypoint = L.marker(demoPoint, {
-    title: "Demo location in Apia",
-    alt: "Demo location in Apia",
+    title: waypointLabel,
+    alt: waypointLabel,
     zIndexOffset: 150,
     icon: L.divIcon({ className: "demo-waypoint", iconSize: [14, 14], iconAnchor: [7, 7] }),
   }).addTo(map);
   function setWaypoint(point) {
-    const label = point ? "Your location" : "Demo location in Apia";
-    waypoint.options.title = waypoint.options.alt = label;
-    waypoint.getElement().title = label;
-    waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(point
-      ? "Your approximate location" : "Demo location · Apia waterfront<br>Sample waypoint.");
+    waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(waypointLabel);
     const control = document.getElementById("locate");
     control.title = point ? "Show my location" : "Show demo location in Apia";
     control.setAttribute("aria-label", point ? "Show location · your location" : "Show location · demo in Apia");

@@ -126,7 +126,6 @@
   "December 1899": "1899 年 12 月",
   "Demo location in Apia": "阿皮亚的演示地点",
   "Demo location shown in Apia, Upolu.": "演示地点位于乌波卢岛阿皮亚。",
-  "Demo location · Apia waterfront": "演示地点·阿皮亚海滨",
   "Device storage is unavailable. Allow site storage to use this tool.": "设备存储不可用。允许站点存储使用此工具。",
   "Directions & transport": "路线及交通",
   "Do you have any fruit?": "你有水果吗？",
@@ -373,7 +372,6 @@
   "Samoan language": "萨摩亚语",
   "Samoan tālā": "萨摩亚塔拉",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "萨摩亚人前往新西兰旅行已有数十年了。 20 世纪 50 年代，移民数量增多，亲戚们在大洋两岸安家落户。萨摩亚家庭的故事可以从一个村庄延伸到奥克兰的一个社区，然后再返回。",
-  "Sample waypoint.": "示例航路点。",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "萨瓦伊岛是萨摩亚两个主要岛屿中较大的一个。抵达萨勒洛洛加的旅客可以沿着海岸向北前往萨勒洛拉和马塔瓦努山的熔岩原。",
   "Savaiʻi to the northwest and Upolu to the southeast": "西北部为萨瓦伊岛，东南部为乌波卢岛",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "萨瓦伊岛的渡轮门户和公路探索岛屿的起点。",
@@ -534,7 +532,6 @@
   "Which way is the village?": "村子往哪边走？",
   "Yes": "是的",
   "Yesterday": "昨天",
-  "Your approximate location": "您的大概位置",
   "Your location": "您的位置",
   "Zoom to {0} places": "缩放至 {0} 个地点",
   "like the “ng” in “sing”.": "就像“sing”中的“ng”一样。",
@@ -582,5 +579,6 @@
   "Previous icon style": "上一种图标样式",
   "Next icon style": "下一种图标样式",
   "Filter places by category here.": "在这里按类别筛选地点。",
-  "Tap here anytime to see your location on the map.": "随时点按这里，在地图上查看你的位置。"
+  "Tap here anytime to see your location on the map.": "随时点按这里，在地图上查看你的位置。",
+  "You are here": "你在这里"
 }

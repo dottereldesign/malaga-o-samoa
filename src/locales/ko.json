@@ -126,7 +126,6 @@
   "December 1899": "1899년 12월",
   "Demo location in Apia": "Apia의 데모 장소",
   "Demo location shown in Apia, Upolu.": "Upolu의 Apia에 표시된 데모 장소.",
-  "Demo location · Apia waterfront": "데모 장소 · 아피아 해안가",
   "Device storage is unavailable. Allow site storage to use this tool.": "기기 저장공간을 사용할 수 없습니다. 사이트 저장소에서 이 도구를 사용하도록 허용하세요.",
   "Directions & transport": "길찾기 및 교통",
   "Do you have any fruit?": "과일이 있나요?",
@@ -373,7 +372,6 @@
   "Samoan language": "사모아어",
   "Samoan tālā": "사모아어 탈라",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "사모아인들은 수십 년 동안 뉴질랜드 아오테아로아를 여행해 왔습니다. 1950년대에 이주가 늘어나면서 친척들이 바다 양쪽에 집을 짓게 되었습니다. 사모아 가족의 이야기는 마을에서 오클랜드 동네로, 그리고 다시 돌아올 수 있습니다.",
-  "Sample waypoint.": "샘플 웨이포인트.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "Savai'i는 사모아의 두 주요 섬 중 더 큰 섬입니다. Salelologa에 도착하는 여행자는 북쪽 해안을 따라 Saleaula와 Mt Matavanu의 용암 지대를 향해 갈 수 있습니다.",
   "Savaiʻi to the northwest and Upolu to the southeast": "북서쪽에는 Savai'i, 남동쪽에는 Upolu가 있습니다.",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "Savai'i의 페리 관문이자 도로로 섬을 탐험하기 위한 출발점입니다.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "마을은 어느 방향인가요?",
   "Yes": "예",
   "Yesterday": "어제",
-  "Your approximate location": "대략적인 위치",
   "Your location": "귀하의 위치",
   "Zoom to {0} places": "{0}개 장소로 확대",
   "like the “ng” in “sing”.": "\"sing\"의 \"ng\"처럼요.",
@@ -582,5 +579,6 @@
   "Previous icon style": "이전 스타일",
   "Next icon style": "다음 스타일",
   "Filter places by category here.": "여기서 장소를 유형별로 걸러 보세요.",
-  "Tap here anytime to see your location on the map.": "여기를 누르면 언제든지 지도에서 내 위치를 볼 수 있어요."
+  "Tap here anytime to see your location on the map.": "여기를 누르면 언제든지 지도에서 내 위치를 볼 수 있어요.",
+  "You are here": "현재 위치"
 }

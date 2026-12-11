@@ -126,7 +126,6 @@
   "December 1899": "Tiseba 1899",
   "Demo location in Apia": "Vanua ni demo ena Apia",
   "Demo location shown in Apia, Upolu.": "Vanua ni vakaraitaki vakaraitaki ena Apia, Upolu.",
-  "Demo location · Apia waterfront": "Vanua ni demo · Apia rinua ni wai",
   "Device storage is unavailable. Allow site storage to use this tool.": "E sega ni rawa na maroroi ni misini. Laiva na maroroi ni vanua me vakayagataka na iyaya ni cakacaka oqo.",
   "Directions & transport": "Veidusimaki & veivakau",
   "Do you have any fruit?": "E tiko beka vua?",
@@ -373,7 +372,6 @@
   "Samoan language": "Vosa vaka-Samoa",
   "Samoan tālā": "Tala ni Samoa",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Era sa dau lako voli na kai Samoa ki Aotearoa Niusiladi ena vicasagavulu na yabaki. Ena 1950 vakacaca sa tubu na toki, ka ra sa tara na wekadra na nodra vale ena yasana ruarua ni wasawasa. Na italanoa ni dua na matavuvale ni Samoa e rawa ni veimuataki mai na dua na koro ki na dua na itikotiko e Okaladi ka lesu tale mai.",
-  "Sample waypoint.": "Na ivakaraitaki ni sala.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "O Savaiʻi e levu duadua vei rau na yanuyanu lelevu e Samoa. O ira na dau veilakoyaki era yaco yani ki Salelologa e rawa ni ra muria na baravi ki na vualiku ki Saleaula kei na vanua ni lava ni Mt Matavanu.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Savaiʻi ena vualiku-i-ra kei Upolu ena ceva-i-ra.",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "Na matamata ni waqavuka ni Savaiʻi kei na vanua ni tekivu me baleta na vakadidike ni yanuyanu ena gaunisala.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "Na sala cava e tiko kina na koro?",
   "Yes": "Io",
   "Yesterday": "E nanoa",
-  "Your approximate location": "Na nomu vanua voleka",
   "Your location": "Na nomu vanua.",
   "Zoom to {0} places": "Vakarabailevutaka ki na {0} vanua",
   "like the “ng” in “sing”.": "me vaka na “ng” ena “sere”.",
@@ -582,5 +579,6 @@
   "Previous icon style": "iRairai e liu",
   "Next icon style": "iRairai ka tarava",
   "Filter places by category here.": "Digitaka eke na vanua me vaka na kena mataqali.",
-  "Tap here anytime to see your location on the map.": "Tabaka eke mo raica na vanua o tiko kina ena mape."
+  "Tap here anytime to see your location on the map.": "Tabaka eke mo raica na vanua o tiko kina ena mape.",
+  "You are here": "O tiko eke"
 }

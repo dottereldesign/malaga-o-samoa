@@ -126,7 +126,6 @@
   "December 1899": "December 1899",
   "Demo location in Apia": "Demolocatie in Apia",
   "Demo location shown in Apia, Upolu.": "Demolocatie getoond in Apia, Upolu.",
-  "Demo location · Apia waterfront": "Demolocatie · Apia waterkant",
   "Device storage is unavailable. Allow site storage to use this tool.": "Apparaatopslag is niet beschikbaar. Sta siteopslag toe om deze tool te gebruiken.",
   "Directions & transport": "Routebeschrijving & vervoer",
   "Do you have any fruit?": "Heb je fruit?",
@@ -373,7 +372,6 @@
   "Samoan language": "Samoaanse taal",
   "Samoan tālā": "Samoaanse Tala",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Samoanen reisden al tientallen jaren naar Aotearoa, Nieuw-Zeeland. In de jaren vijftig groeide de migratie en bouwden familieleden huizen aan beide kanten van de oceaan. Het verhaal van een Samoaanse familie kan leiden van een dorp naar een wijk in Auckland en weer terug.",
-  "Sample waypoint.": "Voorbeeld van een waypoint.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "Savai'i is het grootste van de twee belangrijkste eilanden van Samoa. Reizigers die in Salelologa aankomen, kunnen de kust naar het noorden volgen richting Saleaula en de lavavelden van Mt Matavanu.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Savai'i in het noordwesten en Upolu in het zuidoosten",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "De veerhaven van Savai'i en een startpunt om het eiland over de weg te verkennen.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "Aan welke kant ligt het dorp?",
   "Yes": "Ja",
   "Yesterday": "Gisteren",
-  "Your approximate location": "Uw geschatte locatie",
   "Your location": "Jouw locatie",
   "Zoom to {0} places": "Zoom in op {0} plaatsen",
   "like the “ng” in “sing”.": "zoals de “ng” in “zingen”.",
@@ -582,5 +579,6 @@
   "Previous icon style": "Vorige pictogramstijl",
   "Next icon style": "Volgende pictogramstijl",
   "Filter places by category here.": "Filter hier plaatsen op categorie.",
-  "Tap here anytime to see your location on the map.": "Tik hier om je locatie op de kaart te zien."
+  "Tap here anytime to see your location on the map.": "Tik hier om je locatie op de kaart te zien.",
+  "You are here": "Je bent hier"
 }

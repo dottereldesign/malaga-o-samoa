@@ -126,7 +126,6 @@
   "December 1899": "Tesema 1899",
   "Demo location in Apia": "Fa'aaliga nofoaga i Apia",
   "Demo location shown in Apia, Upolu.": "Fa'aaliga nofoaga fa'aalia i Apia, Upolu.",
-  "Demo location · Apia waterfront": "Fa'ata'ita'iga nofoaga · Apia waterfront",
   "Device storage is unavailable. Allow site storage to use this tool.": "E le avanoa le teuina o masini. Fa'ataga le teuina o saite e fa'aoga ai lenei meafaigaluega.",
   "Directions & transport": "Fa'atonuga & felauaiga",
   "Do you have any fruit?": "E i ai ni au fua?",
@@ -373,7 +372,6 @@
   "Samoan language": "Gagana Samoa",
   "Samoan tālā": "tālā Samoa",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Ua faitau sefulu tausaga o malaga tagata Samoa i Aotearoa Niu Sila. I le vaitau o le 1950 na faatupulaia ai femalagaiga, ma o aiga na faia ni fale i itu uma e lua o le sami. O le tala i se aiga Samoa e mafai ona taitai mai se nuu i se pitonuu i Aukilani ma toe foi mai.",
-  "Sample waypoint.": "Fa'ata'ita'iga ala.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "O Savai'i o le motu tele lea o motu tetele e lua o Samoa. O tagata malaga e taunuu i Salelologa e mafai ona mulimulitai i le gataifale i matu agai atu i Saleaula ma le lava fanua o le Mauga o Matavanu.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Savai'i i matu sisifo ma Upolu i sautesasae",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "O le faitotoa va'a i Savai'i ma ose amataga mo le su'esu'eina o le motu i le auala.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "O fea le ala o le nuu?",
   "Yes": "Ioe",
   "Yesterday": "O ananafi",
-  "Your approximate location": "O lou nofoaga fa'atatau",
   "Your location": "O lou nofoaga",
   "Zoom to {0} places": "Fa'ate'a i {0} nofoaga",
   "like the “ng” in “sing”.": "pei o le \"ng\" i le \"pese\".",
@@ -582,5 +579,6 @@
   "Previous icon style": "Foliga muamua",
   "Next icon style": "Foliga e soso‘o ai",
   "Filter places by category here.": "Filifili i inei nofoaga e tusa ma o latou ituaiga.",
-  "Tap here anytime to see your location on the map.": "O‘omi i inei e va‘ai ai lou nofoaga i le fa‘afanua."
+  "Tap here anytime to see your location on the map.": "O‘omi i inei e va‘ai ai lou nofoaga i le fa‘afanua.",
+  "You are here": "O lo‘o e i inei"
 }

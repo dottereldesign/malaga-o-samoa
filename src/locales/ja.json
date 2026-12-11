@@ -126,7 +126,6 @@
   "December 1899": "1899年12月",
   "Demo location in Apia": "アピアのデモ会場",
   "Demo location shown in Apia, Upolu.": "ウポルのアピアにあるデモの場所。",
-  "Demo location · Apia waterfront": "デモ会場・アピアウォーターフロント",
   "Device storage is unavailable. Allow site storage to use this tool.": "デバイスのストレージが利用できません。サイト ストレージがこのツールを使用できるようにします。",
   "Directions & transport": "行き方と交通手段",
   "Do you have any fruit?": "果物はありますか？",
@@ -373,7 +372,6 @@
   "Samoan language": "サモア語",
   "Samoan tālā": "サモアのタラー",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "サモア人は何十年もニュージーランドのアオテアロアを訪れていた。 1950 年代には移民が増加し、親戚が海の両側に家を建てました。サモア人家族の物語は、村からオークランド近郊へ、そして再び村へ戻ることができます。",
-  "Sample waypoint.": "ウェイポイントのサンプル。",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "サバイイ島は、サモアの 2 つの主要な島のうち大きい方の島です。サレロロガに到着した旅行者は、海岸沿いに北に進み、サレアウラとマタヴァヌ山の溶岩原を目指します。",
   "Savaiʻi to the northwest and Upolu to the southeast": "北西にサバイイ、南東にウポル",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "サバイイ島のフェリーの玄関口であり、陸路で島を探索するための出発点でもあります。",
@@ -534,7 +532,6 @@
   "Which way is the village?": "村はどっちですか？",
   "Yes": "はい",
   "Yesterday": "昨日",
-  "Your approximate location": "あなたのおおよその所在地",
   "Your location": "あなたの所在地",
   "Zoom to {0} places": "{0} か所にズーム",
   "like the “ng” in “sing”.": "「sing」の「ng」のように。",
@@ -582,5 +579,6 @@
   "Previous icon style": "前のスタイル",
   "Next icon style": "次のスタイル",
   "Filter places by category here.": "ここでカテゴリー別に場所を絞り込めます。",
-  "Tap here anytime to see your location on the map.": "ここをタップすると、いつでも地図上で現在地を確認できます。"
+  "Tap here anytime to see your location on the map.": "ここをタップすると、いつでも地図上で現在地を確認できます。",
+  "You are here": "現在地"
 }

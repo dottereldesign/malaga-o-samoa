@@ -129,7 +129,7 @@ test("locating the demo waypoint pulls back before arriving in Apia", async ({ p
     return el.offsetWidth;
   });
   await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
-  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint", { timeout: 8000 });
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here", { timeout: 8000 });
   expect(await terrain.evaluate(el => performance.now() - Number(el.dataset.approachStart))).toBeGreaterThan(1200);
   expect(await terrain.evaluate(el => Number(el.dataset.minWidth))).toBeLessThan(startWidth);
   expect(await terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(startWidth);
@@ -459,7 +459,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.locator('.placepin[title="Salelologa Market"]').click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
   await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
-  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
   await filter.click();
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect.poll(() => mappedPlaces(page)).toBe(14);
@@ -858,7 +858,7 @@ test("six-step onboarding docks the icons and opens the demo location in the gui
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
   await expect(page.locator("#card")).toBeHidden();
   await page.getByRole("button", {name:"Show location · demo in Apia"}).click();
-  await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
   const docked = await page.locator("#nav").boundingBox();
   expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });

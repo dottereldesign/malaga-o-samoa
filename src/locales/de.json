@@ -126,7 +126,6 @@
   "December 1899": "Dezember 1899",
   "Demo location in Apia": "Demo-Standort in Apia",
   "Demo location shown in Apia, Upolu.": "Demo-Standort in Apia, Upolu.",
-  "Demo location · Apia waterfront": "Demo-Standort · Apia-Ufer",
   "Device storage is unavailable. Allow site storage to use this tool.": "Der Gerätespeicher ist nicht verfügbar. Erlauben Sie dem Site-Speicher, dieses Tool zu verwenden.",
   "Directions & transport": "Wegbeschreibung und Transport",
   "Do you have any fruit?": "Hast du Obst?",
@@ -373,7 +372,6 @@
   "Samoan language": "Samoanische Sprache",
   "Samoan tālā": "Samoanische Tala",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Samoaner waren jahrzehntelang nach Aotearoa, Neuseeland gereist. In den 1950er Jahren nahm die Migration zu und Verwandte ließen sich auf beiden Seiten des Ozeans nieder. Die Geschichte einer samoanischen Familie kann von einem Dorf in ein Viertel von Auckland und wieder zurück führen.",
-  "Sample waypoint.": "Beispiel-Wegpunkt.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "Savaiʻi ist die größere der beiden Hauptinseln Samoas. Reisende, die in Salelologa ankommen, können der Küste nach Norden in Richtung Saleaula und den Lavafeldern des Mt. Matavanu folgen.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Savaiʻi im Nordwesten und Upolu im Südosten",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "Savaiʻis Fährhafen und Ausgangspunkt für die Erkundung der Insel auf der Straße.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "Wo liegt das Dorf?",
   "Yes": "Ja",
   "Yesterday": "Gestern",
-  "Your approximate location": "Ihr ungefährer Standort",
   "Your location": "Ihr Standort",
   "Zoom to {0} places": "Zoomen Sie auf {0} Orte",
   "like the “ng” in “sing”.": "wie das „ng“ in „sing“.",
@@ -582,5 +579,6 @@
   "Previous icon style": "Vorheriger Symbolstil",
   "Next icon style": "Nächster Symbolstil",
   "Filter places by category here.": "Hier kannst du Orte nach Kategorie filtern.",
-  "Tap here anytime to see your location on the map.": "Tippe hier, um deinen Standort auf der Karte zu sehen."
+  "Tap here anytime to see your location on the map.": "Tippe hier, um deinen Standort auf der Karte zu sehen.",
+  "You are here": "Du bist hier"
 }

@@ -126,7 +126,6 @@
   "December 1899": "décembre 1899",
   "Demo location in Apia": "Lieu de démonstration à Apia",
   "Demo location shown in Apia, Upolu.": "Emplacement de démonstration indiqué à Apia, Upolu.",
-  "Demo location · Apia waterfront": "Lieu de démonstration · Front de mer d'Apia",
   "Device storage is unavailable. Allow site storage to use this tool.": "Le stockage de l'appareil n'est pas disponible. Autorisez le stockage du site à utiliser cet outil.",
   "Directions & transport": "Itinéraires et transports",
   "Do you have any fruit?": "As-tu des fruits ?",
@@ -373,7 +372,6 @@
   "Samoan language": "langue samoane",
   "Samoan tālā": "tala samoan",
   "Samoans had travelled to Aotearoa New Zealand for decades. In the 1950s migration grew, and relatives made homes on both sides of the ocean. The story of a Samoan family can lead from a village to an Auckland neighbourhood and back again.": "Les Samoans voyageaient à Aotearoa en Nouvelle-Zélande depuis des décennies. Dans les années 1950, la migration s’est intensifiée et les proches ont élu domicile des deux côtés de l’océan. L'histoire d'une famille samoane peut passer d'un village à un quartier d'Auckland et vice-versa.",
-  "Sample waypoint.": "Exemple de point de cheminement.",
   "Savaiʻi is the larger of Samoa’s two main islands. Travellers arriving at Salelologa can follow the coast north towards Saleaula and the lava fields of Mt Matavanu.": "Savaiʻi est la plus grande des deux îles principales des Samoa. Les voyageurs arrivant à Salelologa peuvent suivre la côte vers le nord en direction de Saleaula et les champs de lave du mont Matavanu.",
   "Savaiʻi to the northwest and Upolu to the southeast": "Savai'i au nord-ouest et Upolu au sud-est",
   "Savaiʻi’s ferry gateway and a starting point for exploring the island by road.": "Porte d'entrée du ferry de Savai'i et point de départ pour explorer l'île par la route.",
@@ -534,7 +532,6 @@
   "Which way is the village?": "Où est le village ?",
   "Yes": "Oui",
   "Yesterday": "Hier",
-  "Your approximate location": "Votre localisation approximative",
   "Your location": "Votre emplacement",
   "Zoom to {0} places": "Zoomez sur {0} lieux",
   "like the “ng” in “sing”.": "comme le « ng » dans « chanter ».",
@@ -582,5 +579,6 @@
   "Previous icon style": "Style précédent",
   "Next icon style": "Style suivant",
   "Filter places by category here.": "Filtrez les lieux par catégorie ici.",
-  "Tap here anytime to see your location on the map.": "Touchez ici pour retrouver votre position sur la carte."
+  "Tap here anytime to see your location on the map.": "Touchez ici pour retrouver votre position sur la carte.",
+  "You are here": "Vous êtes ici"
 }
