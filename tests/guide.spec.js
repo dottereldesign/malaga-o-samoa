@@ -365,12 +365,16 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   await page.clock.fastForward(550);
   expect((await paintCoverage()).outside).toBeGreaterThan(100);
   expect(await page.locator("#lens-art").innerHTML()).toBe(lens);
-  for (const [width, height] of [[320,568], [844,390], [1440,900]]) {
+  for (const [width, height] of [[320,568], [844,390], [1440,900], [1600,1200]]) {
     await page.setViewportSize({ width, height });
+    const frame = await page.locator("#app").boundingBox();
+    expect(await page.locator("#portrait-loader").boundingBox()).toEqual(frame);
+    const portrait = await page.locator(".loader-portrait").boundingBox();
+    expect(portrait.width).toBeCloseTo(Math.min(frame.width * .34, frame.height * .43), 1);
     const box = await flag.boundingBox();
     expect(box.width / box.height).toBeCloseTo(2);
-    expect(box.width).toBeLessThanOrEqual(width + 1);
-    expect(box.height).toBeLessThanOrEqual(height + 1);
+    expect(box.width).toBeLessThanOrEqual(frame.width + 1);
+    expect(box.height).toBeLessThanOrEqual(frame.height + 1);
   }
 
 });

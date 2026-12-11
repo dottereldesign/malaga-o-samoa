@@ -42,7 +42,7 @@ export function startLoader() {
     }
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       if (!flag.hidden) {
-        await animate(flag, [{ transform: "none" }, { transform: "translateX(-100vw)" }], 460, "ease-in");
+        await animate(flag, [{ transform: "none" }, { transform: "translateX(-100cqw)" }], 460, "ease-in");
       }
       const start = portrait.getBoundingClientRect();
       const end = headerPortrait.getBoundingClientRect();

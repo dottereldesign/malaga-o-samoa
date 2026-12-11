@@ -1,6 +1,15 @@
+#portrait-loader, #app {
+  width: min(100%, 480px);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 990px;
+}
 #portrait-loader {
   position: fixed;
   inset: 0;
+  margin: auto;
+  overflow: clip;
+  container-type: size;
   z-index: 2000;
   display: grid;
   place-items: center;
@@ -10,7 +19,7 @@
 }
 .loader-flag {
   position: absolute;
-  width: min(100%, 200dvh);
+  width: min(100cqw, 200cqh);
   aspect-ratio: 2;
   pointer-events: none;
 }
@@ -23,7 +32,7 @@
 }
 .loader-portrait {
   position: relative;
-  width: min(34vw, 43vh, 330px);
+  width: min(34cqw, 43cqh);
   filter: drop-shadow(0 1px 1px #0002);
 }
 .lens-drift { animation: lens-travel var(--period) linear infinite; }
