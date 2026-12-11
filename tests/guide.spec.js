@@ -1417,13 +1417,14 @@ test("zoomed island toggles return to the departure overview before crossing", a
   await idle();
   await page.emulateMedia({reducedMotion:"no-preference"});
   await terrain.evaluate(el => {
-    const observer = new ResizeObserver(() => {
+    // Capture the width update before the next animation frame advances the crossing.
+    const observer = new MutationObserver(() => {
       if (el.offsetWidth >= el.dataset.closeWidth) return;
       el.dataset.overviewX = el.getBoundingClientRect().x;
       observer.disconnect();
     });
     el.dataset.closeWidth = el.offsetWidth;
-    observer.observe(el);
+    observer.observe(el, {attributes:true, attributeFilter:["style"]});
   });
   await other.click();
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBe(start.width);
