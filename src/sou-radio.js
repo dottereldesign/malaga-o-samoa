@@ -3,9 +3,9 @@ import { icon } from "./icons.js";
 import "./sou-radio.css";
 
 export const vocalTracks = [
+  ["O Aʻu Na Ou Taʻoto", "Vaniah Toloa", "vaniah-toloa-o-au-na-ou-taoto"],
   ["Laʻu Rosa Matala", "PUSIKI", "pusiki-lau-rosa-matala"],
   ["Le Aute Samoa", "Island Vibes", "island-vibes-le-aute-samoa"],
-  ["O Aʻu Na Ou Taʻoto", "Vaniah Toloa", "vaniah-toloa-o-au-na-ou-taoto"],
   ["SOSO MAI", "Mr. Kupa, Vera Wilson & Kid99", "mr-kupa-vera-wilson-kid99-soso"],
   ["Ta Fia Iloa", "Island Vibes", "island-vibes-ta-fia-iloa"],
 ].map(([title, artist, slug]) => ({title, artist, url: "https://soundcloud.com/precise-samoa/" + slug}));
@@ -22,10 +22,10 @@ function loadWidgetApi() {
   return widgetApi;
 }
 
-const tracks = [{
+const tracks = [...vocalTracks, {
   title: "Sāmoa Tūlaʻi",
   src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a6/Samoa_Tula%CA%BBi.ogg/Samoa_Tula%CA%BBi.ogg.mp3",
-}, ...vocalTracks];
+}];
 
 export function setupRadio(player, enabled) {
   const audio = new Audio();
@@ -126,12 +126,20 @@ export function setupRadio(player, enabled) {
       });
       widget.bind(Widget.Events.PLAY, () => { if (token === generation) clearTimeout(timeout); });
       widget.bind(Widget.Events.ERROR, fail);
-      widget.bind(Widget.Events.FINISH, () => { if (token === generation) next(); });
+      widget.bind(Widget.Events.FINISH, () => {
+        if (token !== generation || !active) return;
+        if (index === 0) {
+          widget.seekTo(0);
+          widget.play();
+        } else {
+          playTrack(0);
+        }
+      });
     } catch { fail(); }
   }
-  function next() {
+  function playTrack(trackIndex) {
     stop();
-    index = (index + 1) % tracks.length;
+    index = trackIndex;
     audio.currentTime = 0;
     start();
   }
@@ -143,8 +151,8 @@ export function setupRadio(player, enabled) {
     widget.pause();
     sync();
   };
-  skip.onclick = next;
-  audio.onended = () => { if (enabled.checked && active && tracks[index].src) next(); };
+  skip.onclick = () => playTrack((index + 1) % tracks.length);
+  audio.onended = () => { if (enabled.checked && active && tracks[index].src) playTrack(0); };
   enabled.onchange = () => {
     localStorage.setItem("sou-radio-enabled", enabled.checked ? "on" : "off");
     stop();
