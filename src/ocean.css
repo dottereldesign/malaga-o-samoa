@@ -6,6 +6,7 @@
 .ocean-facets i {
   position: absolute;
   inset: -5px;
+  opacity: var(--glint-bright);
   background-repeat: repeat;
   background-position: 5px 5px;
   background-size: 256px 256px;
@@ -18,8 +19,8 @@
 }
 
 @keyframes sun-on-water {
-  0%, 100% { transform: translate(0, 0); opacity: 0.8; }
-  50% { transform: translate(1.5px, -0.6px); opacity: 1; }
+  0%, 100% { transform: translate(0, 0); opacity: var(--glint-dim); }
+  50% { transform: translate(1.5px, -0.6px); opacity: var(--glint-bright); }
 }
 .leaflet-container .ocean-surface img.leaflet-tile {
   /* Overlap fractional device pixels. Leaflet's additive blending would

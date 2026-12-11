@@ -198,6 +198,48 @@ test("map appearance preserves the current place and loads detailed relief offli
   await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
 });
 
+test("overview crossings keep the island artwork on both relief maps", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const terrain = page.locator("#map .leaflet-image-layer");
+  const detailTiles = page.locator("#map .leaflet-overlay-pane .leaflet-tile");
+  const requestedTiles = [];
+  page.on("request", request => {
+    if (/\/shore\/\d+-\d+\.webp$/.test(new URL(request.url()).pathname)) requestedTiles.push(request.url());
+  });
+  for (const style of ["Watercolour Relief", "Golden Hour"]) {
+    await page.getByRole("button", {name:"Settings"}).click();
+    await page.getByRole("radio", {name:style}).check();
+    await page.getByRole("button", {name:"Close", exact:true}).click();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    for (const island of ["Savaiʻi", "Upolu"]) {
+      await page.getByRole("button", {name:island, exact:true}).click();
+      await page.waitForTimeout(850); // Allow the pan and the tile fade to finish.
+      await expect(terrain).toHaveCSS("opacity","1");
+      expect(await terrain.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+      await expect(detailTiles).toHaveCount(0);
+      expect(requestedTiles).toEqual([]);
+    }
+  }
+});
+
+test.describe("relief artwork fallback", () => {
+  test.use({serviceWorkers:"block"});
+  test("an unavailable close-up keeps the overview visible", async ({page}) => {
+    let blocked = 0;
+    await page.route(/\/watercolour\/shore\/\d+-\d+\.webp$/, route => {
+      blocked++;
+      return route.abort("failed");
+    });
+    await page.goto("./");
+    await enterGuide(page);
+    await wheelZoom(page, -1200);
+    await expect.poll(() => blocked).toBeGreaterThan(0);
+    await page.waitForTimeout(350);
+    await expect(page.locator("#map .leaflet-image-layer")).toHaveCSS("opacity","1");
+  });
+});
+
 test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);

@@ -60,11 +60,21 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     bounds, minZoom: 10, maxZoom: 11, minNativeZoom: 11, maxNativeZoom: 11,
     pane: "overlayPane", zIndex: 2, noWrap: true, keepBuffer: 1,
   });
-  // The coastline has translucent surf. Draw it once after the detailed tiles settle.
+  // GridLayer rounds the zoom to request tiles but prunes them at the actual
+  // minZoom. At 9.5 this produced a load event followed by an empty tile pane.
+  let reliefEnabled = !!appearance.ocean;
   let detailTimer, detailFailed = false;
   function showOverview() {
     clearTimeout(detailTimer);
     base.setOpacity(1);
+  }
+  function syncDetail() {
+    if (reliefEnabled && map.getZoom() >= detail.options.minZoom) {
+      detail.addTo(map);
+    } else {
+      showOverview();
+      detail.remove();
+    }
   }
   detail.on("loading remove", () => {
     detailFailed = false;
@@ -75,12 +85,11 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     clearTimeout(detailTimer);
     if (detailFailed) return;
     detailTimer = setTimeout(() => {
-      if (map.hasLayer(detail) && Math.round(map.getZoom()) >= detail.options.minZoom) base.setOpacity(0);
+      if (map.hasLayer(detail) && map.getZoom() >= detail.options.minZoom &&
+          detail.getContainer()?.querySelector(".leaflet-tile-loaded")) base.setOpacity(0);
     }, 250);
   });
-  map.on("zoomend", () => {
-    if (Math.round(map.getZoom()) < detail.options.minZoom) showOverview();
-  });
+  map.on("zoomend", syncDetail);
 
   // Keep the atmosphere in the visible frame, beneath independent marker and label panes.
   const sky = map.createPane("atmosphere");
@@ -123,8 +132,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   function setAppearance(next) {
     if (base.getElement()?.src !== next.artwork) base.setUrl(next.artwork);
     if (next.ocean !== waterId) changeWater(next.ocean);
-    if (next.ocean) detail.addTo(map);
-    else detail.remove();
+    reliefEnabled = !!next.ocean;
+    syncDetail();
     sky.hidden = next.style !== "golden-hour";
     sizeSky();
     positionSky();
