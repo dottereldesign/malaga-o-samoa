@@ -17,6 +17,10 @@
   color: #000;
   font-family: var(--sans);
 }
+#welcome-start {
+  position: absolute; bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); width: 142px; height: 46px; border-radius: 999px;
+}
 .loader-flag {
   position: absolute;
   width: min(100cqw, 200cqh);

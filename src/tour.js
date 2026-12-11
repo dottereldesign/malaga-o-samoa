@@ -112,15 +112,15 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     if (index === 1 && locationShown) mapTips.play();
     else mapTips.stop();
     step = index;
-    controls.dataset.expanded = String(index > 0);
-    back.inert = index === 0;
-    dots.forEach((dot, i) => dot.dataset.current = String(i === index - 1));
+    controls.dataset.expanded = "true";
+    back.inert = false;
+    dots.forEach((dot, i) => dot.dataset.current = String(i === index + 1));
     steps.forEach((panel, i) => panel.hidden = i !== index);
-    progress.value = index + 1;
-    byId("tour-count").textContent = `Step ${index + 1} of ${steps.length}`;
+    progress.value = index + 2;
+    byId("tour-count").textContent = `Step ${index + 2} of ${steps.length + 1}`;
     const last = index === steps.length - 1;
     nextLabel.firstElementChild.textContent = last ? "Finished" : "Next";
-    next.setAttribute("aria-label", index === 0 ? "Get Started" : last ? "Finished" : "Next");
+    next.setAttribute("aria-label", last ? "Finished" : "Next");
     steps[index].parentElement.scrollTop = 0;
     (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
   }
@@ -199,6 +199,13 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
 
   next.onclick = advance;
   back.onclick = async () => {
+    if (step === 0) {
+      stopReveal();
+      tour.hidden = true;
+      controls.dataset.expanded = "false";
+      app.dispatchEvent(new Event("welcome-back"));
+      return;
+    }
     back.disabled = next.disabled = true;
     if (step === 1) {
       app.dataset.intro = "assembling";

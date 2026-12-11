@@ -20,12 +20,10 @@ function tidalRibbons(x, y) {
   return abs(x) * .45 + abs(y + .2 * sin(x * 8)) * .95 + .17 * noise(x * 2, y * 42);
 }
 
-export const revealDelay = 3000;
-export const paintDuration = 2600;
-const displayDuration = 2600;
-const resetDuration = 600;
+const revealDelay = 3000;
+const paintDuration = 2600;
 
-export function flagPainter(layer) {
+export function flagPainter(layer, onReady, alreadyPainted = false) {
   const canvas = layer.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const { width, height } = canvas;
@@ -54,7 +52,7 @@ export function flagPainter(layer) {
   }
 
   function draw(now) {
-    const t = (now-start) % (paintDuration + displayDuration + resetDuration);
+    const t = now - start;
     if (t <= paintDuration && now-lastTick >= 30) {
       // A small dab under the face sweeps outward, then settles at the edges.
       const progress = 1 - .96 * (1 - t / paintDuration) ** 3;
@@ -66,10 +64,8 @@ export function flagPainter(layer) {
     }
     if (t > paintDuration) {
       ctx.clearRect(0,0,width,height);
-      if (t > paintDuration + displayDuration) {
-        ctx.fillStyle = `rgba(255,255,255,${(t-paintDuration-displayDuration)/resetDuration})`;
-        ctx.fillRect(0,0,width,height);
-      }
+      onReady();
+      return;
     }
     frame = requestAnimationFrame(draw);
   }
@@ -77,19 +73,19 @@ export function flagPainter(layer) {
   function play() {
     cancelAnimationFrame(frame);
     active = true;
-    canvas.hidden = !ctx || reducedMotion.matches;
+    layer.hidden = false;
+    canvas.hidden = alreadyPainted || !ctx || reducedMotion.matches;
     if (!canvas.hidden) {
       if (!field) prepare();
       start = performance.now();
       lastTick = -Infinity;
       draw(start);
-    }
-    layer.hidden = false;
+    } else onReady();
   }
   function onMotionChange() { if (active) play(); }
   reducedMotion.addEventListener("change", onMotionChange);
-  const timer = setTimeout(play, revealDelay);
-  if (ctx && !reducedMotion.matches) prepare();
+  const timer = setTimeout(play, alreadyPainted ? 0 : revealDelay);
+  if (!alreadyPainted && ctx && !reducedMotion.matches) prepare();
   return {
     stop() {
       clearTimeout(timer);

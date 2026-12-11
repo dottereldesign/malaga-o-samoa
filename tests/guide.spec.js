@@ -14,12 +14,17 @@ async function wheelZoom(page, delta) {
   await page.mouse.wheel(0, delta);
 }
 
+async function startWelcome(page) {
+  await page.getByRole("button", { name: "Get Started", exact: true }).click();
+  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+}
+
 async function enterGuide(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  if (await page.locator("#portrait-loader").count()) await startWelcome(page);
   for (let step = 1; step < 4; step++) {
     if (step === 2) await page.getByRole("button", {name: "Use my location"}).click();
-    await page.getByRole("button", {name: step === 1 ? "Get Started" : "Next", exact: true}).click();
+    await page.getByRole("button", {name: "Next", exact: true}).click();
   }
   await page.getByRole("button", {name: "Finished", exact: true}).click();
 }
@@ -305,7 +310,7 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
     expect(metrics.atlas).toBeGreaterThan(80);
   }
 });
-test("Double Gleam carries into the header and the welcome advances automatically on replay", async ({ page }) => {
+test("Double Gleam carries into the header and the flag waits for Get Started on launch and replay", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.addInitScript(() => {
@@ -316,13 +321,14 @@ test("Double Gleam carries into the header and the welcome advances automaticall
   const headerArt = page.locator(".mast [clip-path] > g");
   for (let play = 0; play < 2; play++) {
     if (play) await page.getByRole("button", { name: "Replay welcome animation" }).click();
-    await expect(page.locator("#portrait-loader button")).toHaveCount(0);
+    await expect(page.locator("#welcome-start")).toBeHidden();
     await expect(page.locator("#lens-art .lens-drift path").first()).toHaveAttribute("d", "M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z");
     expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
     await page.clock.fastForward(3100);
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
-    await expect(page.locator("#portrait-loader")).toHaveCount(0);
+    await expect(page.locator("#welcome-start")).toBeVisible();
+    await expect(page.locator("#app")).toHaveJSProperty("inert", true);
     await enterGuide(page);
     await expect(page.locator("#nav [aria-current]")).toBeFocused();
   }
@@ -699,11 +705,11 @@ test.describe("Handbook tools", () => {
   });
 });
 
-test("four-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
+test("five-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
   test.setTimeout(60000);
   await page.addInitScript(() => localStorage.setItem("malaga-wordmark-style", "1"));
   await page.goto("./");
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await startWelcome(page);
   await expect(page.locator(".word-fragment")).toHaveCount(12);
   const rows = page.locator(".tour-rows li");
   for (let i = 0; i < 4; i++) {
@@ -726,15 +732,15 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   const first = await rows.first().boundingBox();
   const second = await rows.nth(1).boundingBox();
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 1);
-  await expect(next).toHaveAccessibleName("Get Started");
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 2);
+  await expect(next).toHaveAccessibleName("Next");
   await expect(next).toHaveCSS("font-family", await page.locator("#nav button").first().evaluate(button => getComputedStyle(button).fontFamily));
   await next.click();
   await expect(page.getByRole("heading", {name:"You are here"})).toHaveCount(0);
   await expect(page.locator('#nav [data-tab="Saved"] img')).toHaveAttribute("src", /frangipani\.svg$/);
   await expect(page.locator("#tour-dot")).toBeHidden();
   await next.click();
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 2);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 3);
   const locate = page.getByRole("button", {name:"Use my location"});
   await expect(locate).toBeFocused();
   await expect(locate).toHaveCSS("border-top-color", "rgb(206, 17, 38)");
@@ -753,7 +759,7 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator("#tour-location")).toBeHidden();
   await expect(page.locator("#map")).toBeHidden();
   await next.click();
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 5);
   await expect(page.locator(".offer-price")).toContainText("$4.95");
   await expect(next).toHaveAccessibleName("Finished");
   await next.click();
@@ -765,7 +771,7 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await startWelcome(page);
   await expect(next).toBeVisible();
   await expect(page.locator(".header-wordmark")).toBeVisible();
 });
@@ -773,6 +779,7 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
 test("onboarding pages slide in opposite directions on Next and Back", async ({page}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.click();
   await page.locator("#tour-locate").click();
@@ -796,7 +803,7 @@ test("onboarding pages slide in opposite directions on Next and Back", async ({p
 test("onboarding footer stays anchored as the controls and step dots change", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
-  await page.locator("#portrait-loader").waitFor({state: "detached"});
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   const back = page.locator("#tour-back");
   const controls = page.locator(".tour-controls");
@@ -804,14 +811,11 @@ test("onboarding footer stays anchored as the controls and step dots change", as
   const active = page.locator(".tour-dots i[data-current='true']");
   const progress = page.getByRole("progressbar");
   async function checkStep(step, initial) {
-    await expect(page.locator("#tour-count")).toHaveText(`Step ${step} of 4`);
-    await expect(progress).toHaveJSProperty("value", step);
-    await expect(next).toHaveAccessibleName(step === 1 ? "Get Started" : step === 4 ? "Finished" : "Next");
+    await expect(page.locator("#tour-count")).toHaveText(`Step ${step + 1} of 5`);
+    await expect(progress).toHaveJSProperty("value", step + 1);
+    await expect(next).toHaveAccessibleName(step === 4 ? "Finished" : "Next");
     expect(await controls.boundingBox()).toEqual(initial);
-    if (step === 1) {
-      await expect(back).toBeHidden();
-      return;
-    }
+    await expect(back).toBeVisible();
     await expect(active).toHaveCount(1);
     await expect(active).toBeVisible();
     const [left, right] = await Promise.all([back.boundingBox(), next.boundingBox()]);
@@ -824,26 +828,30 @@ test("onboarding footer stays anchored as the controls and step dots change", as
     await expect(next).toBeVisible();
     const initial = await controls.boundingBox();
     const activeIndices = [];
-    await checkStep(1, initial);
+    expect(await checkStep(1, initial)).toBe(1);
     for (let step = 2; step <= 4; step++) {
       await next.click();
       activeIndices.push(await checkStep(step, initial));
       if (step === 2) await page.locator("#tour-locate").click();
     }
-    expect(activeIndices).toEqual([activeIndices[0], activeIndices[0] + 1, activeIndices[0] + 2]);
+    expect(activeIndices).toEqual([2, 3, 4]);
     for (let step = 3; step >= 1; step--) {
       await back.click();
       const index = await checkStep(step, initial);
       if (step > 1) expect(index).toBe(activeIndices[step - 2]);
     }
   }
+  await back.click();
+  await expect(page.locator(".loader-flag")).toBeVisible();
+  await startWelcome(page);
+  await expect(next).toHaveAccessibleName("Next");
 });
 
-test("the first tour step fits mobile screens and uses the app emerald", async ({page}) => {
+test("the guide overview fits mobile screens and uses the app emerald", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("malaga-tour-green", "Lime"));
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   await expect(next).toBeEnabled({timeout:20000});
   await expect(next).toBeVisible();
@@ -870,7 +878,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({latitude: -36.85, longitude: 174.76});
   await page.goto("./");
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.click();
   const locate = page.getByRole("button", {name:"Use my location"});
@@ -903,11 +911,11 @@ test("the membership comparison fits short screens and finishes the tour", async
   await expect(page.getByRole("dialog")).toContainText("Subscriptions aren’t open yet");
   await page.getByRole("button", {name:"Back to plans"}).click();
   await expect(page.getByRole("button", {name:"Upgrade", exact:true})).toBeFocused();
-  for (const value of [3, 2, 1]) {
+  for (const value of [4, 3, 2]) {
     await back.click();
     await expect(page.getByRole("progressbar")).toHaveJSProperty("value", value);
   }
-  await expect(back).toBeHidden();
+  await expect(back).toBeVisible();
   await expect(page.locator(".tour-art > *")).toHaveCount(4);
   await next.click();
   await expect(page.locator("#tour-position")).toContainText("Demo location shown in Apia");
@@ -954,6 +962,7 @@ test("button sounds respond once per activation and respect the saved mute prefe
 test("location and filter icons appear in order with speech bubbles", async ({ page }) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.click();
   const picker = page.getByLabel("Map tip style");
@@ -978,6 +987,7 @@ test("location and filter icons appear in order with speech bubbles", async ({ p
 test("the location preview flies from the island overview to Apia", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.waitFor();
   await expect(next).toBeEnabled();

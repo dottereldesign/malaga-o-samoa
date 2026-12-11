@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="./src/loader.css" />
   </head>
   <body>
-    <section id="portrait-loader" aria-label="Loading the island guide">
+    <section id="portrait-loader" aria-label="Step 1 of 5: Welcome to Malaga o Samoa">
       <div class="loader-flag" aria-hidden="true" hidden>
         <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
         <canvas width="480" height="240"></canvas>
@@ -30,6 +30,7 @@
         <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
         <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
       </svg>
+      <button type="button" id="welcome-start" class="primary" hidden>Get Started</button>
     </section>
     <main id="app" data-intro="waiting" inert>
       <header>
@@ -115,12 +116,11 @@
         </div>
         <div class="tour-bottom">
           <span id="tour-count" class="visually-hidden"></span>
-          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="4" value="1"></progress>
+          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="5" value="2"></progress>
           <div class="tour-controls">
             <button type="button" id="tour-back" aria-label="Back" inert></button>
-            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <button type="button" class="primary" id="intro-next" aria-label="Get Started">
-              <span class="tour-start-label" aria-hidden="true">Get Started</span>
+            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <button type="button" class="primary" id="intro-next" aria-label="Next">
               <span class="tour-next-label" aria-hidden="true"><span>Next</span></span>
             </button>
           </div>

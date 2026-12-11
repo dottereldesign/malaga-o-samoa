@@ -1,4 +1,4 @@
-import { flagPainter, revealDelay, paintDuration } from "./flag-paint.js";
+import { flagPainter } from "./flag-paint.js";
 
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
 function strip(width, period, drawing, y = 813) {
@@ -18,7 +18,12 @@ export function startLoader() {
   const app = document.querySelector("#app");
   const replay = document.querySelector("#replay-welcome");
   let painter;
-  let shown;
+  const start = loader.querySelector("#welcome-start");
+  let ready = false;
+  let painted = false;
+  function revealStart() {
+    if (ready && painted) start.hidden = false;
+  }
 
   art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + doubleGleam + '</g>';
   const portrait = loader.querySelector(".loader-portrait");
@@ -33,6 +38,7 @@ export function startLoader() {
     if (loader.inert) return;
 
     loader.inert = true;
+    start.hidden = true;
     painter.stop();
     const motions = [];
     function animate(element, frames, duration, easing = "ease-out") {
@@ -59,22 +65,30 @@ export function startLoader() {
     app.dispatchEvent(new Event("welcome-finished"));
 
   }
-  function begin() {
-    shown = performance.now();
+  start.onclick = close;
+  function begin(alreadyPainted = false) {
+    start.hidden = true;
+    painted = false;
     flag.hidden = true;
-    painter = flagPainter(flag);
+    painter = flagPainter(flag, () => {
+      painted = true;
+      revealStart();
+      if (alreadyPainted) start.focus({ preventScroll: true });
+    }, alreadyPainted);
   }
   function guideReady() {
-    setTimeout(close, Math.max(0, revealDelay + paintDuration + 900 - (performance.now() - shown)));
+    ready = true;
+    revealStart();
   }
-  replay.onclick = () => {
+  function reopen(alreadyPainted) {
     if (loader.isConnected) return;
     app.dataset.intro = "waiting";
     app.inert = true;
     app.before(loader);
-    begin();
-    guideReady();
-  };
+    begin(alreadyPainted);
+  }
+  replay.onclick = () => reopen(false);
+  app.addEventListener("welcome-back", () => reopen(true));
   begin();
   return guideReady;
 }
