@@ -399,11 +399,14 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   await page.goto("./");
   const flag = page.locator(".loader-flag");
+  const version = page.getByText("App Prototype v0.1", {exact: true});
   const lens = await page.locator("#lens-art").innerHTML();
   await page.clock.fastForward(2999);
   await expect(flag).toBeHidden();
+  await expect(version).toBeHidden();
   await page.clock.fastForward(1);
   await expect(flag).toBeVisible();
+  await expect(version).toBeVisible();
   const paintCoverage = () => flag.locator("canvas").evaluate(canvas => {
     const { width, height } = canvas;
     const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
@@ -434,6 +437,9 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
     const portrait = await page.locator(".loader-portrait").boundingBox();
     expect(portrait.width).toBeCloseTo(Math.min(frame.width * .34, frame.height * .43), 1);
     const box = await flag.boundingBox();
+    const caption = await version.boundingBox();
+    expect(caption.y).toBeGreaterThan(box.y + box.height);
+    expect(caption.x + caption.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
     expect(box.width / box.height).toBeCloseTo(2);
     expect(box.width).toBeLessThanOrEqual(frame.width + 1);
     expect(box.height).toBeLessThanOrEqual(frame.height + 1);
@@ -907,6 +913,7 @@ for (const [width, height] of [[390, 844], [568, 320]]) {
       button.addEventListener("click", () => requestAnimationFrame(record), {once: true});
     });
     await start.click();
+    await expect(page.locator(".loader-version")).toBeHidden();
     await expect(page.getByRole("button", {name: "Next", exact: true})).toBeEnabled();
     const frames = await page.evaluate(() => window.railFrames);
     const initial = frames[0][0], last = frames.at(-1);

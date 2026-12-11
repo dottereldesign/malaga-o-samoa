@@ -5,6 +5,7 @@
   max-height: 990px;
 }
 #portrait-loader {
+  --flag-width: min(100cqw, 200cqh);
   position: absolute;
   inset: 0;
   margin: auto;
@@ -19,9 +20,22 @@
 }
 .loader-flag {
   position: absolute;
-  width: min(100cqw, 200cqh);
+  width: var(--flag-width);
   aspect-ratio: 2;
   pointer-events: none;
+}
+.loader-version {
+  position: absolute;
+  top: calc(50% + var(--flag-width) / 4 + 10px);
+  margin: 0;
+  color: #4b504d;
+  font: 500 .8125rem/1.4 var(--sans);
+}
+.loader-flag[hidden] + .loader-version,
+#portrait-loader[inert] .loader-version { visibility: hidden; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #portrait-loader { --flag-width: min(100cqw, calc(200cqh - 296px)); }
+  .loader-flag, .loader-portrait, .loader-version { translate: 0 -60px; }
 }
 .loader-flag img, .loader-flag canvas {
   display: block;
