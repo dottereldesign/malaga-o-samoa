@@ -345,7 +345,8 @@
   "Preferences": "Pasand",
   "Previous membership design": "Pichhla membari design",
   "Previous page": "Pichhla panna",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Daam 11 Disambar 2026 ke dekhal gais. Ausat alag-alag kamra ke chhapa sab se kam ek raat ke daam pe hai. Taarikh aur kamra khaali hai ki nai, jagah waala se pakka karo.",
+  "Prices checked": "Daam jaanch ke taarikh",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Ausat alag-alag kamra ke chhapa sab se kam ek raat ke daam pe hai. Taarikh aur kamra khaali hai ki nai, jagah waala se pakka karo.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "Ghaat ke lage bazaar me fal-sabji, ghar ke samaan aur haath ke kaam bike hai. Taapu pe log kaa ugaawe aur banaawe hai dekhe khaatir ii achchha pahila stop hai.",
   "Property listing": "Rahe ke jagah ke jaankaari",
   "Property website": "Rahe ke jagah ke website",
@@ -608,5 +609,7 @@
   "Blue hour": "Neela bela",
   "Jade currents": "Hara dhaar",
   "Amber glitter": "Sunehri chamak",
-  "Moonlit Pacific": "Chaandni me Pacific"
+  "Moonlit Pacific": "Chaandni me Pacific",
+  "Close other guide tabs and retry to finish updating device storage.": "Guide ke baaki tab band karo aur device ke storage update khatam kare ke liye phir kosis karo.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ii trip dusra tab me update hois hai. Aage badhe ke liye guide phir se kholo."
 }

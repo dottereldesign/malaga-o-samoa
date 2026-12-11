@@ -9,6 +9,7 @@ const commit = guideRelease();
 await writeFile(path.join(dist, "guide-release.json"), JSON.stringify({commit}));
 const hash = createHash("sha256").update(template);
 const files = {};
+const sizes = {};
 const groups = {core: [], art: [], water: [], atmosphere: []};
 for (const name of (await readdir(dist, {recursive: true})).sort()) {
   const file = name.replaceAll("\\", "/");
@@ -16,6 +17,7 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   const info = await stat(path.join(dist, name));
   if (!info.isFile()) continue;
   const bytes = await readFile(path.join(dist, name));
+  sizes[file] = bytes.length;
   files[file] = "sha256-" + createHash("sha256").update(bytes).digest("base64");
   hash.update(file).update(files[file]);
   let group = "core";
@@ -24,5 +26,5 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   else if (file.startsWith("assets/watercolour/") && !["shore/overview.webp", "ocean/lagoon.webp", "ocean/facets.webp"].some(end => file.endsWith("/" + end))) group = "water";
   groups[group].push(file);
 }
-const manifest = {release:hash.digest("hex").slice(0, 16), files, groups};
+const manifest = {release:hash.digest("hex").slice(0, 16), files, sizes, groups};
 await writeFile(path.join(dist, "sw.js"), template.replace("/* BUILD_MANIFEST */ null", () => JSON.stringify(manifest)));

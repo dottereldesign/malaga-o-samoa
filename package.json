@@ -9,10 +9,13 @@
     "build": "vite build && node scripts/offline.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/content.test.js tests/diagnostic-symbols.test.js tests/diagnostics-service.test.js tests/offline-worker.test.js",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "audit:guide": "node scripts/lighthouse-guide.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
+    "lighthouse": "^12.8.2",
+    "puppeteer-core": "^24.17.1",
     "vite": "^6.4.6"
   },
   "dependencies": {

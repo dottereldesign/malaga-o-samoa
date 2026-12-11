@@ -23,8 +23,9 @@ export const transport = [
 ].map(([name, detail]) => `<article><h3>${name}</h3><p>${detail}</p></article>`).join("");
 
 // Published weekly listings, maintained with the offline guide. Times are in Samoa.
+const weeklySource = tourism + "/whats-on/weekly-events/";
 export const weeklyEvents = [
-  { weekday: 2, time: "20:00", title: "Siva Afi entertainment show", venue: "Between Samoa Cultural Village and Friendship Park" },
-  { weekday: 3, time: "18:30", title: "Fiafia night", venue: "Tanoa Tusitala Hotel, Sogi" },
-  { weekday: 4, time: "19:30", title: "Island dinner and fiafia show", venue: "Manumea Hotel, Vailima" },
+  { source:weeklySource, weekday: 2, time: "20:00", title: "Siva Afi entertainment show", venue: "Between Samoa Cultural Village and Friendship Park" },
+  { source:weeklySource, weekday: 3, time: "18:30", title: "Fiafia night", venue: "Tanoa Tusitala Hotel, Sogi" },
+  { source:weeklySource, weekday: 4, time: "19:30", title: "Island dinner and fiafia show", venue: "Manumea Hotel, Vailima" },
 ];

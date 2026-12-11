@@ -345,7 +345,8 @@
   "Preferences": "Voorkeuren",
   "Previous membership design": "Vorig lidmaatschapsontwerp",
   "Previous page": "Vorige pagina",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Prijzen gecontroleerd op 11 december 2026. Gemiddelden gebruiken gepubliceerde starttarieven per nacht voor alle kamertypes. Bevestig data en beschikbaarheid bij de accommodatie.",
+  "Prices checked": "Prijzen gecontroleerd",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Gemiddelden gebruiken gepubliceerde starttarieven per nacht voor alle kamertypes. Bevestig data en beschikbaarheid bij de accommodatie.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "Groenten, huishoudelijke artikelen en handwerk delen de ruimte op de markt vlakbij de kade. Het is een goede eerste stop om te zien wat mensen op het eiland verbouwen en maken.",
   "Property listing": "Vastgoedlijst",
   "Property website": "Vastgoedwebsite",
@@ -608,5 +609,7 @@
   "Blue hour": "Blauwe uur",
   "Jade currents": "Jadegroene stromingen",
   "Amber glitter": "Ambergloed",
-  "Moonlit Pacific": "Stille Oceaan bij maanlicht"
+  "Moonlit Pacific": "Stille Oceaan bij maanlicht",
+  "Close other guide tabs and retry to finish updating device storage.": "Sluit de andere tabbladen van de gids en probeer opnieuw om de lokale opslag bij te werken.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Deze reis is in een ander tabblad bijgewerkt. Open de gids opnieuw om door te gaan."
 }

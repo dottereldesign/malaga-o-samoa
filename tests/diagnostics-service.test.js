@@ -7,6 +7,7 @@ import {randomUUID} from "node:crypto";
 import {createServer} from "node:http";
 import {localDiagnostics} from "../diagnostics/vite-plugin.js";
 import {validEvent,day} from "../diagnostics/schema.js";
+import {persistReport,labDirectory} from "../diagnostics/lab.js";
 
 const event=()=>({id:randomUUID(),session:randomUUID(),release:"local",at:Date.now()-5,screen:"map",action:"frame",result:"ok",metric:"frame_p95",value:18});
 test("reporting only accepts bounded, sanitized events",()=>{
@@ -24,11 +25,18 @@ test("local collector, report and incident share one durable, deduplicated SQLit
     const root="http://127.0.0.1:"+http.address().port+"/app/__diagnostics/";
     const post=events=>fetch(root+"v1/events",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({events})});
     const empty=await (await fetch(root+"v1/summary")).json();assert.equal(empty.status,"empty");
+    assert.deepEqual((await (await fetch(root+"v1/lab")).json()).reports,[]);
+    for(const [day,release,profile] of [[1,"older","mobile"],[2,"intervening","desktop"],[3,"current","mobile"],[4,"current","mobile"]]){
+      await persistReport(labDirectory(),{schema:1,at:new Date(Date.UTC(2026,0,day)).toISOString(),release,profile,rows:[{name:"Map",score:96}]});
+    }
+    const lab=await (await fetch(root+"v1/lab")).json();
+    assert.deepEqual(lab.reports.map(r=>r.release),["current","older"]);
     const e=event(),incident=randomUUID(),marker={...e,id:randomUUID(),action:"incident",incident};
     assert.deepEqual((await (await post([e,marker])).json()).accepted,[e.id,marker.id]);
     assert.equal((await post([e])).status,200);
     const summary=await (await fetch(root+"v1/summary?since=1h&screen=map")).json();
     assert.equal(summary.events,2);assert.equal(summary.sessions,1);assert.equal(summary.timings[0].p95,null);
+    assert.deepEqual(summary.screenCoverage,[{release:"local",screen:"map",events:2,sessions:1,failures:0}]);
     const timeline=await (await fetch(root+"v1/incidents/"+incident)).json();assert.equal(timeline.timeline.length,2);
     assert.equal((await fetch(root+"v1/incidents/"+randomUUID())).status,404);
     assert.equal((await post([{...e,location:"private"}])).status,400);

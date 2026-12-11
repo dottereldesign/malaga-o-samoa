@@ -46,7 +46,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     const partial = await query(page, "offline-retry");
     assert.equal(partial.coreReady,true);
     assert.equal(partial.state,"partial");
-    assert.deepEqual(partial.packs.atmosphere,{cached:0,total:1});
+    assert.deepEqual(partial.packs.atmosphere,{cached:0,total:1,bytes:5,cachedBytes:0});
     await context.setOffline(true);
     await page.reload();
     assert.equal(await page.title(),"one");

@@ -500,7 +500,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.mapCredit !== undefined) return openSettings(true);
   if (d.stays) {
-    modal(`<h2>Stays on ${d.stays}</h2><p>Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
+    modal(`<h2>Stays on ${d.stays}</h2><p>Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
     record("directory","open");
     fillStayDirectory(body.querySelector(".stay-list"), d.stays);
     return;

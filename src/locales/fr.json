@@ -345,7 +345,8 @@
   "Preferences": "Préférences",
   "Previous membership design": "Conception d'adhésion précédente",
   "Previous page": "Page précédente",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Prix vérifiés le 11 décembre 2026. Les moyennes utilisent les tarifs de départ par nuit publiés pour tous les types de chambres. Confirmez les dates et la disponibilité auprès de la propriété.",
+  "Prices checked": "Prix vérifiés",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Les moyennes utilisent les tarifs de départ par nuit publiés pour tous les types de chambres. Confirmez les dates et la disponibilité auprès de la propriété.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "Les produits, les articles ménagers et l'artisanat se partagent l'espace sur le marché près du quai. C'est un bon premier arrêt pour voir ce que les gens cultivent et fabriquent sur l'île.",
   "Property listing": "Annonce de propriété",
   "Property website": "Site Internet de l'immobilier",
@@ -608,5 +609,7 @@
   "Blue hour": "Heure bleue",
   "Jade currents": "Courants de jade",
   "Amber glitter": "Reflets d’ambre",
-  "Moonlit Pacific": "Pacifique au clair de lune"
+  "Moonlit Pacific": "Pacifique au clair de lune",
+  "Close other guide tabs and retry to finish updating device storage.": "Fermez les autres onglets du guide et réessayez pour terminer la mise à jour du stockage local.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ce voyage a été mis à jour dans un autre onglet. Rouvrez le guide pour continuer."
 }

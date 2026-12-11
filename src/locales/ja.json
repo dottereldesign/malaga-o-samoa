@@ -345,7 +345,8 @@
   "Preferences": "設定",
   "Previous membership design": "Previous membership design",
   "Previous page": "前のページへ",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "料金は 2026 年 12 月 11 日に確認しました。平均値は、部屋タイプごとに公表されている 1 泊あたりの開始料金を使用しています。日付と空室状況を宿泊施設に確認してください。",
+  "Prices checked": "料金確認日",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "平均値は、部屋タイプごとに公表されている 1 泊あたりの開始料金を使用しています。日付と空室状況を宿泊施設に確認してください。",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "埠頭近くの市場では農産物、家庭用品、手工芸品がスペースを共有しています。人々が島で何を成長し、何を築いているかを見るのに最適な最初の目的地です。",
   "Property listing": "物件一覧",
   "Property website": "物件ウェブサイト",
@@ -608,5 +609,7 @@
   "Blue hour": "ブルーアワー",
   "Jade currents": "翡翠色の海流",
   "Amber glitter": "琥珀のきらめき",
-  "Moonlit Pacific": "月明かりの太平洋"
+  "Moonlit Pacific": "月明かりの太平洋",
+  "Close other guide tabs and retry to finish updating device storage.": "ガイドの他のタブを閉じ、もう一度試して端末内のデータ更新を完了してください。",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "この旅行は別のタブで更新されました。ガイドを開き直して続けてください。"
 }

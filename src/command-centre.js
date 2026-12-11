@@ -50,7 +50,11 @@ export function openCentre(body, back) {
       uncontrolled:"Waiting for the offline guide", unavailable:"Offline status unavailable"};
     get("[data-offline]").textContent = states[offline?.state] || states.unavailable;
     get("[data-retry]").disabled = !["partial", "unavailable"].includes(offline?.state);
-    items("[data-packs]", Object.entries(offline?.packs || {}).map(([name, pack]) => `${name} · ${pack.cached}/${pack.total}`));
+    items("[data-packs]", Object.entries(offline?.packs || {}).map(([name, pack]) => {
+      const size = Number.isFinite(pack.bytes) && Number.isFinite(pack.cachedBytes)
+        ? ` · ${(pack.cachedBytes / 1e6).toFixed(2)}/${(pack.bytes / 1e6).toFixed(2)} MB` : "";
+      return `${name} · ${pack.cached}/${pack.total}${size}`;
+    }));
     items("[data-events]", device.recent.slice(0, 12).map(e =>
       `${new Date(e.at).toLocaleTimeString()} · ${e.screen} / ${e.action} · ${e.result}${e.ms === undefined ? "" : " · " + e.ms + " ms"}`));
     get("[data-empty]").hidden = device.recent.length > 0;

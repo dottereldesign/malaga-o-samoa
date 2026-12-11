@@ -1,10 +1,13 @@
 import { commands, query, queryArgs } from "./storage.js";
 
 import { symbolicate } from "./symbols.js";
+import {labReports} from "./lab.js";
 
 const [operation = "summary", ...arguments_] = process.argv.slice(2);
 try {
-  if (operation === "symbolicate") {
+  if (operation === "lab") {
+    console.log(JSON.stringify(await labReports(),null,2));
+  } else if (operation === "symbolicate") {
     const [release, bundle, line, column] = arguments_;
     if (arguments_.length !== 4) throw Error("Use symbolicate <release> <bundle.js> <line> <column>.");
     const result=await symbolicate(release,bundle,Number(line),Number(column));

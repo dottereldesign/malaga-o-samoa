@@ -55,7 +55,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
       await assemble(index);
       if (run !== revealRun) return;
       row.dataset.reveal = "heading";
-      await motion(row.querySelector("h3"), gentleRise, 720);
+      await motion(row.querySelector("h2"), gentleRise, 720);
       if (run !== revealRun) return;
       row.dataset.reveal = "description";
       await motion(row.querySelector("p"), gentleRise, 900);
@@ -126,7 +126,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     byId("tour-count").textContent = `Step ${index + 2} of ${steps.length + 1}`;
     updateControlLabels();
     steps[index].parentElement.scrollTop = 0;
-    (steps[index].querySelector("h2, #preferred-language") || steps[index]).focus({ preventScroll: true });
+    (steps[index].querySelector("h2[tabindex], #preferred-language") || steps[index]).focus({ preventScroll: true });
   }
 
   function updateControlLabels() {

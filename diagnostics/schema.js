@@ -1,12 +1,12 @@
 export const screens = "boot welcome onboarding map handbook saved menu settings membership search directory trip-tools currency radio diagnostics worker".split(" ");
-export const actions = "boot open input transition render frame error resource save remove reorder install activate sync retry drop incident health vitals play ready select search filter zoom pan locate language fetch commit upgrade flag-prepare flag-paint radio-reveal continue-ready logo-tap audio-progress audio-ready cluster island card-open card-close saved-focus dock".split(" ");
+export const actions = "boot open input transition render frame error resource save remove reorder install activate sync retry drop incident health vitals play ready select search filter zoom pan locate language fetch commit upgrade flag-prepare flag-paint radio-reveal continue-ready logo-tap audio-progress audio-ready cluster island card-open card-close saved-focus dock camera-input camera-touch camera-wheel camera-key camera-retarget".split(" ");
 const options = {
   screen: screens, action: actions,
   result: "ok failed cancelled denied timeout offline dropped unavailable stale".split(" "),
   style: ["kingdom","watercolour","golden-hour"],
   metric: "duration frame_p95 lcp inp cls count queue_age".split(" "),
   engine: ["chromium","webkit","gecko","other"], motion: ["full","reduced"],
-  fault: "runtime promise asset storage quota network worker audio unknown".split(" "),
+  fault: "runtime promise asset storage quota network worker audio audio-start audio-provider unknown".split(" "),
 };
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const bundleName = /^[a-z][a-zA-Z0-9.-]{0,47}-[\w-]{8}\.js$/;

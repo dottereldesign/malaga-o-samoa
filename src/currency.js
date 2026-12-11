@@ -1,3 +1,4 @@
+import {exchangeState} from "./observation-state.js";
 import {span} from "./diagnostics.js";
 import { locale } from "./i18n.js";
 import { historyRates, drawHistory } from "./currency-history.js";
@@ -28,7 +29,7 @@ async function refresh() {
     const response = await fetch("https://open.er-api.com/v6/latest/NZD", { signal: AbortSignal.timeout(10000) });
     if (!response.ok) { end("failed"); return cache; }
     const data = await response.json();
-    if (data.result === "success" && data.base_code === "NZD" && validRates(data.rates) && Number.isFinite(data.time_last_update_unix) && data.time_last_update_unix > 0) {
+    if (data.result === "success" && data.base_code === "NZD" && validRates(data.rates) && Number.isFinite(data.time_last_update_unix) && exchangeState(data.time_last_update_unix * 1000, {now}).freshness != "unavailable") {
       const rates = Object.fromEntries(Object.keys(currencies).map(code => [code, data.rates[code]]));
       save({ rates, updated: data.time_last_update_unix * 1000, retryAt: Math.max(now + 24 * hour, (Number(data.time_next_update_unix) || 0) * 1000) });
       end();
@@ -65,7 +66,7 @@ export function showCurrency(panel) {
   to.value = "WST";
   function calculate() {
     const n = amount.valueAsNumber;
-    const rate = validRates(cache.rates) ? cache.rates[to.value] / cache.rates[from.value] : undefined;
+    const rate = validRates(cache.rates) && exchangeState(cache.updated).freshness !== "unavailable" ? cache.rates[to.value] / cache.rates[from.value] : undefined;
     panel.querySelector(".fx-rate").textContent = rate ? `1 ${from.value} = ${Number(rate.toPrecision(5))} ${to.value}` : "";
     const result = n * rate;
     output.textContent = "—";
@@ -101,9 +102,10 @@ export function showCurrency(panel) {
   latest().then(() => {
     if (!panel.isConnected) return;
     calculate();
-    if (validRates(cache.rates) && Number.isFinite(cache.updated)) {
+    const state = exchangeState(cache.updated, {online:navigator.onLine});
+    if (validRates(cache.rates) && state.freshness !== "unavailable") {
       const date = new Date(cache.updated).toLocaleDateString(locale(), { year:"numeric", month:"short", day:"numeric", timeZone:"UTC" });
-      const prefix = !navigator.onLine || Date.now() - cache.updated > 48 * hour ? "Cached rate" : "Rate";
+      const prefix = !state.online || state.freshness === "stale" ? "Cached rate" : "Rate";
       status.textContent = `${prefix} dated ${date} (UTC). Your bank or exchange counter may quote a different amount.`;
     } else status.textContent = "No exchange rate available. Try again when connected.";
   });

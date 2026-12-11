@@ -19,6 +19,45 @@ function activity(report){
   }
 }
 let revision=0;
+function reportLab({current,reports},summary){
+  const rows=(summary.screenCoverage??[]).filter(r=>r.release===current);
+  const sessions=summary.releases.find(r=>r.release===current)?.sessions??0;
+  const screens=[...document.querySelector('select[name="screen"]').options].map(o=>o.value).filter(Boolean);
+  const selected=document.querySelector('select[name="screen"]').value;
+  table($("#coverage-table"),[["screen","Screen"],["sessions","Sessions"],["events","Events"],["failures","Failures"],["state","Coverage"]],screens.filter(s=>!selected||s===selected).map(screen=>{
+    const seen=rows.find(r=>r.screen===screen);
+    return seen?{...seen,state:"Observed"}:{screen,sessions:0,events:0,failures:null,state:"No observations"};
+  }));
+  $("#coverage").textContent=`Build ${current} · ${sessions} current-build sessions · ${summary.hourly.length} active hour buckets across reported builds. Current-build screens: ${rows.map(r=>r.screen).join(", ")||"none observed"}.`;
+  const previous=summary.releases.find(r=>r.release!==current)?.release;
+  const lost=(summary.screenCoverage??[]).filter(r=>r.release===previous&&!rows.some(c=>c.screen===r.screen));
+  const changes=lost.map(r=>({what:r.screen,change:"Previously observed; no reports in this window"}));
+  for(const r of summary.errors.filter(r=>r.release===current)){
+    if(!summary.errors.some(p=>p.release===previous&&p.screen===r.screen&&p.action===r.action&&p.fault===r.fault&&p.result===r.result))
+      changes.push({what:r.screen+" / "+r.action,change:r.result+" in "+r.sessions+" sessions; absent from comparison reports"});
+  }
+  for(const r of summary.timings.filter(r=>r.release===current&&r.p75!=null)){
+    const p=summary.timings.find(p=>p.release===previous&&p.p75!=null&&["screen","action","metric","engine","style","motion","sample"].every(k=>p[k]===r[k]));
+    if(p&&p.p75<r.p75)changes.push({what:r.screen+" / "+r.action+" / "+r.metric,change:"p75 "+p.p75+" → "+r.p75});
+  }
+  if(previous&&sessions) table($("#difference"),[["what","Observed comparison with "+previous],["change","Change in this window"]],changes);
+  else $("#difference").textContent="A comparison needs observations from both builds.";
+  const [latest,prior]=reports;
+  $("#lab-status").textContent=latest?`Build ${latest.release} · ${date(latest.at)} · ${latest.profile}. Navigation results are medians of three runs. ${prior?"Comparison build "+prior.release+".":"Awaiting another measured build with the same profile."}`:"No local Lighthouse reports. Run npm run audit:guide after building the guide.";
+  const median=(rows,key)=>{
+    const values=rows.map(r=>r[key]).filter(Number.isFinite).sort((a,b)=>a-b);
+    return values.length?values[Math.floor(values.length/2)]:null;
+  };
+  const results=[],findings=[];
+  for(const name of new Set(latest?.rows.map(r=>r.name))){
+    const runs=latest.rows.filter(r=>r.name===name), score=median(runs,"score"), before=median((prior?.rows||[]).filter(r=>r.name===name),"score");
+    results.push({name,mode:runs[0].mode,score,delta:score!=null&&before!=null?score-before:null,lcp:median(runs,"lcp"),blocking:median(runs,"blocking"),cls:median(runs,"cls"),bytes:median(runs,"bytes"),next:median(runs,"nextFrameMs"),frame:median(runs,"frameP95Ms")});
+    if(runs[0].mode==="snapshot") for(const failure of runs[0].failures) findings.push({name,audit:failure.audit,elements:failure.elements.join(", ")});
+    for(const audit of new Set(runs.flatMap(r=>r.auditErrors||[]))) findings.push({name,audit,elements:"Audit could not be evaluated"});
+  }
+  table($("#lab"),[["name","Screen or flow"],["mode","Audit"],["score","Score"],["delta","Score change"],["lcp","LCP (ms)",Math.round],["blocking","Blocking (ms)",Math.round],["cls","Layout shift",v=>v.toFixed(3)],["bytes","Transfer (KB)",v=>Math.round(v/1000)],["next","Input to next frame (ms)"],["frame","p95 frame gap (ms)"]],results);
+  table($("#lab-findings"),[["name","Screen"],["audit","Audit"],["elements","Elements"]],findings);
+}
 async function refresh(){
   if(document.hidden)return;
   const token=++revision,params=new URLSearchParams(new FormData($("#filters")));if(!params.get("screen"))params.delete("screen");
@@ -26,8 +65,11 @@ async function refresh(){
     const response=await fetch("v1/summary?"+params,{cache:"no-store"});
     if(!response.ok)throw new Error();
     const r=await response.json();
+    const lab=await fetch("v1/lab",{cache:"no-store"}).then(response=>response.ok?response.json():null).catch(()=>null);
     if(token!==revision)return;
     $("#content").hidden=false;
+    if(lab) reportLab(lab,r);
+    else $("#lab-status").textContent="Lab reports unavailable.";
     $("#status").textContent=r.events?r.sessions+" reporting sessions · "+r.events+" events · Last received "+date(r.latestReceivedMs):"No events in this window. Open the guide on localhost with local recording enabled.";
     activity(r);
     const frames=r.timings.filter(row=>row.metric==="frame_p95");

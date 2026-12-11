@@ -29,6 +29,15 @@ export function stayDetail(stay) {
     const { rates, currency = "WST", basis = "" } = stay;
     const mean = Math.round(rates.reduce((sum, value) => sum + value, 0) / rates.length);
     row.append(element("strong", `${rates.length > 1 ? "Avg." : "From"} ${currency} ${mean} / night${basis ? " · " + basis : ""}`));
+    if (stay.ratesReviewed) {
+      const reviewed = document.createElement("time");
+      reviewed.dateTime = stay.ratesReviewed;
+      reviewed.textContent = new Intl.DateTimeFormat(document.documentElement.lang || "en", {dateStyle:"medium", timeZone:"UTC"})
+        .format(new Date(stay.ratesReviewed + "T00:00:00Z"));
+      const credit = element("small", "Prices checked ");
+      credit.append(reviewed);
+      row.append(credit);
+    }
     if (rates.length > 1) row.append(element("small",
       `${rates.length} published options · ${currency} ${Math.min(...rates)}–${Math.max(...rates)}`));
   } else row.append(element("small", "Contact the property for rates."));

@@ -345,7 +345,8 @@
   "Preferences": "偏好设置",
   "Previous membership design": "以前的会员设计",
   "Previous page": "上一页",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "价格检查日期为 2026 年 12 月 11 日。平均价格使用已公布的各房型每晚起始价格。与酒店确认日期和空房情况。",
+  "Prices checked": "价格核对日期",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "平均价格使用已公布的各房型每晚起始价格。与酒店确认日期和空房情况。",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "码头附近的市场上出售农产品、家居用品和手工艺品。这是一个很好的第一站，可以了解人们在岛上种植和制造的东西。",
   "Property listing": "房产清单",
   "Property website": "房产网站",
@@ -608,5 +609,7 @@
   "Blue hour": "蓝色时刻",
   "Jade currents": "翡翠洋流",
   "Amber glitter": "琥珀波光",
-  "Moonlit Pacific": "月下太平洋"
+  "Moonlit Pacific": "月下太平洋",
+  "Close other guide tabs and retry to finish updating device storage.": "请关闭指南的其他标签页并重试，以完成设备存储更新。",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "此行程已在其他标签页中更新。请重新打开指南以继续。"
 }

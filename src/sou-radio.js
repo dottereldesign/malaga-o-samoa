@@ -13,8 +13,20 @@ function loadWidgetApi() {
   if (!widgetApi) widgetApi = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://w.soundcloud.com/player/api.js";
-    script.onload = () => resolve(window.SC.Widget);
-    script.onerror = () => { widgetApi = undefined; script.remove(); reject(new Error("SoundCloud unavailable")); };
+    const unavailable = () => {
+      clearTimeout(timer);
+      script.onload = script.onerror = null;
+      widgetApi = undefined;
+      script.remove();
+      reject(new Error("SoundCloud unavailable"));
+    };
+    const timer = setTimeout(unavailable, 20000);
+    script.onload = () => {
+      if (typeof window.SC?.Widget !== "function") return unavailable();
+      clearTimeout(timer);
+      resolve(window.SC.Widget);
+    };
+    script.onerror = unavailable;
     document.head.append(script);
   });
   return widgetApi;
@@ -111,9 +123,9 @@ export function setupRadio(player, enabled) {
     unlock.inert = true;
     active = true;
     sync();
-    function fail() {
+    function fail(result, fault) {
       if (token !== generation) return;
-      playback("failed");
+      playback(result, {fault});
       unavailable = true;
       retry.hidden = false;
       if (releaseIntro) unlock.inert = false;
@@ -126,7 +138,7 @@ export function setupRadio(player, enabled) {
         if (token === generation) { loading = false; playback(); }
         return;
       }
-      timeout = setTimeout(fail, 20000);
+      timeout = setTimeout(() => fail("timeout", streamReady ? "audio-start" : "audio-provider"), 20000);
       frame = document.createElement("iframe");
       frame.className = "radio-stream";
       frame.title = track.title + " · SoundCloud";
@@ -178,7 +190,7 @@ export function setupRadio(player, enabled) {
           if (fraction === 1) widget.unbind(Widget.Events.PLAY_PROGRESS);
         });
       }
-      widget.bind(Widget.Events.ERROR, fail);
+      widget.bind(Widget.Events.ERROR, () => fail("failed", "audio-provider"));
       widget.bind(Widget.Events.FINISH, () => {
         if (token !== generation || !active) return;
         if (index === 0) {
@@ -188,7 +200,10 @@ export function setupRadio(player, enabled) {
           playTrack(0);
         }
       });
-    } catch { fail(); }
+    } catch (error) {
+      if (error?.name === "NotAllowedError") fail("denied","audio-start");
+      else fail("failed",track.src ? "audio" : "audio-provider");
+    }
   }
   function playTrack(trackIndex) {
     stop();

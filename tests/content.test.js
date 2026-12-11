@@ -79,3 +79,25 @@ test("cluster ties, radius boundaries and island separation retain their origina
   assert.deepEqual(grouped.map(g => g.pins.map(p => p.id)), [[0,2,1],[3],[4]]);
   assert.deepEqual(grouped.map(g => g.center.x), [25,91,91]);
 });
+import {exchangeState, observationState} from "../src/observation-state.js";
+
+test("provider timestamps distinguish expired data from a lost connection", () => {
+  const issuedAt = Date.UTC(2026, 0, 1);
+  const validUntil = issuedAt + 3600000;
+  for (const online of [false, true]) {
+    assert.deepEqual(observationState({issuedAt, validUntil, now:issuedAt, online}), {freshness:"current", online});
+    assert.equal(observationState({issuedAt, validUntil, now:validUntil, online}).freshness, "stale");
+    assert.equal(observationState({issuedAt, validUntil, now:issuedAt-1, online}).freshness, "unavailable");
+  }
+  assert.equal(exchangeState(null).freshness, "unavailable");
+  assert.equal(exchangeState(issuedAt, {now:issuedAt + 48*3600000}).freshness, "stale");
+});
+
+test("each published price has a dated review and attributable rate source", () => {
+  const stays = JSON.parse(readFileSync(new URL("../src/stays.json", import.meta.url)));
+  for (const stay of stays.filter(stay => stay.rates?.length)) {
+    assert.ok(/^https?:$/.test(new URL(stay.rateSource).protocol), stay.name);
+    assert.match(stay.ratesReviewed, /^\d{4}-\d{2}-\d{2}$/, stay.name);
+    assert.equal(new Date(stay.ratesReviewed).toISOString().slice(0,10), stay.ratesReviewed);
+  }
+});

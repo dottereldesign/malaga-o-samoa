@@ -19,7 +19,7 @@ export function showHistory(page) {
       <ol class="history-events" role="list">${historyEvents.map(event => `
         <li class="history-event"><article class="history-entry">
           <div class="history-date">${event.date}</div>
-          <h3>${event.title}</h3>${illustration(event)}<p>${event.body}</p>
+          <h2>${event.title}</h2>${illustration(event)}<p>${event.body}</p>
           <a class="history-source" target="_blank" rel="noopener" href="${event.source}">${event.sourceName} ${icon("external", 12)}</a>
         </article></li>`).join("")}
       </ol>

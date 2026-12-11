@@ -148,7 +148,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     title: waypointLabel,
     alt: waypointLabel,
     zIndexOffset: 150,
-    icon: L.divIcon({ className: "demo-waypoint", iconSize: [14, 14], iconAnchor: [7, 7] }),
+    icon: L.divIcon({ className: "demo-waypoint", iconSize: [28, 28], iconAnchor: [14, 14] }),
   }).addTo(map);
   function setWaypoint(point) {
     waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(waypointLabel);
@@ -257,7 +257,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       onVisibleIsland(island);
     }
   }
-  function beginExploring() {
+  function beginExploring(event) {
+    if (event && (afterZoom || afterCrossing || locatingFlight)) {
+      const action = event.pointerType === "touch" ? "camera-touch"
+        : event.type === "wheel" ? "camera-wheel"
+        : event.type === "keydown" ? "camera-key" : "camera-input";
+      record("map",action,"cancelled");
+    }
     cancelQueuedPan();
     exploring = true;
     recordView();
@@ -319,6 +325,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   function fit(island, switching = false) {
     if (switching) record("map","island");
+    if (switching && (afterCrossing || locatingFlight)) record("map","camera-retarget","cancelled");
     cancelArrival();
     const departure = switching ? visibleCenter() : undefined;
     framedIsland = island;

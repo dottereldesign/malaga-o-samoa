@@ -345,7 +345,8 @@
   "Preferences": "Mana'oga",
   "Previous membership design": "Fuafuaga muamua a le sui auai",
   "Previous page": "Itulau muamua",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Totogi siaki aso 11 Tesema 2026. Fa'aaoga averesi fa'asalalauina tau amata amata i ituaiga potu. Fa'amaonia aso ma avanoa i le fanua.",
+  "Prices checked": "Aso na siaki ai tau",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Fa'aaoga averesi fa'asalalauina tau amata amata i ituaiga potu. Fa'amaonia aso ma avanoa i le fanua.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "O oloa, meafale ma meataulima e fefa'asoaa'i avanoa i le maketi e lata ane i le uafu. Ose nofoaga lelei muamua e va'ai i mea e tutupu ma fai e tagata i luga o le motu.",
   "Property listing": "Lisi fanua",
   "Property website": "Upega tafa'ilagi a meatotino",
@@ -608,5 +609,7 @@
   "Blue hour": "Itula lanumoana",
   "Jade currents": "Āu lanumeamata",
   "Amber glitter": "Pupula auro",
-  "Moonlit Pacific": "Pasefika i le susulu o le masina"
+  "Moonlit Pacific": "Pasefika i le susulu o le masina",
+  "Close other guide tabs and retry to finish updating device storage.": "Tapuni isi itulau o le taʻiala ma toe taumafai e faʻauma le faafouina o faamaumauga i lau masini.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ua faafou lenei malaga i se isi itulau o le taʻiala. Toe tatala le taʻiala e faaauau ai."
 }

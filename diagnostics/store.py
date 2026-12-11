@@ -74,6 +74,7 @@ def main():
             result["hourly"] = rows("cast(at/3600000 as integer)*3600000 AS hourMs,count(*) AS events,count(DISTINCT session) AS sessions,sum(result IN ('failed','denied','timeout','unavailable')) AS failures"," GROUP BY hourMs ORDER BY hourMs")
             result["delivery"] = rows("action,result,count(*) AS reports,sum(CASE WHEN metric='count' THEN value ELSE 0 END) AS count"," AND action IN ('drop','sync','install','activate') GROUP BY action,result")
         if op == "summary":
+            result["screenCoverage"] = rows("release,screen,count(*) AS events,count(DISTINCT session) AS sessions,sum(result IN ('failed','denied','timeout','unavailable')) AS failures", " GROUP BY release,screen ORDER BY release,screen")
             recent = rows("session", " AND screen='welcome' AND action IN ('continue-ready','ready') ORDER BY at DESC LIMIT 1")
             result["startup"] = []
             if recent:

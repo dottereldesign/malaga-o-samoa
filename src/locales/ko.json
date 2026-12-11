@@ -345,7 +345,8 @@
   "Preferences": "환경설정",
   "Previous membership design": "기존 멤버십 디자인",
   "Previous page": "이전 페이지",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "가격은 2026년 12월 11일에 확인되었습니다. 평균은 객실 유형 전반에 걸쳐 게시된 1박 시작 요금을 사용합니다. 숙박 시설에 날짜와 이용 가능 여부를 확인하세요.",
+  "Prices checked": "가격 확인일",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "평균은 객실 유형 전반에 걸쳐 게시된 1박 시작 요금을 사용합니다. 숙박 시설에 날짜와 이용 가능 여부를 확인하세요.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "부두 근처 시장에서는 농산물, 가정용품, 수공예품을 판매합니다. 섬에서 사람들이 무엇을 키우고 만드는지 볼 수 있는 좋은 첫 번째 장소입니다.",
   "Property listing": "부동산 목록",
   "Property website": "부동산 웹사이트",
@@ -608,5 +609,7 @@
   "Blue hour": "푸른 시간",
   "Jade currents": "비취빛 해류",
   "Amber glitter": "호박빛 윤슬",
-  "Moonlit Pacific": "달빛 아래 태평양"
+  "Moonlit Pacific": "달빛 아래 태평양",
+  "Close other guide tabs and retry to finish updating device storage.": "가이드의 다른 탭을 닫고 다시 시도해 기기 저장소 업데이트를 완료하세요.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "다른 탭에서 여행 정보가 업데이트되었습니다. 가이드를 다시 열어 계속하세요."
 }

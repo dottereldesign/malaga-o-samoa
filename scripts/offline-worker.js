@@ -104,7 +104,9 @@ async function health() {
   const cached = new Set((await (await caches.open(name)).keys()).map(k => k.url));
   const packs = {};
   for (const [group, files] of Object.entries(manifest.groups)) {
-    packs[group] = {total:files.length, cached:files.filter(f => cached.has(key(f))).length};
+    const present = files.filter(file => cached.has(key(file)));
+    const bytes = list => list.reduce((sum, file) => sum + manifest.sizes[file], 0);
+    packs[group] = {total:files.length, cached:present.length, bytes:bytes(files), cachedBytes:bytes(present)};
   }
   const coreReady = packs.core.cached === packs.core.total;
   const complete = Object.values(packs).every(p => p.cached === p.total);

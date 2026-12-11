@@ -842,7 +842,7 @@ test.describe("Handbook tools", () => {
       let darkest = 1;
       for (let i = 0; i < pixels.length; i += 4)
         darkest = Math.min(darkest, luminance(pixels[i], pixels[i+1], pixels[i+2]));
-      const colors = [...el.querySelectorAll("button, .history-date, h3, p, figcaption, a")];
+      const colors = [...el.querySelectorAll("button, .history-date, h2, p, figcaption, a")];
       return Math.min(...colors.map(node => {
         const style = getComputedStyle(node);
         const ink = cssLuminance(style.color);
@@ -1493,7 +1493,7 @@ test("guide translations cover stories, handbook content and localized search of
   for (const code of await picker.locator("option").evaluateAll(options => options.map(option => option.value))) {
     await picker.selectOption(code);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
-    await expect(page.locator("#tour-navigation h3").first()).toHaveText(code === "en" ? "Map" : readCatalog(code).Map);
+    await expect(page.locator("#tour-navigation h2").first()).toHaveText(code === "en" ? "Map" : readCatalog(code).Map);
   }
   await picker.selectOption("fr");
   await page.locator("#intro-next").click();

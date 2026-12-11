@@ -661,7 +661,7 @@ input {
     to { opacity: 1; transform: none; }
   }
 }
-.demo-waypoint { background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
+.demo-waypoint::before { content: ""; position: absolute; inset: 7px; background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
 .guide-sections { display: flex; flex-wrap: wrap; gap: 5px; }
 .guide-sections button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 18px; font: 600 12px/1.3 var(--sans); }
 .guide-sections [aria-pressed="true"] { background: var(--emerald); color: white; }
@@ -804,7 +804,7 @@ input {
 .tour-rows li:not(:is([data-reveal="divider"], [data-reveal="ready"])) .tour-divider { opacity: 0; }
 .tour-art > * { display: block; width: 54px; height: 54px; }
 .tour-art .saved-bloom { overflow: visible; }
-.tour-rows h3 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
+.tour-rows h2 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
 #tour-navigation:focus { outline: none; }
 @media (max-height: 690px) {
   .tour-rows li { grid-template-columns: 44px 1fr; gap: 12px; padding-block: 6px; }
@@ -820,7 +820,7 @@ input {
   .tour-rows li { grid-template-columns: 30px 1fr; gap: 6px; padding-block: 4px; }
   .tour-art > * { width: 30px; height: 30px; }
   .tour-rows p { font-size: 12px; }
-  .tour-rows h3 { font-size: 15px; }
+  .tour-rows h2 { font-size: 15px; }
   #tour-navigation { padding-block: 0; }
 }
 #app #tour { padding-inline: 0; padding-top: 0; }

@@ -13,19 +13,35 @@ const money = cents => "SAT " + (cents / 100).toFixed(2);
 const samoaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Apia", year: "numeric", month: "2-digit", day: "2-digit" });
 const samoaTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Pacific/Apia", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const prettyDate = date => new Date(date + "T12:00:00Z").toLocaleDateString(locale(), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const newerDatabase = "This trip was updated in another guide tab. Reopen the guide to continue.";
+const busyDatabase = "Close other guide tabs and retry to finish updating device storage.";
 let database;
 export function openDatabase(seedPacking = true) {
   if (!database) database = new Promise((resolve, reject) => {
     const request = indexedDB.open("malaga-trip-tools", 1);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error(busyDatabase));
+    };
     request.onupgradeneeded = () => {
+      if (blocked) { request.transaction.abort(); return; }
       for (const name of personalTools) {
         const store = request.result.createObjectStore(name, { keyPath: "id", autoIncrement: true });
         if (name === packing && seedPacking) starters.forEach(title => store.add({ title, checked: false }));
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => { database = undefined; reject(request.error); };
-  });
+    request.onsuccess = () => {
+      const db = request.result;
+      if (blocked) { db.close(); return; }
+      const connected = database;
+      const reset = () => { if (database === connected) database = undefined; };
+      db.onversionchange = () => { db.close(); reset(); };
+      db.onclose = reset;
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error.name === "VersionError" ? Error(newerDatabase) : request.error);
+  }).catch(error => { database = undefined; throw error; });
   return database;
 }
 async function access(name, mode, operation) {
@@ -36,7 +52,7 @@ async function access(name, mode, operation) {
       const tx = db.transaction(name, mode);
       const request = operation(tx.objectStore(name));
       tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new DOMException("Trip write interrupted", "AbortError"));
     });
     end();
     return result;
@@ -149,7 +165,12 @@ export async function showTripTool(root, name, places, saved) {
     panel.inert = true;
     status.textContent = "";
     try { await operation(); await refresh(); }
-    catch (error) { status.textContent = error.message?.startsWith("Choose a JPEG") ? error.message : "Couldn’t save on this device. Check available storage and try again."; render(); }
+    catch (error) {
+      const message = error?.message;
+      status.textContent = [busyDatabase,newerDatabase].includes(message) || message?.startsWith("Choose a JPEG")
+        ? message : "Couldn’t save on this device. Check available storage and try again.";
+      render();
+    }
     finally { panel.inert = false; }
   }
   list.onclick = e => {
@@ -162,5 +183,5 @@ export async function showTripTool(root, name, places, saved) {
     if (el.dataset.check) change(() => access(name, "readwrite", store => store.put({ ...row, checked: el.checked })));
   };
   try { await refresh(); }
-  catch { status.textContent = "Device storage is unavailable. Allow site storage to use this tool."; }
+  catch (error) { status.textContent = [busyDatabase,newerDatabase].includes(error?.message) ? error.message : "Device storage is unavailable. Allow site storage to use this tool."; }
 }

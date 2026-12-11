@@ -32,9 +32,9 @@ export function span(screen, action) {
   if (!recording) return () => {};
   const sampled = Math.random() < .1;
   const start = performance.now();
-  return (result = "ok") => {
+  return (result = "ok", fields = {}) => {
     if (sampled || result !== "ok") record(screen, action, result, {
-      ms: Math.round(performance.now() - start), sample: result === "ok" ? .1 : 1,
+      ...fields, ms: Math.round(performance.now() - start), sample: result === "ok" ? .1 : 1,
     });
   };
 }

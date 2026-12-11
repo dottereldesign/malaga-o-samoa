@@ -345,7 +345,8 @@
   "Preferences": "Na veika e taleitaki",
   "Previous membership design": "Na ituvatuva ni lewenilotu sa oti",
   "Previous page": "Tabana e liu",
-  "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.",
+  "Prices checked": "Tikinisiga ni vakadeitaki ni isau",
+  "Averages use published nightly starting rates across room types. Confirm dates and availability with the property.": "Na isau e vakaraitaki e kau mai na isau ni dua na bogi me baleta na veimataqali rumu. Vakadeitaka na tikinisiga kei na rumu e lala vei ira na itaukei ni vanua ni moce.",
   "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.": "Produce, household goods and handicrafts share space at the market near the wharf. It is a good first stop to see what people grow and make on the island.",
   "Property listing": "Lisi ni iyau",
   "Property website": "Mataveilawa ni iyau",
@@ -608,5 +609,7 @@
   "Blue hour": "Gauna karakarawa",
   "Jade currents": "Drodro drokadroka",
   "Amber glitter": "Serau koula",
-  "Moonlit Pacific": "Pasifika ena rarama ni vula"
+  "Moonlit Pacific": "Pasifika ena rarama ni vula",
+  "Close other guide tabs and retry to finish updating device storage.": "Sogota na vo ni taba ni idusidusi ka tovolea tale me vakacavari na vakavoui ni itukutuku ena nomu misini.",
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Sa vakavoui na ilakolako qo ena dua tale na taba. Dolava tale na idusidusi mo tomana."
 }

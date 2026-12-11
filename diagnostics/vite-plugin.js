@@ -1,6 +1,9 @@
 import {readFile} from "node:fs/promises";
 import {query,queryArgs} from "./storage.js";
 import {validEvent,uuid} from "./schema.js";
+import {labReports} from "./lab.js";
+import {guideRelease} from "../scripts/guide-release.mjs";
+import path from "node:path";
 
 const loopback = address => address==="::1" || address==="127.0.0.1" || address==="::ffff:127.0.0.1";
 const staticFiles = new Map([
@@ -11,6 +14,7 @@ const staticFiles = new Map([
 export function localDiagnostics() {
   let pending=0, started=0, used=0;
   function install(server) {
+    const checkout = guideRelease();
     const timer=setInterval(()=>query("purge").catch(()=>{}),3600000);
     timer.unref();
     server.httpServer?.once("close",()=>clearInterval(timer));
@@ -51,6 +55,12 @@ export function localDiagnostics() {
           return reply(200,await query("ingest",{},batch.events));
         }
         if (req.method!=="GET") return reply(405,{error:"method_not_allowed"});
+        if (route==="v1/lab") {
+          const current = server.config.isProduction
+            ? JSON.parse(await readFile(path.resolve(server.config.root, server.config.build.outDir, "guide-release.json"), "utf8")).commit
+            : checkout;
+          return reply(200,{current,reports:await labReports()});
+        }
         const id=route.startsWith("v1/incidents/")?route.slice(13):null;
         const op=id!==null?"incident":({"v1/summary":"summary","v1/health":"health","v1/errors":"errors","v1/slow-interactions":"slow"})[route];
         if (!op || (id!==null && !uuid.test(id))) return reply(404,{error:"not_found"});
