@@ -11,7 +11,7 @@ function strip(width, period, drawing, y = 813) {
 
 const doubleGleam = strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>');
 
-export function startLoader() {
+export function startLoader(radioStarted) {
   const loader = document.querySelector("#portrait-loader");
   const art = loader.querySelector("#lens-art");
   const flag = loader.querySelector(".loader-flag");
@@ -89,7 +89,7 @@ export function startLoader() {
       radioRevealed = true;
       revealStart();
       if (alreadyPainted) start.focus({ preventScroll: true });
-    }, alreadyPainted);
+    }, alreadyPainted, radioStarted);
   }
   function guideReady() {
     ready = true;

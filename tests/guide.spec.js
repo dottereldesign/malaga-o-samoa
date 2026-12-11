@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
 const stays = JSON.parse(readFileSync(new URL("../src/stays.json", import.meta.url), "utf8"));
 
+test.beforeEach(async ({page}, info) => {
+  if (info.title.startsWith("Sou Radio")) return;
+  await page.addInitScript(() => localStorage.setItem("sou-radio-enabled", "off"));
+});
+
 function mappedPlaces(page) {
   return page.locator("#map .placepin, #map .map-cluster").evaluateAll(markers =>
     markers.reduce((total, marker) => total + Number(marker.dataset.count || 1), 0));
@@ -36,8 +41,35 @@ async function findPlace(page, name) {
   await page.locator("#results [data-place]").first().click();
 }
 
-test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
+test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.clock.install();
+  await page.route("https://w.soundcloud.com/player/api.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `const Events = {READY:"ready", PLAY:"play", PLAY_PROGRESS:"progress", ERROR:"error", FINISH:"finish"};
+      window.SC = {Widget: Object.assign(() => {
+        const handlers = {};
+        window.sendPosition = ms => handlers.progress?.({currentPosition:ms});
+        return {bind(key, fn) { handlers[key] = fn; if (key === "ready") queueMicrotask(fn); },
+          unbind(key) { delete handlers[key]; }, play() { handlers.play?.(); }, pause() {}};
+      }, {Events})};`,
+  }));
+  await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
   await page.goto("./");
+  await page.waitForFunction(() => !!window.sendPosition);
+  await page.clock.fastForward(4000);
+  await page.evaluate(() => window.sendPosition(0));
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await page.evaluate(() => window.sendPosition(100));
+  await expect(page.locator(".loader-flag")).toBeVisible();
+});
+
+test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
+  await page.route("https://w.soundcloud.com/player/api.js", route => route.abort());
+  await page.goto("./");
+  await expect(page.getByRole("button", {name:"Retry"})).toBeVisible();
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await page.getByRole("button", {name:"Continue without music"}).click();
   const radio = page.locator(".sou-radio");
   await expect(radio).toBeVisible({timeout: 8000});
   for (const [width, height] of [[320,568], [568,320], [390,844]]) {
@@ -52,7 +84,9 @@ test("Sou Radio fits the welcome screen and remembers the Settings preference", 
   await expect(radio.locator(".radio-face")).toHaveCSS("border-top-width", "2px");
   await enterGuide(page);
   await page.getByRole("button", {name:"Settings"}).click();
-  await page.getByRole("checkbox", {name:"Sou Radio"}).uncheck();
+  const preference = page.getByRole("checkbox", {name:"Sou Radio"});
+  await preference.check();
+  await preference.uncheck();
   await page.reload();
   await expect(radio.getByRole("status").first()).toHaveText("Radio off");
 });

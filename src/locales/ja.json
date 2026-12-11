@@ -588,5 +588,7 @@
   "Playback unavailable": "再生できません",
   "Previous design": "前のデザイン",
   "Next design": "次のデザイン",
-  "Next song": "次の曲"
+  "Next song": "次の曲",
+  "Retry": "再試行",
+  "Continue without music": "音楽なしで続ける"
 }

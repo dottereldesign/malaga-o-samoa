@@ -42,23 +42,24 @@ export function setupRadio(player, enabled) {
   let generation = 0;
   let timeout;
   let loading = false;
-  let awaitingGesture = false;
-  function clearGestureRetry() {
-    awaitingGesture = false;
-    document.removeEventListener("click", retryOnGesture, true);
+  const unlock = document.querySelector("#radio-unlock");
+  const retry = unlock.querySelector("[data-radio-retry]");
+  let releaseIntro;
+  const firstPlayback = new Promise(resolve => { releaseIntro = resolve; });
+  const promptTimer = setTimeout(() => { if (releaseIntro) unlock.inert = false; }, 1500);
+  function allowIntro() {
+    if (!releaseIntro) return;
+    clearTimeout(promptTimer);
+    unlock.inert = true;
+    releaseIntro();
+    releaseIntro = null;
   }
-  function retryOnGesture(event) {
-    if (!event.isTrusted || play.contains(event.target) || skip.contains(event.target) || event.target === enabled) return;
-    if (enabled.checked && awaitingGesture) startFromGesture();
-  }
-  function startFromGesture() {
-    if (awaitingGesture) {
-      clearGestureRetry();
-      // Create the delegated player after the page has received user activation.
-      stop();
-    }
-    start();
-  }
+  unlock.querySelector("[data-radio-silent]").onclick = () => {
+    enabled.checked = false;
+    stop();
+    allowIntro();
+  };
+  retry.onclick = () => start();
   function sync() {
     const track = tracks[index];
     play.disabled = skip.disabled = !enabled.checked;
@@ -94,11 +95,13 @@ export function setupRadio(player, enabled) {
     const token = ++generation;
     const track = tracks[index];
     unavailable = false;
+    retry.hidden = true;
     active = !automatic;
     sync();
     function fail() {
       if (token !== generation) return;
       unavailable = true;
+      retry.hidden = false;
       stop();
     }
     try {
@@ -113,26 +116,36 @@ export function setupRadio(player, enabled) {
       if (token !== generation) return;
       frame = document.createElement("iframe");
       frame.className = "radio-stream";
-      frame.tabIndex = -1;
-      frame.setAttribute("aria-hidden", "true");
+      frame.title = track.title + " · SoundCloud";
+      if (!releaseIntro) {
+        frame.tabIndex = -1;
+        frame.setAttribute("aria-hidden", "true");
+      }
       frame.allow = "autoplay";
       frame.src = "https://w.soundcloud.com/player/?auto_play=false&url=" + encodeURIComponent(track.url);
-      document.body.append(frame);
+      (releaseIntro ? unlock.querySelector(".radio-native") : document.body).append(frame);
       widget = Widget(frame);
       widget.bind(Widget.Events.READY, () => {
         if (token !== generation) return;
         streamReady = true;
-        if (awaitingGesture) clearTimeout(timeout);
+        if (releaseIntro) clearTimeout(timeout);
         widget.play();
       });
       widget.bind(Widget.Events.PLAY, () => {
         if (token !== generation) return;
         loading = false;
         active = true;
-        clearGestureRetry();
+
         clearTimeout(timeout);
         sync();
       });
+      if (releaseIntro) {
+        widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
+          if (token !== generation || !(progress.currentPosition > 0)) return;
+          allowIntro();
+          widget.unbind(Widget.Events.PLAY_PROGRESS);
+        });
+      }
       widget.bind(Widget.Events.ERROR, fail);
       widget.bind(Widget.Events.FINISH, () => {
         if (token !== generation || !active) return;
@@ -146,14 +159,13 @@ export function setupRadio(player, enabled) {
     } catch { fail(); }
   }
   function playTrack(trackIndex) {
-    clearGestureRetry();
     stop();
     index = trackIndex;
     audio.currentTime = 0;
     start();
   }
   play.onclick = () => {
-    if (!active) return startFromGesture();
+    if (!active) return start();
     if (!streamReady) return stop();
     active = false;
     clearTimeout(timeout);
@@ -164,14 +176,11 @@ export function setupRadio(player, enabled) {
   audio.onended = () => { if (enabled.checked && active && tracks[index].src) playTrack(0); };
   enabled.onchange = () => {
     localStorage.setItem("sou-radio-enabled", enabled.checked ? "on" : "off");
-    clearGestureRetry();
     stop();
     if (enabled.checked) start();
   };
   sync();
-  if (enabled.checked) {
-    awaitingGesture = true;
-    document.addEventListener("click", retryOnGesture, true);
-    start(true);
-  }
+  if (enabled.checked) start(true);
+  else allowIntro();
+  return firstPlayback;
 }

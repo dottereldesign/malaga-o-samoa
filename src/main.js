@@ -9,6 +9,7 @@ import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { fillStayDirectory, stayPoints, staysOn } from "./stays.js";
 import { startLoader } from "./loader.js";
+import { setupRadio, vocalTracks } from "./sou-radio.js";
 import { setupNavSounds } from "./nav-sounds.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { atlas } from "./atlas.js";
@@ -38,7 +39,9 @@ try {
 function persistSaved() {
   try { localStorage.setItem("malaga-saved", JSON.stringify([...saved])); } catch {}
 }
-const guideReady = startLoader();
+const settingsPanel = $("#settings-template").content.firstElementChild;
+const radioStarted = setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
+const guideReady = startLoader(radioStarted);
 let maps;
 const navTabs = [
   ["Map", "island-map"],
@@ -317,9 +320,6 @@ function results() {
     "searchpage",
   );
 }
-import { setupRadio, vocalTracks } from "./sou-radio.js";
-const settingsPanel = $("#settings-template").content.firstElementChild;
-setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const creditGroups = [
   ["Map & visitor services", [
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
@@ -487,5 +487,4 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
       .register(import.meta.env.BASE_URL + "sw.js")
       .catch(() => {}),
   );
-if (document.readyState === "complete") guideReady();
-else window.addEventListener("load", guideReady, { once: true });
+guideReady();
