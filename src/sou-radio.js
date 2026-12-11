@@ -1,11 +1,31 @@
-import { createElement, Play, Pause } from "lucide";
+import { createElement, Play, Pause, SkipForward } from "lucide";
 import { icon } from "./icons.js";
 import "./sou-radio.css";
+
+export const vocalTracks = [
+  ["Laʻu Rosa Matala", "PUSIKI", "pusiki-lau-rosa-matala"],
+  ["Le Aute Samoa", "Island Vibes", "island-vibes-le-aute-samoa"],
+  ["O Aʻu Na Ou Taʻoto", "Vaniah Toloa", "vaniah-toloa-o-au-na-ou-taoto"],
+  ["SOSO MAI", "Mr. Kupa, Vera Wilson & Kid99", "mr-kupa-vera-wilson-kid99-soso"],
+  ["Ta Fia Iloa", "Island Vibes", "island-vibes-ta-fia-iloa"],
+].map(([title, artist, slug]) => ({title, artist, url: "https://soundcloud.com/precise-samoa/" + slug}));
+
+let widgetApi;
+function loadWidgetApi() {
+  if (!widgetApi) widgetApi = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://w.soundcloud.com/player/api.js";
+    script.onload = () => resolve(window.SC.Widget);
+    script.onerror = () => { widgetApi = undefined; script.remove(); reject(new Error("SoundCloud unavailable")); };
+    document.head.append(script);
+  });
+  return widgetApi;
+}
 
 const tracks = [{
   title: "Sāmoa Tūlaʻi",
   src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a6/Samoa_Tula%CA%BBi.ogg/Samoa_Tula%CA%BBi.ogg.mp3",
-}];
+}, ...vocalTracks];
 
 export function setupRadio(player, enabled) {
   const audio = new Audio();
@@ -31,25 +51,103 @@ export function setupRadio(player, enabled) {
       renderLook();
     };
   }
+  const skip = player.querySelector(".radio-skip");
+  const source = player.querySelector(".radio-source");
+  skip.replaceChildren(createElement(SkipForward, {width: 16, height: 16, "aria-hidden": true}));
+  let active = false;
+  let unavailable = false;
+  let frame;
+  let widget;
+  let streamReady = false;
+  let generation = 0;
+  let timeout;
   function sync() {
-    play.disabled = !tracks.length || !enabled.checked;
-    play.setAttribute("aria-label", audio.paused ? "Play music" : "Pause music");
-    play.replaceChildren(createElement(audio.paused ? Play : Pause, { width: 17, height: 17, "aria-hidden": true }));
-    status.textContent = enabled.checked ? tracks[index]?.title || "No tracks available" : "Radio off";
+    const track = tracks[index];
+    play.disabled = skip.disabled = !enabled.checked;
+    play.setAttribute("aria-label", active ? "Pause music" : "Play music");
+    play.replaceChildren(createElement(active ? Pause : Play, {width: 17, height: 17, "aria-hidden": true}));
+    status.textContent = !enabled.checked ? "Radio off" : unavailable ? "Playback unavailable" : track.title;
+    source.hidden = !track.url || !enabled.checked;
+    if (track.url) {
+      source.href = track.url;
+      source.textContent = track.artist + " · SoundCloud";
+    }
+  }
+  function stop() {
+    generation++;
+    clearTimeout(timeout);
+    active = false;
+    audio.pause();
+    if (widget) widget.pause();
+    if (frame) frame.remove();
+    frame = widget = undefined;
+    streamReady = false;
+    sync();
   }
   async function start() {
-    if (!tracks.length || !enabled.checked) return;
-    if (audio.getAttribute("src") !== tracks[index].src) audio.src = tracks[index].src;
-    try { await audio.play(); }
-    catch (error) { if (error.name !== "AbortError") status.textContent = "Playback unavailable"; }
+    if (!enabled.checked) return;
+    if (widget && streamReady) {
+      active = true;
+      sync();
+      widget.play();
+      return;
+    }
+    const token = ++generation;
+    const track = tracks[index];
+    unavailable = false;
+    active = true;
+    sync();
+    function fail() {
+      if (token !== generation) return;
+      unavailable = true;
+      stop();
+    }
+    try {
+      if (track.src) {
+        if (audio.getAttribute("src") !== track.src) audio.src = track.src;
+        await audio.play();
+        return;
+      }
+      timeout = setTimeout(fail, 20000);
+      const Widget = await loadWidgetApi();
+      if (token !== generation) return;
+      frame = document.createElement("iframe");
+      frame.className = "radio-stream";
+      frame.tabIndex = -1;
+      frame.setAttribute("aria-hidden", "true");
+      frame.allow = "autoplay";
+      frame.src = "https://w.soundcloud.com/player/?auto_play=false&url=" + encodeURIComponent(track.url);
+      document.body.append(frame);
+      widget = Widget(frame);
+      widget.bind(Widget.Events.READY, () => {
+        if (token !== generation) return;
+        streamReady = true;
+        widget.play();
+      });
+      widget.bind(Widget.Events.PLAY, () => { if (token === generation) clearTimeout(timeout); });
+      widget.bind(Widget.Events.ERROR, fail);
+      widget.bind(Widget.Events.FINISH, () => { if (token === generation) next(); });
+    } catch { fail(); }
   }
-  play.onclick = () => audio.paused ? start() : audio.pause();
-  audio.onplay = audio.onpause = sync;
-  audio.onended = () => { index = (index + 1) % tracks.length; start(); };
+  function next() {
+    stop();
+    index = (index + 1) % tracks.length;
+    audio.currentTime = 0;
+    start();
+  }
+  play.onclick = () => {
+    if (!active) return start();
+    if (!streamReady) return stop();
+    active = false;
+    clearTimeout(timeout);
+    widget.pause();
+    sync();
+  };
+  skip.onclick = next;
+  audio.onended = () => { if (enabled.checked && active && tracks[index].src) next(); };
   enabled.onchange = () => {
     localStorage.setItem("sou-radio-enabled", enabled.checked ? "on" : "off");
-    if (!enabled.checked) audio.pause();
-    sync();
+    stop();
   };
   renderLook();
   sync();

@@ -317,7 +317,7 @@ function results() {
     "searchpage",
   );
 }
-import { setupRadio } from "./sou-radio.js";
+import { setupRadio, vocalTracks } from "./sou-radio.js";
 const settingsPanel = $("#settings-template").content.firstElementChild;
 setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const creditGroups = [
@@ -336,7 +336,7 @@ const creditGroups = [
   ["Sou Radio", [[
     "Sāmoa Tūlaʻi · Sauni Iiga Kuresa", "https://commons.wikimedia.org/wiki/File:Samoa_Tula%CA%BBi.ogg",
     `nationalanthems.info · Wikimedia Commons · ${link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0")}`,
-  ]]],
+  ], ...vocalTracks.map(track => [track.title + " · " + track.artist, track.url, "Precise Samoa · SoundCloud"])]],
   ["Travel & trip tools", tripSources],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
     byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
