@@ -2,8 +2,10 @@ import { createElement, Play, Pause } from "lucide";
 import { icon } from "./icons.js";
 import "./sou-radio.css";
 
-// Add tracks only once the composition and recording are cleared for app use.
-const tracks = [];
+const tracks = [{
+  title: "Sāmoa Tūlaʻi",
+  src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a6/Samoa_Tula%CA%BBi.ogg/Samoa_Tula%CA%BBi.ogg.mp3",
+}];
 
 export function setupRadio(player, enabled) {
   const audio = new Audio();

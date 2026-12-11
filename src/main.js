@@ -333,6 +333,10 @@ const creditGroups = [
     : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]])],
   ["Handbook", [...historyEvents.map(e => [e.title, e.source]), ...notes.filter(n => n.group !== "Island history").map(n => [n.title, n.url])]],
   ["Samoan language", phraseSources],
+  ["Sou Radio", [[
+    "Sāmoa Tūlaʻi · Sauni Iiga Kuresa", "https://commons.wikimedia.org/wiki/File:Samoa_Tula%CA%BBi.ogg",
+    `nationalanthems.info · Wikimedia Commons · ${link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0")}`,
+  ]]],
   ["Travel & trip tools", tripSources],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
     byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
