@@ -741,7 +741,10 @@ input {
 .tour-controls[data-expanded="true"] #intro-next { left: calc(100% - 46px); width: 92px; }
 .tour-controls[data-expanded="true"] #tour-back { left: 23px; opacity: 1; filter: none; }
 .tour-controls[data-expanded="true"] .tour-dots { left: 44%; opacity: 1; filter: none; }
-.tour-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+.tour-body { position: relative; overflow: clip; min-height: 0; }
+.tour-pane { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--pane-top, 10px) var(--tour-inset) 0; overflow: hidden auto; }
+.tour-pane:has(> [hidden]) { display: none; }
+.tour-pane:has(> #tour-location) { padding: 0; }
 .tour-step { margin-block: auto; padding: 8px 0; }
 .tour-step h2 { font: 600 clamp(26px, 7vw, 36px)/1.06 var(--serif); margin: 0 0 16px; }
 .tour-step[tabindex="-1"]:focus,
@@ -777,8 +780,8 @@ input {
   .tour-rows h3 { font-size: 15px; }
   #tour-navigation { padding-block: 0; }
 }
-#tour:has(#tour-location:not([hidden])) { padding-inline: 0; padding-top: 0; }
-#tour:has(#tour-location:not([hidden])) .tour-bottom { margin-inline: var(--tour-inset); }
+#app #tour { padding-inline: 0; padding-top: 0; }
+#tour .tour-bottom { margin-inline: var(--tour-inset); }
 #tour-location { position: relative; flex: 1; min-height: 0; margin: 0; padding: 0; }
 .tour-atlas {
   position: absolute; inset: 0; margin: 0; overflow: hidden; background: #002b7e;
@@ -854,7 +857,7 @@ input {
 .benefit-mark.included { color: #187345; }
 .benefit-mark.excluded { color: #ce1126; }
 @media (max-height: 640px) {
-  #tour { gap: 4px; padding-block: 4px; }
+  #tour { --pane-top: 4px; gap: 4px; padding-block: 4px; }
   #tour-membership { padding: 0; }
   .offer-heading { margin-bottom: 2px; }
   .offer-benefits td { padding-block: 1px; font-size: 12px; }
@@ -863,7 +866,7 @@ input {
   .offer-benefits td { padding-block: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  #tour { --tour-inset: 10px; padding: 3px var(--tour-inset); }
+  #tour { --tour-inset: 10px; --pane-top: 3px; padding: 3px var(--tour-inset); }
   #tour-membership { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 8px; }
   .offer-heading { display: block; }
   .offer-heading h2 { font-size: 20px; }

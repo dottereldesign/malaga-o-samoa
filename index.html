@@ -63,58 +63,66 @@
       <section id="page" hidden></section>
       <section id="tour" aria-label="Guide introduction" hidden>
         <div class="tour-body">
-          <section class="tour-step" id="tour-navigation" aria-label="Guide navigation" tabindex="-1">
-            <ul class="tour-rows">
-              <li><span class="tour-art" aria-hidden="true"></span><div><h3>Map</h3><p>Explore Upolu and Savaiʻi. Tap a pin to discover a beach, market or village along the way.</p></div></li>
-              <li><span class="tour-art" aria-hidden="true"></span><div><h3>Handbook</h3><p>Learn a Samoan phrase, look up village etiquette or check the currency before you head out.</p></div></li>
-              <li><span class="tour-art" aria-hidden="true"></span><div><h3>Saved</h3><p>Keep the places you’d like to visit together so you can find them again on your trip.</p></div></li>
-              <li><span class="tour-art" aria-hidden="true"></span><div><h3>Menu</h3><p>Open Travel &amp; Accommodation to browse travel agents and start planning your stay.</p></div></li>
-            </ul>
-          </section>
-          <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
-            <figure class="tour-atlas">
-              <div class="tour-map-camera">
-                <img src="./assets/map-kingdom-hexes-dry.svg" alt="Savaiʻi to the northwest and Upolu to the southeast" />
-                <span class="tour-island savaii">Savaiʻi</span><span class="tour-island upolu">Upolu</span>
-                <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-navigation" aria-label="Guide navigation" tabindex="-1">
+              <ul class="tour-rows">
+                <li><span class="tour-art" aria-hidden="true"></span><div><h3>Map</h3><p>Explore Upolu and Savaiʻi. Tap a pin to discover a beach, market or village along the way.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h3>Handbook</h3><p>Learn a Samoan phrase, look up village etiquette or check the currency before you head out.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h3>Saved</h3><p>Keep the places you’d like to visit together so you can find them again on your trip.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h3>Menu</h3><p>Open Travel &amp; Accommodation to browse travel agents and start planning your stay.</p></div></li>
+              </ul>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
+              <figure class="tour-atlas">
+                <div class="tour-map-camera">
+                  <img src="./assets/map-kingdom-hexes-dry.svg" alt="Savaiʻi to the northwest and Upolu to the southeast" />
+                  <span class="tour-island savaii">Savaiʻi</span><span class="tour-island upolu">Upolu</span>
+                  <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
+                </div>
+              </figure>
+              <div id="tour-map-tips" aria-live="polite" hidden>
+                <div class="map-tip" data-tip="filter" hidden>
+                  <span class="tip-control" aria-hidden="true" data-map-icon="filter"></span>
+                  <span class="tip-caption" hidden>Tap the sliders to filter the map by category.</span>
+                </div>
+                <div class="map-tip" data-tip="location" hidden>
+                  <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
+                  <span class="tip-caption" hidden>Tap the compass anytime to bring your location back into view.</span>
+                </div>
               </div>
-            </figure>
-            <div id="tour-map-tips" aria-live="polite" hidden>
-              <div class="map-tip" data-tip="filter" hidden>
-                <span class="tip-control" aria-hidden="true" data-map-icon="filter"></span>
-                <span class="tip-caption" hidden>Tap the sliders to filter the map by category.</span>
+              <button class="secondary" id="tour-locate">Use my location</button>
+              <span role="status" id="tour-position" class="visually-hidden"></span>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-places" hidden>
+              <h2 tabindex="-1">A pin opens a place</h2>
+              <p>Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.</p>
+              <div class="tour-place">
+                <span class="save"><img src="./assets/frangipani.svg" width="20" height="20" alt="" />Save</span>
+                <h3>Lalomanu</h3><small>Upolu · Beach</small>
+                <div class="tour-place-actions"><span data-glyph="book">Read story</span><span data-glyph="info">Visitor info</span></div>
               </div>
-              <div class="map-tip" data-tip="location" hidden>
-                <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
-                <span class="tip-caption" hidden>Tap the compass anytime to bring your location back into view.</span>
+              <p>Tap <strong>Save</strong> on a place card to keep that stop in <strong>Saved</strong>. Tap again to remove it.</p>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-membership" hidden>
+              <div class="offer-heading">
+                <h2 tabindex="-1">Membership</h2>
+                <p class="offer-price"><strong>$4.95</strong> / month</p>
               </div>
-            </div>
-            <button class="secondary" id="tour-locate">Use my location</button>
-            <span role="status" id="tour-position" class="visually-hidden"></span>
-          </section>
-          <section class="tour-step" id="tour-places" hidden>
-            <h2 tabindex="-1">A pin opens a place</h2>
-            <p>Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.</p>
-            <div class="tour-place">
-              <span class="save"><img src="./assets/frangipani.svg" width="20" height="20" alt="" />Save</span>
-              <h3>Lalomanu</h3><small>Upolu · Beach</small>
-              <div class="tour-place-actions"><span data-glyph="book">Read story</span><span data-glyph="info">Visitor info</span></div>
-            </div>
-            <p>Tap <strong>Save</strong> on a place card to keep that stop in <strong>Saved</strong>. Tap again to remove it.</p>
-          </section>
-          <section class="tour-step" id="tour-membership" hidden>
-            <div class="offer-heading">
-              <h2 tabindex="-1">Membership</h2>
-              <p class="offer-price"><strong>$4.95</strong> / month</p>
-            </div>
-            <table class="offer-benefits" aria-label="Guide features by plan">
-              <thead><tr>
-                <th scope="col">Free</th>
-                <th scope="col">Membership</th>
-              </tr></thead>
-              <tbody></tbody>
-            </table>
-          </section>
+              <table class="offer-benefits" aria-label="Guide features by plan">
+                <thead><tr>
+                  <th scope="col">Free</th>
+                  <th scope="col">Membership</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </section>
+          </div>
         </div>
         <div class="tour-bottom">
           <span id="tour-count" class="visually-hidden"></span>

@@ -134,15 +134,13 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     const last = index === steps.length - 1;
     nextLabel.firstElementChild.textContent = last ? "Finished" : "Next";
     next.setAttribute("aria-label", index === 0 ? "Get Started" : last ? "Finished" : "Next");
-    const body = tour.querySelector(".tour-body");
-    body.scrollTop = 0;
+    steps[index].parentElement.scrollTop = 0;
     (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
   }
 
   async function dock() {
     const starts = icons.map(item => item.getBoundingClientRect());
     icons.forEach((item, i) => navButtons[i].prepend(item));
-    steps[0].style.visibility = "hidden";
     app.dataset.intro = "docking";
     await Promise.all(icons.map((svg, i) => {
       const from = starts[i], to = svg.getBoundingClientRect();
@@ -153,7 +151,32 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
         { transform: "none" },
       ], 620, i * 35);
     }));
-    steps[0].style.visibility = "";
+  }
+
+  async function slideTo(index) {
+    const outgoing = steps[step];
+    const direction = index > step ? 1 : -1;
+    const incoming = steps[index];
+    showStep(index);
+    if (index === 0) revealRows();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Both pages keep their own layout and scroll position as they cross the viewport.
+    outgoing.inert = true;
+    outgoing.hidden = false;
+    const timing = { duration: 500, easing: "cubic-bezier(.45, 0, .18, 1)", fill: "both" };
+    const translate = n => ({ transform: `translateX(${n * 100}%)` });
+    const animations = [
+      outgoing.parentElement.animate([translate(0), translate(-direction)], timing),
+      incoming.parentElement.animate([translate(direction), translate(0)], timing),
+    ];
+    try {
+      await Promise.all(animations.map(animation => animation.finished));
+    } finally {
+      outgoing.hidden = true;
+      outgoing.inert = false;
+      animations.forEach(animation => animation.cancel());
+    }
   }
 
   async function finish() {
@@ -176,29 +199,26 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       return;
     }
     back.disabled = next.disabled = true;
-    if (step === 0) {
-      stopReveal();
-      dots[0].dataset.current = "true";
-      controls.dataset.expanded = "true";
-      await dock();
-    }
     if (step === steps.length - 1) {
       await finish();
     } else {
+      if (step === 0) stopReveal();
+      const docking = step === 0 ? dock() : null;
+      await Promise.all([docking, slideTo(step + 1)]);
       app.dataset.intro = "tour";
-      showStep(step + 1);
     }
     back.disabled = next.disabled = false;
   }
 
   next.onclick = advance;
-  back.onclick = () => {
+  back.onclick = async () => {
+    back.disabled = next.disabled = true;
     if (step === 1) {
       app.dataset.intro = "assembling";
       rows.forEach((row, i) => row.querySelector(".tour-art").append(icons[i]));
     }
-    showStep(step - 1);
-    if (step === 0) revealRows();
+    await slideTo(step - 1);
+    back.disabled = next.disabled = false;
   };
   app.addEventListener("welcome-finished", async () => {
     next.disabled = true;

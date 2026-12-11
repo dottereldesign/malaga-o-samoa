@@ -649,6 +649,29 @@ test("four-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator(".header-wordmark")).toBeVisible();
 });
 
+test("onboarding pages slide in opposite directions on Next and Back", async ({page}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const next = page.locator("#intro-next");
+  await next.click();
+  await page.locator("#tour-locate").click();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [control, target, start] of [
+    [next, "#tour-places", "translateX(100%)"],
+    [page.locator("#tour-back"), "#tour-location", "translateX(-100%)"],
+  ]) {
+    const frames = await control.evaluate((button, selector) => {
+      button.click();
+      return document.querySelector(selector).parentElement.getAnimations()[0]
+        .effect.getKeyframes().map(frame => frame.transform);
+    }, target);
+    expect(frames).toEqual([start, "translateX(0%)"]);
+    await expect(next).toBeEnabled();
+    await expect(page.locator(".tour-step:visible")).toHaveCount(1);
+    await expect(page.locator(target)).toBeVisible();
+  }
+});
+
 test("onboarding footer stays anchored as the controls and step dots change", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
@@ -710,7 +733,7 @@ test("the first tour step fits mobile screens and uses the app emerald", async (
   await expect(next).toHaveCSS("background-color", emerald);
   for (const [width,height] of [[320,568],[375,667],[390,844],[844,390],[568,320]]) {
     await page.setViewportSize({width,height});
-    const body = page.locator(".tour-body");
+    const body = page.locator(".tour-pane:visible");
     expect(await body.evaluate(el => el.scrollHeight - el.clientHeight), width + "px").toBeLessThanOrEqual(1);
     await expect(page.locator(".tour-rows li").last()).toBeInViewport();
     await expect(next).toBeInViewport();
@@ -744,7 +767,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await expect(next).toHaveAccessibleName("Finished");
   for (const [width, height] of [[844, 390], [320, 568], [390, 844]]) {
     await page.setViewportSize({width, height});
-    const body = page.locator(".tour-body");
+    const body = page.locator(".tour-pane:visible");
     expect(await body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     await expect(page.getByRole("heading", {name:"Membership", exact:true})).toBeInViewport();
     await expect(page.getByRole("row").filter({hasText:"Travel journal"})).toBeInViewport();
