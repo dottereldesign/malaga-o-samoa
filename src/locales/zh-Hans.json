@@ -430,8 +430,6 @@
   "Tap": "点击",
   "Tap Save on a place card to keep it here for your trip.": "点击保存在地点卡上，将其保留在您的旅行中。",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "点击数字即可放大并显示分组的地点。点击带插图的图钉即可打开其卡片、阅读其故事或查找访客信息。",
-  "Tap the compass anytime to bring your location back into view.": "随时点击指南针即可重新显示您的位置。",
-  "Tap the sliders to filter the map by category.": "点击滑块可按类别过滤地图。",
   "Taxi stands": "的士站",
   "Ten": "十",
   "Ten tālā": "十塔拉",
@@ -579,5 +577,10 @@
   "Marker": "标记",
   "Close popup": "关闭弹窗",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}。这幅 ImageGen 素描的参考照片。原作及改编：",
-  "No matching phrases. Try a shorter word.": "没有找到匹配的短语。请尝试更短的词。"
+  "No matching phrases. Try a shorter word.": "没有找到匹配的短语。请尝试更短的词。",
+  "Map icon style": "地图图标样式",
+  "Previous icon style": "上一种图标样式",
+  "Next icon style": "下一种图标样式",
+  "Filter places by category here.": "在这里按类别筛选地点。",
+  "Tap here anytime to see your location on the map.": "随时点按这里，在地图上查看你的位置。"
 }

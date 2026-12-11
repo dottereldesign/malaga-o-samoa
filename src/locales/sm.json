@@ -430,8 +430,6 @@
   "Tap": "Tap",
   "Tap Save on a place card to keep it here for your trip.": "Tap Save on a place card e teu ai iinei mo lau malaga.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Tap se numera e fa'asolo i totonu ma fa'aalia nofoaga o lo'o fa'apotopotoina iina. Tap se pine fa'ata'ita'i e tatala ai lana kata, faitau lana tala pe su'e fa'amatalaga asiasi.",
-  "Tap the compass anytime to bring your location back into view.": "Tap le tapasa i so'o se taimi e toe fa'afo'i ai lou tulaga.",
-  "Tap the sliders to filter the map by category.": "Ta'omi mea fa'ase'e e fa'amama le fa'afanua i vaega.",
   "Taxi stands": "Tu'u taxi",
   "Ten": "Sefulu",
   "Ten tālā": "Sefulu tālā",
@@ -579,5 +577,10 @@
   "Marker": "Fa‘ailoga",
   "Close popup": "Tapuni fa‘amatalaga",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Ata na fa‘avae ai lenei ata tusi a ImageGen. Ata muamua ma le ata ua fetu‘una‘i:",
-  "No matching phrases. Try a shorter word.": "E leai ni fasifuaitau na maua. Taumafai se upu pu‘upu‘u."
+  "No matching phrases. Try a shorter word.": "E leai ni fasifuaitau na maua. Taumafai se upu pu‘upu‘u.",
+  "Map icon style": "Foliga o fa‘ailoga o le fa‘afanua",
+  "Previous icon style": "Foliga muamua",
+  "Next icon style": "Foliga e soso‘o ai",
+  "Filter places by category here.": "Filifili i inei nofoaga e tusa ma o latou ituaiga.",
+  "Tap here anytime to see your location on the map.": "O‘omi i inei e va‘ai ai lou nofoaga i le fa‘afanua."
 }

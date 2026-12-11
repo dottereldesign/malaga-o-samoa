@@ -430,8 +430,6 @@
   "Tap": "Tik",
   "Tap Save on a place card to keep it here for your trip.": "Tik op Opslaan op een plaatskaart om deze hier te bewaren voor uw reis.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Tik op een getal om in te zoomen en de daar gegroepeerde plaatsen weer te geven. Tik op een geïllustreerde pin om de kaart te openen, het verhaal te lezen of bezoekersinformatie te vinden.",
-  "Tap the compass anytime to bring your location back into view.": "Tik op elk gewenst moment op het kompas om uw locatie weer in beeld te brengen.",
-  "Tap the sliders to filter the map by category.": "Tik op de schuifregelaars om de kaart op categorie te filteren.",
   "Taxi stands": "Taxistandplaatsen",
   "Ten": "Tien",
   "Ten tālā": "Tien tala",
@@ -579,5 +577,10 @@
   "Marker": "Markering",
   "Close popup": "Pop-up sluiten",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Referentiefoto voor deze ImageGen-schets. Origineel en bewerking:",
-  "No matching phrases. Try a shorter word.": "Geen uitdrukkingen gevonden. Probeer een korter woord."
+  "No matching phrases. Try a shorter word.": "Geen uitdrukkingen gevonden. Probeer een korter woord.",
+  "Map icon style": "Stijl van kaartpictogrammen",
+  "Previous icon style": "Vorige pictogramstijl",
+  "Next icon style": "Volgende pictogramstijl",
+  "Filter places by category here.": "Filter hier plaatsen op categorie.",
+  "Tap here anytime to see your location on the map.": "Tik hier om je locatie op de kaart te zien."
 }

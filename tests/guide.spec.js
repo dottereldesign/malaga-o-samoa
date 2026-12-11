@@ -1357,3 +1357,23 @@ test("guide translations cover stories, handbook content and localized search of
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator(".tour-start-label")).toHaveText(french["Get Started"]);
 });
+
+test("map icon pairs cycle together and persist on reopening", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const picker = page.locator("#map-icon-picker");
+  const filters = new Set(), locations = new Set();
+  for (let i = 1; i <= 10; i++) {
+    await expect(picker.locator("output")).toHaveText(i + " / 10");
+    filters.add(await page.locator("#activity-filter").innerHTML());
+    locations.add(await page.locator("#locate").innerHTML());
+    await picker.locator('[data-cycle="1"]').click();
+  }
+  expect(filters.size).toBe(10);
+  expect(locations.size).toBe(10);
+  await expect(picker.locator("output")).toHaveText("1 / 10");
+  await picker.locator('[data-cycle="-1"]').click();
+  await page.reload();
+  await expect(picker.locator("output")).toHaveText("10 / 10");
+  expect(await page.locator('[data-tip="filter"] .tip-control').innerHTML()).toBe(await page.locator("#activity-filter").innerHTML());
+});

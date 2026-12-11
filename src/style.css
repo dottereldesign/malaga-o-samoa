@@ -158,6 +158,15 @@ header {
   bottom: 12px; left: 50%; transform: translateX(-50%);
   display: grid; justify-items: center; gap: 4px;
 }
+#map-icon-picker {
+  display: flex; align-items: center; border-radius: 20px; background: white;
+  box-shadow: 0 2px 8px #13274840; color: #263d39;
+}
+#map-icon-picker button {
+  display: grid; place-items: center; width: 38px; height: 34px;
+  padding: 0; border: 0; border-radius: 20px; background: transparent; color: inherit;
+}
+#map-icon-picker output { font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
 #islands {
   display: flex; gap: 2px; padding: 3px; background: #eef0f3; color: #55616a;
   border-radius: 9px; box-shadow: 0 2px 8px #13274840;

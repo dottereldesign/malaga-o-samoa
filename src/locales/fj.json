@@ -430,8 +430,6 @@
   "Tap": "Tap",
   "Tap Save on a place card to keep it here for your trip.": "Tap Maroroya ena dua na kadi ni vanua me maroroi kina eke me baleta na nomu ilakolako.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Tabaka e dua na naba me vakalevutaki ka vakaraitaka na veivanua e vakailawalawataki e kea. Tabaka e dua na pini vakaraitaki me dolava na kena kadi, wilika na kena italanoa se kunea na itukutuku ni veisiko.",
-  "Tap the compass anytime to bring your location back into view.": "Tabaka na kampasi ena dua na gauna me kauta lesu mai na nomu vanua ki na rai.",
-  "Tap the sliders to filter the map by category.": "Tabaka na sliders me vakasavasavataki kina na mape ena veimataqali.",
   "Taxi stands": "Vanua ni tekisi",
   "Ten": "Tini",
   "Ten tālā": "Tini na tāla",
@@ -579,5 +577,10 @@
   "Marker": "iVakatakilakila",
   "Close popup": "Sogota na itukutuku",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Oqo na itaba a vakayagataki me droinitaki kina na iyaloyalo ena ImageGen. Na kena itekitekivu kei na kena veisau:",
-  "No matching phrases. Try a shorter word.": "Sega ni kune na matavosa. Tovolea e dua na vosa lekaleka."
+  "No matching phrases. Try a shorter word.": "Sega ni kune na matavosa. Tovolea e dua na vosa lekaleka.",
+  "Map icon style": "iRairai ni ivakatakilakila ni mape",
+  "Previous icon style": "iRairai e liu",
+  "Next icon style": "iRairai ka tarava",
+  "Filter places by category here.": "Digitaka eke na vanua me vaka na kena mataqali.",
+  "Tap here anytime to see your location on the map.": "Tabaka eke mo raica na vanua o tiko kina ena mape."
 }

@@ -1,3 +1,4 @@
+import { setupMapIcons } from "./map-action-icons.js";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { showCurrency } from "./currency.js";
@@ -58,9 +59,11 @@ let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
 const matchesActivity = p => !activity || (activity === "Tours & activities"
   ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
-for (const control of document.querySelectorAll("[data-map-icon]")) {
-  control.innerHTML = guideIcon(control.dataset.mapIcon);
+const mapIconPicker = $("#map-icon-picker");
+for (const button of mapIconPicker.querySelectorAll("button")) {
+  button.innerHTML = icon(button.dataset.cycle === "-1" ? "prev" : "next", 16);
 }
+setupMapIcons(mapIconPicker);
 const filterButton = $("#activity-filter");
 const islandButtons = document.querySelectorAll("#islands [data-island]");
 let visibleIsland = selected.island;

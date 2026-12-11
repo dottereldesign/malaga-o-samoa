@@ -430,8 +430,6 @@
   "Tap": "Appuyez sur",
   "Tap Save on a place card to keep it here for your trip.": "Appuyez sur Enregistrer sur un marque-place pour le conserver ici pour votre voyage.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Appuyez sur un numéro pour zoomer et révéler les lieux qui y sont regroupés. Appuyez sur une épingle illustrée pour ouvrir sa carte, lire son histoire ou trouver des informations sur les visiteurs.",
-  "Tap the compass anytime to bring your location back into view.": "Appuyez sur la boussole à tout moment pour rétablir votre position.",
-  "Tap the sliders to filter the map by category.": "Appuyez sur les curseurs pour filtrer la carte par catégorie.",
   "Taxi stands": "Stations de taxis",
   "Ten": "Dix",
   "Ten tālā": "Dix tala",
@@ -579,5 +577,10 @@
   "Marker": "Repère",
   "Close popup": "Fermer la fenêtre",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Photographie de référence pour ce dessin ImageGen. Original et adaptation :",
-  "No matching phrases. Try a shorter word.": "Aucune expression trouvée. Essayez un mot plus court."
+  "No matching phrases. Try a shorter word.": "Aucune expression trouvée. Essayez un mot plus court.",
+  "Map icon style": "Style des icônes de la carte",
+  "Previous icon style": "Style précédent",
+  "Next icon style": "Style suivant",
+  "Filter places by category here.": "Filtrez les lieux par catégorie ici.",
+  "Tap here anytime to see your location on the map.": "Touchez ici pour retrouver votre position sur la carte."
 }

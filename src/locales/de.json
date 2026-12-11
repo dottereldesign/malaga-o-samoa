@@ -430,8 +430,6 @@
   "Tap": "Tippen Sie auf",
   "Tap Save on a place card to keep it here for your trip.": "Tippen Sie auf einer Tischkarte auf „Speichern“, um sie für Ihre Reise hier aufzubewahren.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Tippen Sie auf eine Zahl, um sie zu vergrößern und die dort gruppierten Orte anzuzeigen. Tippen Sie auf einen illustrierten Pin, um dessen Karte zu öffnen, seine Geschichte zu lesen oder Besucherinformationen zu finden.",
-  "Tap the compass anytime to bring your location back into view.": "Tippen Sie jederzeit auf den Kompass, um Ihren Standort wieder anzuzeigen.",
-  "Tap the sliders to filter the map by category.": "Tippen Sie auf die Schieberegler, um die Karte nach Kategorie zu filtern.",
   "Taxi stands": "Taxistände",
   "Ten": "Zehn",
   "Ten tālā": "Zehn Tala",
@@ -579,5 +577,10 @@
   "Marker": "Markierung",
   "Close popup": "Pop-up schließen",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Fotovorlage für diese ImageGen-Zeichnung. Original und Bearbeitung:",
-  "No matching phrases. Try a shorter word.": "Keine passenden Ausdrücke gefunden. Versuchen Sie ein kürzeres Wort."
+  "No matching phrases. Try a shorter word.": "Keine passenden Ausdrücke gefunden. Versuchen Sie ein kürzeres Wort.",
+  "Map icon style": "Kartensymbole",
+  "Previous icon style": "Vorheriger Symbolstil",
+  "Next icon style": "Nächster Symbolstil",
+  "Filter places by category here.": "Hier kannst du Orte nach Kategorie filtern.",
+  "Tap here anytime to see your location on the map.": "Tippe hier, um deinen Standort auf der Karte zu sehen."
 }

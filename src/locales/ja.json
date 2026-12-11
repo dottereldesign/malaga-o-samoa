@@ -430,8 +430,6 @@
   "Tap": "タップ",
   "Tap Save on a place card to keep it here for your trip.": "席札に「保存」をタップして、旅行用にここに保存します。",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "数字をタップするとズームインし、そこにグループ化された場所が表示されます。イラスト付きのピンをタップすると、カードが開き、ストーリーを読んだり、訪問者情報を検索したりできます。",
-  "Tap the compass anytime to bring your location back into view.": "コンパスをタップすると、いつでも現在地を表示に戻すことができます。",
-  "Tap the sliders to filter the map by category.": "スライダーをタップして、カテゴリ別にマップをフィルターします。",
   "Taxi stands": "タクシー乗り場",
   "Ten": "10",
   "Ten tālā": "テンタラー",
@@ -579,5 +577,10 @@
   "Marker": "マーカー",
   "Close popup": "ポップアップを閉じる",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}。このImageGenスケッチの参考写真。原作と翻案：",
-  "No matching phrases. Try a shorter word.": "一致するフレーズがありません。短い単語で検索してください。"
+  "No matching phrases. Try a shorter word.": "一致するフレーズがありません。短い単語で検索してください。",
+  "Map icon style": "地図アイコンのスタイル",
+  "Previous icon style": "前のスタイル",
+  "Next icon style": "次のスタイル",
+  "Filter places by category here.": "ここでカテゴリー別に場所を絞り込めます。",
+  "Tap here anytime to see your location on the map.": "ここをタップすると、いつでも地図上で現在地を確認できます。"
 }

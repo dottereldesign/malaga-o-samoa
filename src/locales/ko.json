@@ -430,8 +430,6 @@
   "Tap": "탭",
   "Tap Save on a place card to keep it here for your trip.": "여행 중에 장소 카드에 저장을 탭하여 여기에 보관하세요.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "숫자를 탭하면 그룹화된 장소가 확대되어 표시됩니다. 그림이 있는 핀을 탭하여 카드를 열고 스토리를 읽거나 방문자 정보를 찾아보세요.",
-  "Tap the compass anytime to bring your location back into view.": "언제든지 나침반을 탭하면 위치가 다시 표시됩니다.",
-  "Tap the sliders to filter the map by category.": "슬라이더를 탭하여 지도를 카테고리별로 필터링하세요.",
   "Taxi stands": "택시 승강장",
   "Ten": "10",
   "Ten tālā": "텐탈라",
@@ -579,5 +577,10 @@
   "Marker": "위치 표시",
   "Close popup": "팝업 닫기",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. 이 ImageGen 스케치의 참고 사진. 원본 및 각색:",
-  "No matching phrases. Try a shorter word.": "일치하는 표현이 없습니다. 더 짧은 단어로 검색해 보세요."
+  "No matching phrases. Try a shorter word.": "일치하는 표현이 없습니다. 더 짧은 단어로 검색해 보세요.",
+  "Map icon style": "지도 아이콘 스타일",
+  "Previous icon style": "이전 스타일",
+  "Next icon style": "다음 스타일",
+  "Filter places by category here.": "여기서 장소를 유형별로 걸러 보세요.",
+  "Tap here anytime to see your location on the map.": "여기를 누르면 언제든지 지도에서 내 위치를 볼 수 있어요."
 }

@@ -430,8 +430,6 @@
   "Tap": "Dabaao",
   "Tap Save on a place card to keep it here for your trip.": "Safar khaatir jagah hian rakhe ke waaste uske card pe Rakhao dabaao.",
   "Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.": "Ginti dabaao taaki naksa bara hoi aur jagah khul jaay. Chitra waala pin dabaao, card kholi; kahaani parrho ya yaatri jaankaari dekho.",
-  "Tap the compass anytime to bring your location back into view.": "Apan jagah fir dekhe khaatir kabhi bhi compass dabaao.",
-  "Tap the sliders to filter the map by category.": "Sreni se naksa chhaante khaatir slider dabaao.",
   "Taxi stands": "Taxi ke stand",
   "Ten": "Das",
   "Ten tālā": "Das tālā",
@@ -579,5 +577,10 @@
   "Marker": "Nisaan",
   "Close popup": "Jaankaari band karo",
   "{0} · {1}. Reference photograph for this ImageGen sketch. Original and adaptation:": "{0} · {1}. Ii ImageGen chitra khaatir misaal ke photo. Asli aur badlaawal roop:",
-  "No matching phrases. Try a shorter word.": "Koi vaakya nai mila. Chhota sabd khojo."
+  "No matching phrases. Try a shorter word.": "Koi vaakya nai mila. Chhota sabd khojo.",
+  "Map icon style": "Naksa ke nisaan ke roop",
+  "Previous icon style": "Pichhla roop",
+  "Next icon style": "Agla roop",
+  "Filter places by category here.": "Hian jagah ke sreni se chhaanto.",
+  "Tap here anytime to see your location on the map.": "Naksa pe apan jagah dekhe khaatir kabhi bhi hian dabaao."
 }
