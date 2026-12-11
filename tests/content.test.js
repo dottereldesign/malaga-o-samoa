@@ -50,3 +50,32 @@ test("every guide place has a bundled card image and each photo adaptation has c
     for (const field of ["title", "author", "source", "license", "licenseUrl"]) assert.ok(credits[id][field], id + " " + field);
   }
 });
+
+test("the incremental flag painter matches a full redraw when frames are skipped", async () => {
+  const {prepareField, updateAlpha} = await import("../src/flag-field.js");
+  const field = prepareField(120,60);
+  const drawn = new Uint8ClampedArray(field.arrivals.length * 4).fill(255);
+  const expected = drawn.slice();
+  let previous = 0;
+  for (const progress of [.04,.063,.301,.305,.88,1]) {
+    updateAlpha(field, drawn, previous, progress);
+    for (let i = 0; i < field.arrivals.length; i++) {
+      expected[i*4+3] = (field.arrivals[i] - progress) * 10000;
+    }
+    assert.deepEqual(drawn, expected);
+    previous = progress;
+  }
+});
+
+test("cluster ties, radius boundaries and island separation retain their original order", async () => {
+  const {groupPins} = await import("../src/group-pins.js");
+  const point = x => ({
+    x, multiplyBy: n => point(x*n), divideBy: n => point(x/n),
+    add: p => point(x+p.x), distanceTo: p => Math.abs(x-p.x),
+  });
+  const map = {getZoom: () => 8, project: location => point(location.x)};
+  const pins = [0,50,25,91,91].map((x,i) => ({id:i, location:{x, lng:i === 4 ? -172.2 : -171.8}}));
+  const grouped = groupPins(map, pins);
+  assert.deepEqual(grouped.map(g => g.pins.map(p => p.id)), [[0,2,1],[3],[4]]);
+  assert.deepEqual(grouped.map(g => g.center.x), [25,91,91]);
+});

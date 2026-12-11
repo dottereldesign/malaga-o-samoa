@@ -1,5 +1,4 @@
-import {localDiagnostics, record, span, startDiagnostics} from "./diagnostics.js";
-import {installOfflineRecovery} from "./offline-health.js";
+import {localDiagnostics, record, span} from "./diagnostics.js";
 import { setupMapIcons } from "./map-action-icons.js";
 import { setupMapAppearance } from "./map-appearance.js";
 import "./atmosphere.css";
@@ -14,9 +13,7 @@ import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn } from "./stays.js";
-import { startLoader } from "./loader.js";
-import { setupRadio, vocalTracks } from "./sou-radio.js";
-import { setupNavSounds } from "./nav-sounds.js";
+import { vocalTracks } from "./sou-radio.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import "./ocean.css";
 import { places, notes } from "./content.js";
@@ -86,13 +83,10 @@ async function editSaved(action, id, order) {
   reconcileSaved();
   return true;
 }
-startDiagnostics();
 const settingsPanel = $("#settings-template").content.firstElementChild;
 const memberNames = membershipFeatures.map(feature => feature.name);
 settingsPanel.querySelector("[data-member-summary]").textContent =
   `The planned membership includes ${memberNames.slice(0, -1).join(", ")} and ${memberNames.at(-1)}. Subscriptions are not open yet.`;
-const radioStarted = setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
-const guideReady = startLoader(radioStarted);
 let maps;
 const mapAppearance = setupMapAppearance(settingsPanel, appearance => maps?.setAppearance(appearance));
 const navTabs = [
@@ -256,14 +250,14 @@ function updateNav() {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
-  const menuPages = $("#menu-sheet .menu-pages");
-  if (menuPages.childElementCount) {
-    for (const button of menuPages.querySelectorAll("[data-tab]")) {
-      if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
-      else button.removeAttribute("aria-current");
-    }
-    return;
+  for (const button of $("#menu-sheet").querySelectorAll("[data-tab]")) {
+    if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   }
+}
+function populateMenu() {
+  const pages = $("#menu-sheet .menu-pages");
+  if (pages.childElementCount) return;
   const shortcuts = [
     [travelPage, "palm"], ["Getting Around", "bus"],
     ["Car Hire", "car"],
@@ -271,7 +265,7 @@ function updateNav() {
     ["Packing List", "luggage"],
     ...membershipFeatures.map(({name, icon}) => [name, icon]),
   ];
-  $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
+  pages.innerHTML = shortcuts.map(([name, glyph]) => {
     const member = memberNames.includes(name);
     return `<button ${member ? 'data-membership aria-haspopup="dialog"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
       ${guideIcon(glyph)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
@@ -372,14 +366,19 @@ function renderPage() {
   if (section === "Currency") showCurrency(page.querySelector(".guide-tool"));
   if (section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }
+let searchIndex, searchLanguage;
 function results() {
   const end = span("search","search");
   const needle = normalizeSearch(query);
-  const match = places.filter((p) =>
-    normalizeSearch([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].flatMap(value => [value, t(value)]).join(" ")).includes(
-      needle,
-    ),
-  );
+  if (searchLanguage !== document.documentElement.lang) {
+    searchLanguage = document.documentElement.lang;
+    searchIndex = places.map(place => {
+      const categories = Object.keys(activityTypes).filter(key => activityTypes[key].includes(place.type));
+      const terms = [place.name, place.region, place.type, place.island, ...categories];
+      return normalizeSearch(terms.flatMap(term => [term, t(term)]).join(" "));
+    });
+  }
+  const match = places.filter((_, index) => searchIndex[index].includes(needle));
   $("#results").innerHTML =
     match
       .slice(searchPage * 3, searchPage * 3 + 3)
@@ -426,9 +425,19 @@ settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);
 function populateCredits() {
   const credits = settingsPanel.querySelector(".settings-credits");
   if (credits.childElementCount) return;
-  credits.innerHTML = creditGroups().map(([heading, entries]) =>
-  `<details><summary>${heading}${icon("next", 16)}</summary><ul>${entries.map(([name, url, description]) =>
-    `<li>${url ? link(url, name) : name}${description ? `<small>${description}</small>` : ""}</li>`).join("")}</ul></details>`).join("");
+  const groups = creditGroups();
+  credits.innerHTML = groups.map(([heading]) =>
+    `<details><summary>${heading}${icon("next", 16)}</summary></details>`).join("");
+  for (const [index, group] of [...credits.children].entries()) {
+    const fill = () => {
+      if (!group.open) return;
+      const entries = groups[index][1];
+      group.insertAdjacentHTML("beforeend", `<ul>${entries.map(([name, url, description]) =>
+        `<li>${url ? link(url, name) : name}${description ? `<small>${description}</small>` : ""}</li>`).join("")}</ul>`);
+      group.removeEventListener("toggle", fill);
+    };
+    group.addEventListener("toggle", fill);
+  }
 }
 const centreButton = settingsPanel.querySelector("[data-command-centre]");
 centreButton.hidden = !localDiagnostics;
@@ -566,7 +575,6 @@ dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
 updateNav();
-setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 let atlasModule;
 function loadAtlas() {
   return atlasModule ??= import("./atlas.js").catch(error => {
@@ -581,24 +589,10 @@ setupNavMotion(async point => {
   setCardOpen(false);
   showTab("Map");
   maps.setWaypoint(point);
-});
+}, populateMenu);
 new ResizeObserver(() => {
   if (tab === "Map") maps?.fitOnResize(visibleIsland);
 }).observe($("#atlas"));
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  window.addEventListener("load", () =>
-    navigator.serviceWorker
-      .register(import.meta.env.BASE_URL + "sw.js")
-      .then(registration => {
-        registration.installing?.addEventListener("statechange", ({target}) => {
-          if (target.state === "installed") record("worker","install");
-          if (target.state === "redundant") record("worker","install","failed",{fault:"worker"});
-        });
-      })
-      .catch(() => record("worker","install","failed",{fault:"worker"})),
-  );
-installOfflineRecovery();
 window.addEventListener("malaga:saved-result", ({detail}) => {
   record("saved", detail.action === "merge" ? "commit" : detail.action, detail.outcome, {ms:Math.round(detail.durationMs), fault:detail.fault});
 });
-guideReady();

@@ -1,13 +1,19 @@
 import { locale } from "./i18n.js";
 const storageKey = "malaga-fx-history-v1";
 const day = 86400000;
-let request;
+let request, fresh, retryAt = 0;
 
 async function fetchHistory() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (fresh?.day === today) return fresh.days;
   let saved;
   try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  const today = new Date().toISOString().slice(0, 10);
-  if (saved?.day === today || !navigator.onLine) return saved?.days ?? [];
+  if (!Array.isArray(saved?.days)) saved = fresh;
+  if (saved?.day === today) {
+    fresh = saved;
+    return fresh.days;
+  }
+  if (Date.now() < retryAt || !navigator.onLine) return saved?.days ?? [];
   try {
     const from = new Date(Date.now() - 29 * day).toISOString().slice(0, 10);
     const url = new URL("https://api.frankfurter.dev/v2/rates");
@@ -22,10 +28,14 @@ async function fetchHistory() {
       byDate.set(row.date, rates);
     }
     const days = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b));
-    if (days.length < 2) return saved?.days ?? [];
-    try { localStorage.setItem(storageKey, JSON.stringify({ day: today, days })); } catch {}
+    if (days.length < 2) throw new Error("Incomplete rate history");
+    fresh = { day: today, days };
+    try { localStorage.setItem(storageKey, JSON.stringify(fresh)); } catch {}
     return days;
-  } catch { return saved?.days ?? []; }
+  } catch {
+    if (navigator.onLine) retryAt = Date.now() + 300000;
+    return saved?.days ?? [];
+  }
 }
 
 export function historyRates() {

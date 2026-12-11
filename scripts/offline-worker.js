@@ -40,12 +40,15 @@ async function olderCaches() {
   return ranked.sort((a,b) => a.activated - b.activated).map(item => item.candidate);
 }
 
-async function fill(files, required) {
-  const cache = await caches.open(name);
+async function missingFiles(cache, files) {
+  const stored = new Set((await cache.keys()).map(request => request.url));
+  return files.filter(file => !stored.has(key(file)));
+}
+
+async function fill(cache, queue, required) {
+  if (!queue.length) return;
   const older = await olderCaches();
   const previous = older.length ? await caches.open(older.at(-1)) : null;
-  const cached = new Set((await cache.keys()).map(k => k.url));
-  const queue = files.filter(file => !cached.has(key(file)));
   let failure;
   async function run() {
     while (queue.length && !failure) {
@@ -60,7 +63,10 @@ async function fill(files, required) {
 
 self.addEventListener("install", event => {
   // Waiting workers activate after the incumbent's tabs close.
-  event.waitUntil(fill(manifest.groups.core, true).catch(async error => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(name);
+    await fill(cache, await missingFiles(cache, manifest.groups.core), true);
+  })().catch(async error => {
     await caches.delete(name);
     throw error;
   }));
@@ -84,8 +90,12 @@ function recover(force = false) {
   if (!force && Date.now() - lastAttempt < 60000) return Promise.resolve();
   lastAttempt = Date.now();
   filling = (async () => {
-    await fill(manifest.groups.core, true);
-    await fill([...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art], false);
+    const cache = await caches.open(name);
+    const missing = new Set(await missingFiles(cache, Object.keys(manifest.files)));
+    if (!missing.size) return;
+    await fill(cache, manifest.groups.core.filter(file => missing.has(file)), true);
+    const extras = [...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art];
+    await fill(cache, extras.filter(file => missing.has(file)), false);
   })().catch(() => {}).finally(() => { filling = undefined; });
   return filling;
 }

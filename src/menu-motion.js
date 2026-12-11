@@ -12,7 +12,7 @@ function fold(index) {
   ];
 }
 
-export function setupMenu(strips) {
+export function setupMenu(strips, populateMenu) {
   const button = document.querySelector("#menu-button");
   const panel = document.querySelector("#menu-sheet");
   function animateItem(event) {
@@ -39,7 +39,10 @@ export function setupMenu(strips) {
   }
   function show(open) {
     if (open === !panel.inert) return;
-    if (open) record("menu","open");
+    if (open) {
+      populateMenu();
+      record("menu","open");
+    }
     panel.inert = !open;
     panel.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));

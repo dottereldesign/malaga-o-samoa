@@ -40,21 +40,29 @@ function open() {
   return database;
 }
 // The read and edits share a write transaction so simultaneous tabs preserve each other's entries.
-async function edit(change, name = "queue") {
+async function transact(name, operation) {
   const db = await open();
   if (!db) return null;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(name, "readwrite");
     const store = tx.objectStore(name);
-    const req = store.getAll();
-    let result, failure;
-    req.onsuccess = () => {
-      try { result = change(store, req.result); }
-      catch (error) { failure = error; tx.abort(); }
-    };
+    let result;
     tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(failure ?? tx.error);
+    tx.onabort = () => reject(tx.error);
+    result = operation(store);
   });
+}
+async function edit(change, name = "queue") {
+  let result;
+  let failure;
+  await transact(name, store => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      try { result = change(store, request.result); }
+      catch (error) { failure = error; store.transaction.abort(); }
+    };
+  }).catch(error => { throw failure || error; });
+  return result ?? null;
 }
 function schedule(delay = 2500) {
   if (enabled && !timer) timer = setTimeout(() => { timer = undefined; void flush(); }, delay);
@@ -62,7 +70,8 @@ function schedule(delay = 2500) {
 export function receive(input) {
   if (!enabled || !localDiagnostics) return;
   const event = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, engine, motion:motion.matches ? "reduced" : "full", ...input};
-  recent = [...recent.filter(e => e.at > Date.now()-day).slice(-59), event];
+  if (recent.length === 60) recent.shift();
+  recent.push(event);
   pending.push(event);
   if (pending.length > 200) pending = bounded(pending);
   schedule();
@@ -161,7 +170,7 @@ async function deliver(version) {
     if (!Array.isArray(accepted) || !events.every(e=>accepted.includes(e.id))) throw new Error("ack");
     const ids = new Set(events.map(e=>e.id));
     if (dropNotice && ids.has(dropNotice.id)) dropNotice = undefined;
-    await edit(store => { for (const id of ids) store.delete(id); });
+    await transact("queue", store => { for (const id of ids) store.delete(id); });
     retry = retry.filter(e=>!ids.has(e.id));
     if (enabled && generation === version) { failures = 0; lastSync = Date.now(); }
   } catch { if (enabled && version === generation) failures++; }
@@ -185,7 +194,7 @@ async function applyEnabled(value) {
   controller?.abort();
   clearTimeout(timer); timer=undefined; pending=[]; recent=[]; failures=0; dropped=0; lastSync=0;
   dropNotice=undefined; unreportedDrops=0; nextDelivery=0; budgetUnavailable=false;
-  await edit(s=>s.clear()).catch(()=>{});
+  await transact("queue", store => store.clear()).catch(()=>{});
 }
 export async function setEnabled(value) {
   try { localStorage.setItem(key,value?"on":"off"); } catch {}

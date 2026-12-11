@@ -1,35 +1,6 @@
 import {record} from "./diagnostics.js";
 import L from "leaflet";
-import { islandAtLongitude } from "./guide-rules.js";
-
-// Merge nearest neighbours in projected pixels so panning never reshuffles the groups.
-function groupPins(map, pins) {
-  const radius = map.getZoom() < 10 ? 66 : 44;
-  const groups = pins.map(pin => ({
-    pins: [pin],
-    center: map.project(pin.location),
-    island: islandAtLongitude(pin.location.lng),
-  }));
-  while (true) {
-    let pair, nearest = radius;
-    for (let i = 0; i < groups.length; i++) {
-      for (let j = i + 1; j < groups.length; j++) {
-        const a = groups[i], b = groups[j];
-        if (a.island !== b.island) continue;
-        const distance = a.center.distanceTo(b.center);
-        if (distance < nearest) {
-          nearest = distance;
-          pair = [i, j];
-        }
-      }
-    }
-    if (!pair) return groups;
-    const a = groups[pair[0]], [b] = groups.splice(pair[1], 1);
-    a.center = a.center.multiplyBy(a.pins.length).add(b.center.multiplyBy(b.pins.length))
-      .divideBy(a.pins.length + b.pins.length);
-    a.pins.push(...b.pins);
-  }
-}
+import { groupPins } from "./group-pins.js";
 
 // Keep a pin at its true location wherever possible. Dense or coincident pins
 // take the nearest available position on successively larger rings.
@@ -53,6 +24,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   const badges = L.layerGroup().addTo(map);
   const leaders = L.layerGroup().addTo(map);
   let pins = [], expanded, selected, pendingGroup;
+  let activeBadges = new Map();
   let zooming = false, revealed;
 
   function cancelPendingGroup() { pendingGroup = undefined; }
@@ -63,6 +35,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   });
 
   function select(marker) {
+    if (selected === marker && !revealed) return;
     selected = marker;
     if (revealed && revealed.marker !== marker) {
       revealed = undefined;
@@ -71,7 +44,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   }
   function updateBadges() {
     badges.eachLayer(badge => {
-      badge.getElement().classList.toggle("chosen", badge.members.includes(selected));
+      badge.getElement().classList.toggle("chosen", badge.pins.some(pin => pin.marker === selected));
     });
   }
 
@@ -108,7 +81,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
         iconSize: [38, 38], iconAnchor: [19, 19],
       }),
     }).addTo(badges);
-    badge.members = group.pins.map(pin => pin.marker);
+    badge.pins = group.pins;
     const element = badge.getElement();
     element.dataset.count = count;
     element.setAttribute("aria-label", label);
@@ -118,12 +91,12 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       L.DomEvent.stop(originalEvent);
       if (!originalEvent.repeat) openGroup(group.pins, badge.getLatLng(), true);
     });
+    return badge;
   }
 
   function render() {
     if (!Number.isFinite(map.getZoom())) return;
     if (expanded && Math.abs(expanded.zoom - map.getZoom()) > 0.01) expanded = undefined;
-    badges.clearLayers();
     leaders.clearLayers();
     const focused = revealed?.zoom === map.getZoom() && pins.find(pin => pin.marker === revealed.marker);
     const groups = groupPins(map, pins.filter(pin => pin !== focused && !expanded?.members.has(pin)));
@@ -134,10 +107,27 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       singles.set(focused, focused.location);
       occupied.push(map.project(focused.location));
     }
+    const nextBadges = new Map();
     for (const group of groups) {
-      if (group.pins.length === 1) singles.set(group.pins[0], group.pins[0].location);
-      else addBadge(group);
+      const first = group.pins[0];
+      if (group.pins.length === 1) {
+        singles.set(first, first.location);
+        continue;
+      }
+      let badge = activeBadges.get(first);
+      // Preserve the marker, its keyboard focus and its listeners while
+      // the same places remain together at neighbouring zoom levels.
+      if (badge && badge.pins.length === group.pins.length && group.pins.every((pin, i) => pin === badge.pins[i])) {
+        activeBadges.delete(first);
+        const location = map.unproject(group.center);
+        if (!badge.getLatLng().equals(location)) badge.setLatLng(location);
+      } else {
+        badge = addBadge(group);
+      }
+      nextBadges.set(first, badge);
     }
+    for (const badge of activeBadges.values()) badges.removeLayer(badge);
+    activeBadges = nextBadges;
     for (const pin of expanded?.members || []) {
       const origin = map.project(pin.location);
       const spot = freePosition(origin, occupied);

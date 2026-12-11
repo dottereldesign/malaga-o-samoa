@@ -5,6 +5,7 @@ const exclude = "script, style, textarea, [translate=no], #preferred-language, [
 const originals = new WeakMap();
 let language = "en";
 let messages = {};
+let catalogVersion = 0;
 let patterns = [];
 let observer;
 
@@ -48,11 +49,12 @@ function localize(node, name) {
   if (!value?.trim()) return;
   let state = originals.get(node);
   const cached = state?.get(name);
+  if (cached?.result === value && cached.version === catalogVersion) return;
   const source = cached?.result === value ? cached.source : value;
   const result = t(source);
   if (result === value && !cached) return;
   if (!state) originals.set(node, state = new Map());
-  state.set(name, { source, result });
+  state.set(name, { source, result, version:catalogVersion });
   if (result !== value) {
     if (name) node.setAttribute(name, result);
     else node.data = result;
@@ -75,6 +77,7 @@ export async function setLanguage(code) {
   const catalog = load ? await load() : {};
   if (language !== code) { end("cancelled"); return; }
   messages = catalog;
+  catalogVersion++;
   document.documentElement.lang = code;
   patterns = Object.keys(messages).filter(key => /\{\d+\}/.test(key)).map(template);
   observer?.disconnect();

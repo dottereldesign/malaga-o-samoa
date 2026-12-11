@@ -2,7 +2,7 @@ import L from "leaflet";
 import "./ocean.css";
 
 import {DEFAULT_OCEAN, directory, oceanUrl} from "./ocean-catalog.js";
-const sunColours = { gold: "#ffd59b", silver: "#e6f1ed", moon: "#cfddf5" };
+const sunlit = new Set(["gold", "silver", "moon"]);
 
 // Tiny highlights float over the large swell, beneath the same georeferenced
 // coastline as the sea. All visible tiles share a phase, even after a drag.
@@ -11,14 +11,14 @@ const FineWater = L.GridLayer.extend({
     const tile = document.createElement("div");
     tile.className = "ocean-facets";
     const light = document.createElement("i");
-    light.style.maskImage = `url("${directory}facets.webp")`;
-    const sunlight = sunColours[this.options.surface];
-    light.style.backgroundColor = sunlight || "#e3f4ed";
-    if (sunlight) {
+    const surface = this.options.surface;
+    const texture = sunlit.has(surface) ? "facets-" + surface : "facets";
+    light.style.backgroundImage = `url("${directory}${texture}.webp")`;
+    if (sunlit.has(surface)) {
       const period = 512 * 2 ** (coords.z - 8);
       tile.style.maskImage = `url("${directory}sun-path.webp")`;
       tile.style.maskSize = `${period}px ${period}px`;
-      tile.style.maskPosition = `${-(coords.x * 256 % period)}px ${-(coords.y * 256 % period)}px`;
+      tile.style.maskPosition = `${-(coords.x * this.options.tileSize % period)}px ${-(coords.y * this.options.tileSize % period)}px`;
     }
     light.style.animationDelay = -(performance.now() % 26000) + "ms";
     tile.append(light);
@@ -35,8 +35,8 @@ export function oceanLayer(id = DEFAULT_OCEAN, onReady) {
   });
   if (onReady) surface.once("load", onReady);
   const detail = new FineWater({
-    surface: id, minZoom: 7, maxZoom: 11, keepBuffer: 0, zIndex: 1,
-    opacity: sunColours[id] ? 0.87 : id === "glass" || id === "reef" ? 0.07 : 0.14,
+    surface: id, tileSize: 512, minZoom: 7, maxZoom: 11, keepBuffer: 0, zIndex: 1,
+    opacity: sunlit.has(id) ? 0.87 : id === "glass" || id === "reef" ? 0.07 : 0.14,
   });
   return L.layerGroup([surface, detail]);
 }

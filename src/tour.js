@@ -114,6 +114,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   };
 
   function showStep(index) {
+    if (steps[index] === overview) location.querySelector(".tour-map-camera img").loading = "eager";
     if (steps[index] === location && locationShown) mapTips.play();
     else mapTips.stop();
     step = index;

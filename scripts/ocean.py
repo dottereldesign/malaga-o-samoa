@@ -184,6 +184,12 @@ def build():
     rgba[:, :, :3] = [227, 244, 237]
     rgba[:, :, 3] = np.uint8(alpha)
     Image.fromarray(rgba).save(DEST / "facets.webp", quality=85, method=6)
+    # Pre-colour the transparent glints so browsers composite an ordinary image
+    # during a pan. The parent tile still masks the sun path independently.
+    for style, colour in {"gold": "ffd59b", "silver": "e6f1ed", "moon": "cfddf5"}.items():
+        tinted = rgba.copy()
+        tinted[:, :, :3] = rgb(colour)
+        Image.fromarray(tinted).save(DEST / f"facets-{style}.webp", lossless=True, method=6)
     # A zoom-independent illumination mask modulates the fine highlights.
     # Its period and origin match the big swell, even across Leaflet tiles.
     broad = sunlight_path(detail.x / 512, detail.y / 512)

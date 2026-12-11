@@ -3,7 +3,7 @@ import {
   ShoppingBasket,
   LocateFixed,
   ListFilter,
-  Map,
+  Map as MapIcon,
   MapPin,
   TreePalm,
   BookOpen,
@@ -36,7 +36,7 @@ import {
   GripVertical,
 } from "lucide";
 const shapes = {
-  map: Map,
+  map: MapIcon,
   basket: ShoppingBasket,
   locate: LocateFixed,
   filter: ListFilter,
@@ -72,13 +72,18 @@ const shapes = {
   grip: GripVertical,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
+const markup = new Map();
 export const icon = (name, size = 20) => {
   if (illustrated.has(name))
     return `<img src="${import.meta.env.BASE_URL}assets/${name}.svg" alt="" width="${size}" height="${size}">`;
-  return createElement(shapes[name], {
+  const key = name + ":" + size;
+  if (markup.has(key)) return markup.get(key);
+  const svg = createElement(shapes[name], {
     width: size,
     height: size,
     "stroke-width": 1.7,
     "aria-hidden": "true",
   }).outerHTML;
+  markup.set(key, svg);
+  return svg;
 };

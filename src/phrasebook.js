@@ -76,10 +76,16 @@ export function showPhrasebook(panel) {
   panel.innerHTML = `<h3>Everyday Samoan</h3><p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p>
     <label>Find a phrase<input type="search" placeholder="Try water, bus or faʻafetai"></label><div class="phrase-groups"></div>`;
   const search = panel.querySelector("input"), results = panel.querySelector(".phrase-groups");
+  let indexLanguage, terms;
   function draw() {
+    if (indexLanguage !== document.documentElement.lang) {
+      indexLanguage = document.documentElement.lang;
+      terms = phraseGroups.map(([name, , entries]) => entries.map(pair =>
+        normalizeSearch([name, t(name), t(pair[0]), ...pair].join(" "))));
+    }
     const q = normalizeSearch(search.value);
     results.innerHTML = phraseGroups.map(([name, , entries], i) => {
-      const matches = entries.filter(pair => normalizeSearch([name, t(name), t(pair[0]), ...pair].join(" ")).includes(q));
+      const matches = entries.filter((_, n) => terms[i][n].includes(q));
       if (!matches.length) return "";
       return `<details ${q || i === 0 ? "open" : ""}><summary>${name} <small>${matches.length}</small></summary>
         <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl></details>`;

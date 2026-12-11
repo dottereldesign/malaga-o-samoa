@@ -55,11 +55,21 @@ export function fillStayDirectory(container, island) {
   search.placeholder = "Search stays by name";
   search.setAttribute("aria-label", search.placeholder);
   const list = document.createElement("div");
+  const rows = stays.map(stay => ({name: normalizeSearch(stay.name), node: stayDetail(stay)}));
+  const empty = element("p", "No stays match this name.");
   function render() {
     const needle = normalizeSearch(search.value);
-    const matches = stays.filter(stay => normalizeSearch(stay.name).includes(needle));
-    list.replaceChildren(...matches.map(stayDetail));
-    if (!matches.length) list.append(element("p", "No stays match this name."));
+    const matches = rows.filter(row => row.name.includes(needle));
+    const visible = new Set(matches.map(row => row.node));
+    if (!visible.size) visible.add(empty);
+    for (const node of [...list.children]) {
+      if (!visible.has(node)) node.remove();
+    }
+    let next = list.firstChild;
+    for (const node of visible) {
+      if (node === next) next = next.nextSibling;
+      else list.insertBefore(node, next);
+    }
   }
   search.addEventListener("input", render);
   container.append(search, list);

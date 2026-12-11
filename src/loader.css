@@ -59,3 +59,9 @@
 .logo-start.show-hint .logo-start-hint { opacity: 1; pointer-events: auto; transition-duration: 650ms; transition-timing-function: ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .logo-start-hint { transition: none; } }
 .logo-start:disabled { opacity: 1; cursor: default; }
+
+.guide-reload {
+  position: absolute;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  justify-self: center;
+}

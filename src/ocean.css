@@ -6,9 +6,9 @@
 .ocean-facets i {
   position: absolute;
   inset: -5px;
-  mask-repeat: repeat;
-  mask-position: 5px 5px;
-  mask-size: 256px 256px;
+  background-repeat: repeat;
+  background-position: 5px 5px;
+  background-size: 256px 256px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

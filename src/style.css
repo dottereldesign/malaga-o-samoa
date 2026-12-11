@@ -848,7 +848,7 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .tour-map-camera.focused, .tour-map-camera.focused #tour-dot { transition: none; }
 }
-.tour-atlas img { width: 100%; display: block; }
+.tour-atlas img { width: 100%; height: auto; display: block; }
 .tour-island { position: absolute; font: bold small-caps 14px/1 var(--serif); letter-spacing: .06em; color: white; text-shadow: 0 1px 3px #102c51; transform: translate(-50%, -100%); }
 .tour-island.savaii { left: 27%; top: 11%; }
 .tour-island.upolu { left: 69%; top: 47%; }
