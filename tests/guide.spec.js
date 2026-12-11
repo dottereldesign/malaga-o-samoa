@@ -457,7 +457,12 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   await page.goto("./");
   await enterGuide(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
-  await expect(page.locator("#nav button").last()).toHaveText("Menu", { timeout: 10000 });
+  const navButtons = page.locator("#nav button");
+  const labels = ["Map", "Handbook", "Saved", "Menu"];
+  for (const [index, name] of labels.entries())
+    await expect(navButtons.nth(index)).toHaveAccessibleName(name);
+  await expect(page.locator("#nav button > span")).toHaveCount(0);
+  expect((await navButtons.last().boundingBox()).height).toBe(44);
   await menu.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".menu-pages button")).toHaveCount(12);

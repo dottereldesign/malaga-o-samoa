@@ -166,9 +166,9 @@ function updateNav() {
   if (!$("#menu-button")) $("#nav").innerHTML = navTabs
     .map(
       ([name, glyph]) =>
-        `<button data-tab="${name}" ${tab === name ? 'aria-current="page"' : ""}>${navIcon(glyph)}<span>${name}</span></button>`,
+        `<button data-tab="${name}" aria-label="${name}" ${tab === name ? 'aria-current="page"' : ""}>${navIcon(glyph)}</button>`,
     )
-    .join("") + `<button id="menu-button" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false">${navIcon("woven-menu")}<span>Menu</span></button>`;
+    .join("") + `<button id="menu-button" aria-label="Menu" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false">${navIcon("woven-menu")}</button>`;
   for (const button of $("#nav").querySelectorAll("[data-tab]")) {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
