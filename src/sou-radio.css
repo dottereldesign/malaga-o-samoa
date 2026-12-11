@@ -50,7 +50,7 @@
 }
 @media (max-height: 480px) {
   #portrait-loader { --flag-width: min(76cqw, 56cqh); }
-  .loader-flag, .loader-portrait, .loader-version, .sou-radio { translate: 0 -78px; }
+  .loader-flag, .loader-portrait, .loader-version, .sou-radio { translate: 0 -92px; }
   .sou-radio { width: auto; display: flex; align-items: center; gap: 8px; }
   .radio-face { white-space: nowrap; }
   .radio-looks { white-space: nowrap; }
