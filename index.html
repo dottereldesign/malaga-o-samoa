@@ -16,23 +16,22 @@
     <link rel="stylesheet" href="./src/loader.css" />
   </head>
   <body>
-    <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
-      <div class="loader-flag" aria-hidden="true" hidden>
-        <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
-        <canvas width="480" height="240"></canvas>
-      </div>
-      <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
-        <defs>
-          <clipPath id="lens-mask">
-            <path d="M322 862 Q343 841 379 840 Q403 841 409 850 C422 880 407 918 386 927 C361 941 338 921 329 897 Z M455 832 Q478 811 516 817 Q534 817 536 831 C541 864 528 892 510 897 C488 903 467 877 455 854 Z"/>
-          </clipPath>
-        </defs>
-        <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
-        <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
-      </svg>
-      <button type="button" id="welcome-start" class="primary" hidden>Get Started</button>
-    </section>
-    <main id="app" data-intro="waiting" inert>
+    <main id="app" data-intro="waiting">
+      <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
+        <div class="loader-flag" aria-hidden="true" hidden>
+          <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
+          <canvas width="480" height="240"></canvas>
+        </div>
+        <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
+          <defs>
+            <clipPath id="lens-mask">
+              <path d="M322 862 Q343 841 379 840 Q403 841 409 850 C422 880 407 918 386 927 C361 941 338 921 329 897 Z M455 832 Q478 811 516 817 Q534 817 536 831 C541 864 528 892 510 897 C488 903 467 877 455 854 Z"/>
+            </clipPath>
+          </defs>
+          <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
+          <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
+        </svg>
+      </section>
       <header>
         <div class="mast">
           <button id="replay-welcome" type="button" aria-label="Replay welcome animation" title="Replay welcome animation">
@@ -129,7 +128,8 @@
           <div class="tour-controls">
             <button type="button" id="tour-back" aria-label="Back" inert></button>
             <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <button type="button" class="primary" id="intro-next" aria-label="Next">
+            <button type="button" class="primary" id="intro-next" aria-label="Get Started" hidden>
+              <span class="tour-start-label" aria-hidden="true">Get Started</span>
               <span class="tour-next-label" aria-hidden="true"><span>Next</span></span>
             </button>
           </div>

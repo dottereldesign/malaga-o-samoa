@@ -379,14 +379,14 @@ test("Double Gleam carries into the header and the flag waits for Get Started on
   const headerArt = page.locator(".mast [clip-path] > g");
   for (let play = 0; play < 2; play++) {
     if (play) await page.getByRole("button", { name: "Replay welcome animation" }).click();
-    await expect(page.locator("#welcome-start")).toBeHidden();
+    await expect(page.getByRole("button", {name: "Get Started"})).toBeHidden();
     await expect(page.locator("#lens-art .lens-drift path").first()).toHaveAttribute("d", "M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z");
     expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
     await page.clock.fastForward(3100);
     await expect(page.locator(".loader-flag")).toBeVisible();
     await page.clock.fastForward(4000);
-    await expect(page.locator("#welcome-start")).toBeVisible();
-    await expect(page.locator("#app")).toHaveJSProperty("inert", true);
+    await expect(page.getByRole("button", {name: "Get Started"})).toBeVisible();
+    await expect(page.locator(".tour-body")).toHaveJSProperty("inert", true);
     await enterGuide(page);
     await expect(page.locator("#nav [aria-current]")).toBeFocused();
   }
@@ -885,6 +885,39 @@ test("onboarding pages slide in opposite directions on Next and Back", async ({p
     await expect(page.locator(target)).toBeVisible();
   }
 });
+
+for (const [width, height] of [[390, 844], [568, 320]]) {
+  test(`Get Started splits horizontally on the same baseline at ${width}×${height}`, async ({page}) => {
+    await page.setViewportSize({width, height});
+    await page.goto("./");
+    const start = page.getByRole("button", {name: "Get Started"});
+    await start.waitFor();
+    await start.evaluate(button => {
+      const controls = [button, document.querySelector("#tour-back"), document.querySelector(".tour-dots")];
+      const sample = () => controls.map(el => {
+        const box = el.getBoundingClientRect();
+        return {x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width};
+      });
+      window.railFrames = [sample()];
+      function record() {
+        window.railFrames.push(sample());
+        if (button.disabled)
+          requestAnimationFrame(record);
+      }
+      button.addEventListener("click", () => requestAnimationFrame(record), {once: true});
+    });
+    await start.click();
+    await expect(page.getByRole("button", {name: "Next", exact: true})).toBeEnabled();
+    const frames = await page.evaluate(() => window.railFrames);
+    const initial = frames[0][0], last = frames.at(-1);
+    expect(frames.some(([next]) => next.width < initial.width - 2 && next.width > last[0].width + 2)).toBe(true);
+    expect(last[0].x).toBeGreaterThan(initial.x + 30);
+    expect(last[1].x).toBeLessThan(initial.x - 30);
+    for (const frame of frames) {
+      for (const control of frame) expect(Math.abs(control.y - initial.y)).toBeLessThan(1);
+    }
+  });
+}
 
 test("onboarding footer stays anchored as the controls and step dots change", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});

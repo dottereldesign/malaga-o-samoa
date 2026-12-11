@@ -719,11 +719,12 @@ input {
 #app[data-intro] #nav { border-color: transparent; }
 #app[data-intro] #replay-welcome:disabled { opacity: 1; }
 #app[data-intro="assembling"] .nav-footer { visibility: hidden; }
-#app[data-intro="assembling"] #explore, #app[data-intro="docking"] #explore,
+#app[data-intro="waiting"] #explore, #app[data-intro="assembling"] #explore, #app[data-intro="docking"] #explore,
 #app[data-intro="tour"] #explore { display: none; }
 #tour { --tour-inset: clamp(16px, 5vw, 28px); grid-row: 2; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 10px var(--tour-inset); gap: 12px; color: var(--ink); background: white; font-family: var(--sans); }
 .nav-footer { grid-row: 3; }
-/* One continuous rail: the opening pill splits into Back, five chapter dots and Next. */
+#app[data-intro="waiting"] .tour-bottom { z-index: 2001; }
+.tour-body[inert] { visibility: hidden; }
 .tour-bottom { position: relative; padding-block: 4px; }
 .tour-controls {
   --settle: cubic-bezier(.22, 1, .36, 1);
@@ -741,11 +742,11 @@ input {
 }
 #intro-next:disabled { opacity: 1; }
 #intro-next:active, #tour-back:active { filter: brightness(.89); }
-.tour-next-label {
+.tour-start-label, .tour-next-label {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
   transition: opacity .18s ease, filter .22s ease;
 }
-.tour-next-label { opacity: 0; filter: blur(3px); }
+.tour-controls[data-expanded="true"] .tour-start-label, .tour-next-label { opacity: 0; filter: blur(3px); }
 .tour-controls[data-expanded="true"] .tour-next-label { opacity: 1; filter: blur(0); }
 #tour-back, .tour-dots {
   display: flex; align-items: center; justify-content: center; color: var(--ink); background: #fafaf8;

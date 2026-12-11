@@ -18,7 +18,8 @@ export function startLoader() {
   const app = document.querySelector("#app");
   const replay = document.querySelector("#replay-welcome");
   let painter;
-  const start = loader.querySelector("#welcome-start");
+  const start = document.querySelector("#intro-next");
+  const tour = document.querySelector("#tour");
   let ready = false;
   let painted = false;
   function revealStart() {
@@ -38,7 +39,8 @@ export function startLoader() {
     if (loader.inert) return;
 
     loader.inert = true;
-    start.hidden = true;
+    start.disabled = true;
+    app.dispatchEvent(new Event("welcome-started"));
     painter.stop();
     const motions = [];
     function animate(element, frames, duration, easing = "ease-out") {
@@ -61,13 +63,21 @@ export function startLoader() {
     loader.remove();
     for (const motion of motions) motion.cancel();
     loader.inert = false;
-    app.inert = false;
+    app.querySelector("header").inert = false;
     app.dispatchEvent(new Event("welcome-finished"));
 
   }
-  start.onclick = close;
+  app.addEventListener("welcome-continue", close);
   function begin(alreadyPainted = false) {
+    tour.hidden = false;
+    tour.querySelector(".tour-body").inert = true;
+    tour.querySelector(".tour-controls").dataset.expanded = "false";
+    document.querySelector("#tour-back").inert = true;
+    app.querySelector("header").inert = true;
     start.hidden = true;
+    start.disabled = false;
+    start.lang = "en";
+    start.setAttribute("aria-label", "Get Started");
     painted = false;
     flag.hidden = true;
     painter = flagPainter(flag, () => {
@@ -83,8 +93,7 @@ export function startLoader() {
   function reopen(alreadyPainted) {
     if (loader.isConnected) return;
     app.dataset.intro = "waiting";
-    app.inert = true;
-    app.before(loader);
+    app.prepend(loader);
     begin(alreadyPainted);
   }
   replay.onclick = () => reopen(false);

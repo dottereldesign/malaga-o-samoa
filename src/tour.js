@@ -206,7 +206,16 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     back.disabled = next.disabled = false;
   }
 
-  next.onclick = advance;
+  next.onclick = () => {
+    if (app.dataset.intro === "waiting") app.dispatchEvent(new Event("welcome-continue"));
+    else advance();
+  };
+  app.addEventListener("welcome-started", () => {
+    step = 0;
+    updateControlLabels();
+    dots.forEach((dot, i) => dot.dataset.current = String(i === 1));
+    controls.dataset.expanded = "true";
+  });
   back.onclick = async () => {
     if (step === 0) {
       stopReveal();
@@ -241,7 +250,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       row.dataset.reveal = "pending";
       row.querySelector(".tour-art").append(icons[i]);
     });
-    tour.hidden = false;
+    tour.querySelector(".tour-body").inert = false;
     showStep(0);
     next.disabled = false;
   });
