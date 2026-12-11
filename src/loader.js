@@ -15,6 +15,7 @@ export function startLoader() {
   const loader = document.querySelector("#portrait-loader");
   const art = loader.querySelector("#lens-art");
   const flag = loader.querySelector(".loader-flag");
+  const radio = loader.querySelector(".sou-radio");
   const app = document.querySelector("#app");
   const replay = document.querySelector("#replay-welcome");
   let painter;
@@ -80,8 +81,10 @@ export function startLoader() {
     start.setAttribute("aria-label", "Get Started");
     painted = false;
     flag.hidden = true;
+    radio.hidden = true;
     painter = flagPainter(flag, () => {
       painted = true;
+      radio.hidden = false;
       revealStart();
       if (alreadyPainted) start.focus({ preventScroll: true });
     }, alreadyPainted);

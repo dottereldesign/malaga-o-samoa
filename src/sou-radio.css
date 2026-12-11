@@ -5,7 +5,11 @@
   color: #192830;
   font-family: var(--sans);
 }
-.loader-flag[hidden] ~ .sou-radio, #portrait-loader[inert] .sou-radio { visibility: hidden; }
+#portrait-loader[inert] .sou-radio { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .sou-radio:not([hidden]) { animation: radio-fade-in 900ms ease-in-out both; }
+}
+@keyframes radio-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .radio-face {
   display: flex;
   align-items: center;

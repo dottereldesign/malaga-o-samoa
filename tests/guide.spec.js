@@ -39,7 +39,7 @@ async function findPlace(page, name) {
 test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
   await page.goto("./");
   const radio = page.locator(".sou-radio");
-  await expect(radio).toBeVisible();
+  await expect(radio).toBeVisible({timeout: 8000});
   for (const [width, height] of [[320,568], [568,320], [390,844]]) {
     await page.setViewportSize({width, height});
     const box = await radio.boundingBox();
@@ -405,6 +405,8 @@ test("Double Gleam carries into the header and the flag waits for Get Started on
     expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
     await page.clock.fastForward(3100);
     await expect(page.locator(".loader-flag")).toBeVisible();
+    await expect(page.locator(".sou-radio")).toBeVisible();
+    await expect(page.locator(".sou-radio")).toHaveCSS("animation-name", "none");
     await page.clock.fastForward(4000);
     await expect(page.getByRole("button", {name: "Get Started"})).toBeVisible();
     await expect(page.locator(".tour-body")).toHaveJSProperty("inert", true);
@@ -450,6 +452,11 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   expect(firstDab.outside).toBe(0);
   await page.clock.fastForward(550);
   expect((await paintCoverage()).outside).toBeGreaterThan(100);
+  const radio = page.locator(".sou-radio");
+  await expect(radio).toBeHidden();
+  await page.clock.fastForward(2200);
+  await expect(radio).toBeVisible();
+  await expect(radio).toHaveCSS("animation-name", "radio-fade-in");
   expect(await page.locator("#lens-art").innerHTML()).toBe(lens);
   for (const [width, height] of [[320,568], [844,390], [1440,900], [1600,1200]]) {
     await page.setViewportSize({ width, height });
