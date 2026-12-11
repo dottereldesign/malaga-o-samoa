@@ -5,8 +5,9 @@ import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
+import { oceanLayer } from "./ocean.js";
 
-export function atlas(onSelect, onVisibleIsland, onBackgroundTap, artwork, withRelief) {
+export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   const map = L.map("map", {
     trackResize: false,
     zoomControl: false,
@@ -28,21 +29,81 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, artwork, withR
     const offset = (map.getSize().y - visibleSize().y) / 2;
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
-  const base = L.imageOverlay(artwork, bounds, { interactive: false }).addTo(map);
-  const sea = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/sea.webp", {
-    minNativeZoom: 9, maxNativeZoom: 9, maxZoom: 11, keepBuffer: 0,
-  });
-  const detail = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/{x}-{y}.webp", {
+  const base = L.imageOverlay(appearance.artwork, bounds, { interactive: false }).addTo(map);
+  const detail = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/shore/{x}-{y}.webp", {
     bounds, minZoom: 10, maxZoom: 11, minNativeZoom: 11, maxNativeZoom: 11,
     pane: "overlayPane", zIndex: 2, noWrap: true, keepBuffer: 1,
   });
-  const paintedLayers = L.layerGroup([sea, detail]);
-  if (withRelief) paintedLayers.addTo(map);
-  function setAppearance(url, showDetail) {
-    base.setUrl(url);
-    if (showDetail) paintedLayers.addTo(map);
-    else paintedLayers.remove();
+  // The coastline has translucent surf. Draw it once after the detailed tiles settle.
+  let detailTimer, detailFailed = false;
+  function showOverview() {
+    clearTimeout(detailTimer);
+    base.setOpacity(1);
   }
+  detail.on("loading remove", () => {
+    detailFailed = false;
+    showOverview();
+  });
+  detail.on("tileerror", () => { detailFailed = true; });
+  detail.on("load", () => {
+    clearTimeout(detailTimer);
+    if (detailFailed) return;
+    detailTimer = setTimeout(() => {
+      if (map.hasLayer(detail) && Math.round(map.getZoom()) >= detail.options.minZoom) base.setOpacity(0);
+    }, 250);
+  });
+  map.on("zoomend", () => {
+    if (Math.round(map.getZoom()) < detail.options.minZoom) showOverview();
+  });
+
+  // Keep the atmosphere in the visible frame, beneath independent marker and label panes.
+  const sky = map.createPane("atmosphere");
+  sky.style.zIndex = "450";
+  sky.style.pointerEvents = "none";
+  sky.append(frame.querySelector(".map-atmosphere"));
+  function positionSky() {
+    if (sky.hidden || map.getZoom() === undefined) return;
+    L.DomUtil.setPosition(sky, map.containerPointToLayerPoint([0, 0]));
+  }
+  function sizeSky() {
+    if (sky.hidden) return;
+    sky.style.width = frame.clientWidth + "px";
+    sky.style.height = frame.clientHeight + "px";
+  }
+  map.on("move viewreset", positionSky);
+  let waterId, sea, incomingSea, seaFade;
+  function changeWater(id) {
+    clearTimeout(seaFade);
+    incomingSea?.remove();
+    incomingSea = null;
+    waterId = id;
+    if (!id || !sea) {
+      sea?.remove();
+      sea = id ? oceanLayer(id).addTo(map) : null;
+      return;
+    }
+    // Leave the last surface visible while Leaflet loads and fades in its replacement.
+    const next = oceanLayer(id, () => {
+      if (incomingSea !== next) return;
+      seaFade = setTimeout(() => {
+        sea.remove();
+        sea = next;
+        incomingSea = null;
+      }, 250);
+    });
+    incomingSea = next;
+    next.addTo(map);
+  }
+  function setAppearance(next) {
+    if (base.getElement()?.src !== next.artwork) base.setUrl(next.artwork);
+    if (next.ocean !== waterId) changeWater(next.ocean);
+    if (next.ocean) detail.addTo(map);
+    else detail.remove();
+    sky.hidden = next.style !== "golden-hour";
+    sizeSky();
+    positionSky();
+  }
+  setAppearance(appearance);
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
@@ -288,6 +349,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, artwork, withR
     }
   }
   function fitOnResize(island) {
+    sizeSky();
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {

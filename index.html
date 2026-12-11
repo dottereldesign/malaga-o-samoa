@@ -59,6 +59,12 @@
       <section id="explore" aria-label="Map of Samoa">
         <div id="atlas">
           <div id="map" aria-label="Interactive map of Samoa"></div>
+          <div class="map-atmosphere" aria-hidden="true"><i></i></div>
+          <div id="ocean-picker" role="group" aria-label="Ocean water">
+            <button type="button" data-ocean-step="-1" aria-label="Previous water style"></button>
+            <output aria-live="polite"><span class="ocean-count"></span><span class="ocean-name"></span></output>
+            <button type="button" data-ocean-step="1" aria-label="Next water style"></button>
+          </div>
           <div class="map-actions">
             <button id="activity-filter" aria-haspopup="dialog" aria-label="Filter places" data-map-icon="filter"></button>
             <button id="locate" title="Show demo location in Apia" aria-label="Show location" data-map-icon="locate"></button>
@@ -66,6 +72,7 @@
           <div class="island-controls">
             <div id="map-icon-picker" role="group" aria-label="Map icon style">
               <button type="button" data-cycle="-1" aria-label="Previous icon style"></button>
+              <span class="map-picker-label" aria-hidden="true">Map icon style</span>
               <output aria-live="polite"></output>
               <button type="button" data-cycle="1" aria-label="Next icon style"></button>
             </div>
@@ -102,10 +109,11 @@
             <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
               <figure class="tour-atlas">
                 <div class="tour-map-camera">
-                  <img src="./assets/map-kingdom-hexes-dry.svg" alt="Savaiʻi to the northwest and Upolu to the southeast" />
+                  <img src="./assets/watercolour/shore/overview.webp" alt="Savaiʻi to the northwest and Upolu to the southeast" />
                   <span class="tour-island savaii">Savaiʻi</span><span class="tour-island upolu">Upolu</span>
                   <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
                 </div>
+                <div class="map-atmosphere" aria-hidden="true"><i></i></div>
               </figure>
               <div id="tour-map-tips" aria-live="polite" hidden>
                 <div class="map-tip" data-tip="filter" hidden>
@@ -177,9 +185,11 @@
             <h3>Preferences</h3>
             <fieldset class="map-appearance">
               <legend>Map appearance</legend>
-              <label><img src="./assets/map-kingdom-hexes-dry.svg" alt=""><span><input type="radio" name="map-appearance" value="kingdom" checked>Kingdom Hexes</span></label>
-              <label><img src="./assets/watercolour/overview.webp" alt=""><span><input type="radio" name="map-appearance" value="watercolour">Watercolour Relief</span></label>
+              <label><span class="map-swatch"><img src="./assets/map-kingdom-hexes-dry.svg" alt=""></span><span class="map-choice"><input type="radio" name="map-appearance" value="kingdom">Kingdom Hexes</span></label>
+              <label><span class="map-swatch"><img src="./assets/watercolour/shore/overview.webp" alt=""></span><span class="map-choice"><input type="radio" name="map-appearance" value="watercolour" checked>Watercolour Relief</span></label>
+              <label><span class="map-swatch"><img src="./assets/watercolour/shore/overview.webp" alt=""><span class="map-atmosphere atmosphere-swatch" aria-hidden="true"><i></i></span></span><span class="map-choice"><input type="radio" name="map-appearance" value="golden-hour">Golden Hour</span></label>
             </fieldset>
+            <label class="ocean-setting"><span>Ocean water</span><select id="ocean-choice"></select></label>
             <label class="sound-row">
               <span translate="no">Sou Radio</span>
               <input id="radio-enabled" type="checkbox" checked />

@@ -1,0 +1,101 @@
+/* Front-lit rims and the offset cloud shadows share a light source off the
+   upper-right edge. The middle of the frame stays open for the islands. */
+.map-atmosphere {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  container-type: size;
+  background:
+    radial-gradient(ellipse at 105% -12%, #ffdfad4d 0, #ffc27515 30%, transparent 60%),
+    linear-gradient(155deg, #2132521c, transparent 36% 72%, #172d4914);
+}
+
+#app[data-map-style="golden-hour"] .map-atmosphere,
+.map-atmosphere.atmosphere-swatch {
+  display: block;
+}
+
+.map-atmosphere::before,
+.map-atmosphere::after,
+.map-atmosphere > i,
+.map-atmosphere > i::before,
+.map-atmosphere > i::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+/* A few overlapping shafts widen away from the sun. The radial falloff
+   lets the light dissolve before it can wash over the entire map. */
+.map-atmosphere::before {
+  inset: 0;
+  background-image: conic-gradient(from 0deg at 111% -7%,
+    transparent 188deg, #ffe3b52e 193deg, transparent 197deg,
+    transparent 199deg, #ffefc32b 200deg, #ffd68b10 202deg, transparent 204deg,
+    transparent 208deg, #ffe2aa55 212deg, #ffe4ac28 215deg, transparent 219deg,
+    transparent 223deg, #ffdeb141 224deg, #ffdfb11c 227deg, transparent 230deg,
+    transparent 236deg, #ffdfa52e 239deg, transparent 244deg);
+  mask-image: radial-gradient(ellipse 110% 97% at 100% 0, #000 8%, #000c 42%, transparent 88%);
+}
+
+.map-atmosphere::after {
+  top: 5%;
+  right: -9%;
+  width: min(64cqw, 53cqh);
+  aspect-ratio: 3 / 2;
+  background-image: url("/assets/atmosphere/sunlit-cumulus.webp");
+  background-size: contain;
+  filter: drop-shadow(-2.4cqw 2.4cqh 1.4cqw #11274863);
+  animation: cumulus-drift 42s ease-in-out infinite alternate;
+}
+
+.map-atmosphere > i {
+  inset: 0;
+}
+
+.map-atmosphere > i::before {
+  top: 17%;
+  left: -17%;
+  width: min(55cqw, 50cqh);
+  aspect-ratio: 3;
+  background-image: url("/assets/atmosphere/distant-cloudlets.webp");
+  background-size: contain;
+  opacity: .89;
+  filter: drop-shadow(-1.4cqw 1.7cqh .9cqw #13264a80);
+  animation: cloudlet-drift 58s ease-in-out infinite alternate;
+}
+
+.map-atmosphere > i::after {
+  bottom: -3%;
+  left: -4%;
+  width: min(61cqw, 47cqh);
+  aspect-ratio: 1;
+  background-image: url("/assets/atmosphere/leeward-cloudbank.webp");
+  background-size: contain;
+  filter: drop-shadow(-2cqw 2cqh 1.5cqw #14274670);
+  animation: foreground-cloud-drift 49s ease-in-out infinite alternate;
+}
+
+@keyframes cumulus-drift {
+  to { transform: translate(-3.2%, 2%); }
+}
+@keyframes cloudlet-drift {
+  to { transform: translate(-4.6%, 2%); }
+}
+@keyframes foreground-cloud-drift {
+  to { transform: translate(-3%, 2.4%); }
+}
+
+.atmosphere-swatch::after,
+.atmosphere-swatch > i::before,
+.atmosphere-swatch > i::after { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-atmosphere::after,
+  .map-atmosphere > i::before,
+  .map-atmosphere > i::after { animation: none; }
+}

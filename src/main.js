@@ -1,4 +1,6 @@
 import { setupMapIcons } from "./map-action-icons.js";
+import { setupMapAppearance } from "./map-appearance.js";
+import "./atmosphere.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { showCurrency } from "./currency.js";
@@ -43,31 +45,7 @@ const settingsPanel = $("#settings-template").content.firstElementChild;
 const radioStarted = setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const guideReady = startLoader(radioStarted);
 let maps;
-const mapChoices = [...settingsPanel.querySelectorAll('[name="map-appearance"]')];
-const mapChoice = () => mapChoices.find(input => input.checked);
-const previewFor = input => input.closest("label").querySelector("img");
-function applyMapAppearance(input) {
-  const artwork = previewFor(input).src;
-  $("#app").dataset.mapStyle = input.value;
-  $(".tour-map-camera img").src = artwork;
-  maps?.setAppearance(artwork, input.value === "watercolour");
-}
-const storedStyle = localStorage.getItem("malaga-map-appearance");
-for (const choice of mapChoices) {
-  if (choice.value === storedStyle) choice.checked = true;
-  choice.onchange = async () => {
-    try {
-      await previewFor(choice).decode();
-    } catch {
-      if (choice.checked) mapChoices.find(input => input.value === $("#app").dataset.mapStyle).checked = true;
-      return;
-    }
-    if (!choice.checked) return;
-    applyMapAppearance(choice);
-    localStorage.setItem("malaga-map-appearance", choice.value);
-  };
-}
-applyMapAppearance(mapChoice());
+const mapAppearance = setupMapAppearance(settingsPanel, appearance => maps?.setAppearance(appearance));
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -500,7 +478,7 @@ dialog.addEventListener("click", (e) => {
 updateNav();
 setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 setupNavMotion(point => {
-  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), previewFor(mapChoice()).src, mapChoice().value === "watercolour");
+  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance());
   setCardOpen(false);
   showTab("Map");
   maps.setWaypoint(point);

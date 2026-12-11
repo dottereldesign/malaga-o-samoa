@@ -161,21 +161,46 @@ test("map appearance preserves the current place and loads detailed relief offli
   await findPlace(page, "Lalomanu");
   const base = page.locator(".leaflet-image-layer");
   const landmark = page.locator(".island-name").filter({hasText:"Upolu"});
-  await expect(base).toHaveAttribute("src", /map-kingdom-hexes-dry.svg$/);
+  await expect(base).toHaveAttribute("src", /watercolour\/shore\/overview.webp$/);
+  await expect(page.locator("#ocean-picker")).toContainText("Lagoon wash");
   const position = await landmark.boundingBox();
   const width = await base.evaluate(el => el.offsetWidth);
   await page.getByRole("button", {name: "Settings"}).click();
-  await page.getByRole("radio", {name:"Watercolour Relief"}).check();
-  await expect(base).toHaveAttribute("src", /watercolour\/overview.webp$/);
+  await expect(page.getByRole("radio", {name:"Watercolour Relief"})).toBeChecked();
+  await page.getByRole("radio", {name:"Golden Hour"}).check();
+  await expect(page.getByRole("combobox", {name:"Ocean water"})).toHaveValue("gold");
   await page.getByRole("button", {name:"Close", exact:true}).click();
+  await expect(page.locator("#map .map-atmosphere")).toBeVisible();
+  await expect(page.locator("#map .map-atmosphere")).toHaveCSS("pointer-events", "none");
+  await expect(page.locator("#map .ocean-facets i").first()).toHaveCSS("animation-name", "none");
+  expect(await page.locator("#map .map-atmosphere").evaluate(el => getComputedStyle(el, "::after").animationName)).toBe("none");
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   expect(await landmark.boundingBox()).toEqual(position);
   expect(await base.evaluate(el => el.offsetWidth)).toBe(width);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src", /watercolour\/overview.webp$/);
+  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src", /watercolour\/shore\/overview.webp$/);
+  await expect(page.locator("#app")).toHaveAttribute("data-map-style", "golden-hour");
   await enterGuide(page);
+  const startingName = await page.locator(".ocean-name").innerText();
+  const names = new Set();
+  for (let style = 0; style < 10; style++) {
+    await page.getByRole("button", {name:"Next water style"}).click();
+    names.add(await page.locator(".ocean-name").innerText());
+    // Exercise the same offline surface URL as the map and tour for every choice.
+    expect(await page.evaluate(async () => {
+      const url = getComputedStyle(document.getElementById("app")).getPropertyValue("--ocean-texture");
+      const img = new Image();
+      img.src = url.match(/url\(["']?(.*?)["']?\)/)[1];
+      await img.decode();
+      return img.naturalWidth;
+    })).toBeGreaterThan(0);
+  }
+  expect(names.size).toBe(10);
+  await expect(page.locator(".ocean-name")).toHaveText(startingName);
+  await page.getByRole("button", {name:"Previous water style"}).click();
+  await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
   await findPlace(page, "Lalomanu");
   await wheelZoom(page, -1200);
   const tiles = page.locator(".leaflet-overlay-pane img.leaflet-tile");
@@ -184,6 +209,14 @@ test("map appearance preserves the current place and loads detailed relief offli
   await page.getByRole("radio", {name:"Kingdom Hexes"}).check();
   await expect(base).toHaveAttribute("src", /map-kingdom-hexes-dry.svg$/);
   await expect(tiles).toHaveCount(0);
+  await expect(page.locator("#ocean-choice")).toBeHidden();
+  await expect(page.locator("#map .map-atmosphere")).toBeHidden();
+  await page.getByRole("radio", {name:"Watercolour Relief"}).check();
+  await expect(page.locator("#ocean-choice")).toHaveValue("lagoon");
+  await page.getByRole("radio", {name:"Golden Hour"}).check();
+  await expect(page.locator("#ocean-choice")).toHaveValue("jade");
+  await page.reload();
+  await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
 });
 
 test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
@@ -604,9 +637,11 @@ test("activity filters change pins and the place card; guide topics retain their
 
 test("red tabs follow the selected island even with an older saved style", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("malaga-island-toggle-style", "Classic"));
+  await page.addInitScript(() => localStorage.setItem("malaga-map-appearance", "kingdom"));
   await page.goto("./");
   await enterGuide(page);
   await expect(page.locator(".leaflet-image-layer")).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
+  await expect(page.locator("#ocean-picker")).toBeHidden();
   await expect(page.getByRole("group", {name: "Island toggle style"})).toHaveCount(0);
   const toggle = page.getByRole("group", {name: "Choose island"});
   const upolu = toggle.getByRole("button", {name: "Upolu"});
@@ -651,7 +686,9 @@ test("a numbered group opens into centered, separately selectable place pins", a
   await expect(pair).toBeVisible();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
   await expect(page.locator("#card")).toBeVisible();
-  await page.locator("#map").click({position: {x: 20, y: 25}});
+  await page.getByRole("button", {name:"Next water style"}).click();
+  await expect(page.locator("#card")).toBeVisible();
+  await page.locator("#map").click({position: {x: 20, y: 78}});
   await expect(page.locator("#card")).toBeHidden();
   await expect(page.locator("#map .chosen")).toHaveCount(0);
 });
@@ -1315,7 +1352,7 @@ test("island names always use Gazette lettering", async ({ page }) => {
   for (const name of await names.all()) {
     await expect(name).toHaveCSS("font-variant-caps", "small-caps");
     await expect(name).toHaveCSS("font-weight", "700");
-    await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(name).toHaveCSS("color", "rgb(6, 47, 54)");
   }
   await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Choose island" })).toBeVisible();
@@ -1390,8 +1427,8 @@ test("zoomed island toggles return to the departure overview before crossing", a
   });
   await other.click();
   await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBe(start.width);
-  const departureX = await terrain.evaluate(el => Number(el.dataset.overviewX));
-  expect(Math.abs(departureX - start.x)).toBeLessThan(25);
+  await expect.poll(() => terrain.evaluate((el, origin) =>
+    Math.abs(Number(el.dataset.overviewX) - origin), start.x)).toBeLessThan(25);
   await expect.poll(async () => (await terrain.boundingBox()).x).toBeGreaterThan(start.x + 100);
 
   await wheelZoom(page, -90);

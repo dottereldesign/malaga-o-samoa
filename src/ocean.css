@@ -1,0 +1,30 @@
+.ocean-facets {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ocean-facets i {
+  position: absolute;
+  inset: -5px;
+  mask-repeat: repeat;
+  mask-position: 5px 5px;
+  mask-size: 256px 256px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ocean-facets i {
+    animation: sun-on-water 26s ease-in-out infinite;
+  }
+}
+
+@keyframes sun-on-water {
+  0%, 100% { transform: translate(0, 0); opacity: 0.8; }
+  50% { transform: translate(1.5px, -0.6px); opacity: 1; }
+}
+.leaflet-container .ocean-surface img.leaflet-tile {
+  /* Overlap fractional device pixels. Leaflet's additive blending would
+     light up the overlap twice and turn it into a visible grid. */
+  mix-blend-mode: normal;
+  width: 513px !important;
+  height: 513px !important;
+}

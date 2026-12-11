@@ -21,7 +21,6 @@ COAST = (
     "8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0/"
     "geoBoundaries-WSM-ADM0.geojson"
 )
-SEA = np.array([30, 169, 164], dtype=np.float32)
 WORLD = 256 * 2**12
 TILE = 512  # Two source pixels per Leaflet pixel at maximum zoom (11).
 
@@ -52,7 +51,7 @@ def blend(a, b, amount):
     return a + (b - a) * np.clip(amount, 0, 1)[..., None]
 
 
-def noise(x, y, spacing, seed, period=None):
+def noise(x, y, spacing, seed):
     # Smooth pigment variation addressed in world pixels, continuous across tile edges.
     x, y = x / spacing, y / spacing
     ix, iy = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
@@ -61,8 +60,6 @@ def noise(x, y, spacing, seed, period=None):
 
     def corner(dx, dy):
         cx, cy = ix + dx, iy + dy
-        if period:
-            cx, cy = cx % period, cy % period
         n = (cx * 374761393 + cy * 668265263 + seed * 1447) & 0xFFFFFFFF
         n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
         return ((n ^ (n >> 16)) / 2147483648 - 1).astype(np.float32)
@@ -73,34 +70,10 @@ def noise(x, y, spacing, seed, period=None):
     ).astype(np.float32)
 
 
-def open_sea(x, y):
-    # One z9 ocean tile repeats in world coordinates outside the atlas.
-    tint = (
-        0.7 * noise(x, y, 512, 17, 4)
-        + 0.65 * noise(x, y, 256, 24, 8)
-        + 0.35 * noise(x, y, 64, 3, 32)
-    )
-    return SEA + tint[..., None] * np.array([9, 11, 8])
-
-
-def render(x, y, height, coast, relief, broad, edge):
+def relief_tile(x, y, height, coast, relief, broad):
     wash = noise(x, y, 185, 4) + 0.55 * noise(x, y, 68, 13) + 0.22 * noise(x, y, 23, 2)
     grain = noise(x, y, 3.2, 5)
     broken = noise(x, y, 32, 8)
-    sea = SEA + (wash * 11 + grain * 1.5)[..., None] * np.array([0.76, 0.91, 0.62])
-    offshore = np.maximum(0, -coast)
-    sea = blend(
-        sea, np.array([158, 226, 193]), 0.86 * np.exp(-offshore / (19 + 5 * wash))
-    )
-    # Broken brush marks suggest moving water. These bands do not represent bathymetry.
-    phase = offshore / (20 + 0.055 * offshore) + 0.42 * wash + 0.07 * broken
-    ripple = np.exp(-(((phase - np.round(phase)) / 0.085) ** 2))
-    sea += (ripple * np.exp(-offshore / 170) * np.clip(0.44 + 0.8 * broken, 0, 1) * 27)[
-        ..., None
-    ]
-    surf = np.exp(-(((offshore - (2.4 + 1.8 * broken)) / 2.6) ** 2))
-    sea = blend(sea, np.array([247, 247, 205]), surf * (0.48 + 0.27 * broken))
-    sea = blend(open_sea(x, y), sea, np.clip(edge / 320, 0, 1))
 
     # Mix elevation washes and two scales of directional relief. All ridges follow the DEM.
     stipple = noise(x, y, 12, 1)
@@ -115,13 +88,44 @@ def render(x, y, height, coast, relief, broad, edge):
         0.83 + 0.12 * stipple
     )
     land = blend(land, np.array([237, 222, 148]), beach)
-    rgb = blend(sea, land, coast + 0.5)
-    return Image.fromarray(np.uint8(np.clip(rgb, 0, 255)))
+    return Image.fromarray(np.uint8(np.clip(land, 0, 255)))
+
+
+def shore_layer(x, y, coast, painted):
+    # True alpha lets every ocean shine through the same single relief atlas.
+    # Broad underwater colour, a shallower reef shelf and a broken outer edge
+    # read very differently from a solid outline at the archipelago overview.
+    if np.all(coast < -250):
+        return Image.new("RGBA", painted.size)
+    d = np.maximum(0, -coast)
+    large = noise(x, y, 115, 88) + 0.42 * noise(x, y, 42, 21)
+    small = noise(x, y, 9, 16) + 0.34 * noise(x, y, 3, 71)
+    shelf = 13 + 6.7 * large + 2.6 * small
+    proximity = np.exp(-d / (25 + 11 * large))
+    reef = np.exp(-(((d - shelf * 0.63) / (6.5 + 2.1 * large)) ** 2))
+    wave = np.exp(-(((d - shelf * 1.22) / (2.4 + 0.6 * large)) ** 2))
+    broken = np.clip(0.49 + large * 0.5 + small * 0.9, 0, 1)
+    foam = wave * broken
+    backwash = np.exp(-(((d - 2.1) / 2.6) ** 2)) * (0.48 + 0.23 * small)
+    alpha = 0.74 * proximity + 0.21 * reef + 0.51 * foam + 0.22 * backwash
+    colour = blend(
+        np.array([17, 148, 157]),
+        np.array([127, 225, 199]),
+        0.82 * proximity + 0.36 * reef,
+    )
+    colour = blend(colour, np.array([246, 251, 229]), 0.83 * foam + 0.94 * backwash)
+    colour += (3.6 * small)[..., None]
+    coverage = np.clip(coast + 0.5, 0, 1)
+    colour = blend(colour, np.asarray(painted), coverage)
+    alpha = np.clip(alpha + coverage, 0, 1)
+    return Image.fromarray(np.uint8(np.dstack((np.clip(colour, 0, 255), 255 * alpha))))
 
 
 def build():
     CACHE.mkdir(exist_ok=True)
     DEST.mkdir(parents=True, exist_ok=True)
+    shore_dir = DEST / "shore"
+    shore_dir.mkdir(exist_ok=True)
     (south, west), (north, east) = json.loads((ROOT / "src/bounds.json").read_text())
     left, top = map(round, projected(west, north))
     right, bottom = map(round, projected(east, south))
@@ -175,29 +179,24 @@ def build():
         return 0.72 * dx + 0.7 * dy
 
     fine, broad = slope(1.5), slope(9)
-    overview = Image.new("RGB", (w // 4, h // 4))
-    yy, xx = np.ogrid[2:2048:4, 2:2048:4]
-    Image.fromarray(np.uint8(open_sea(xx, yy))).save(DEST / "sea.webp", quality=90)
+    shore_overview = Image.new("RGBA", (w // 4, h // 4))
     for j in range(0, h, TILE):
         for i in range(0, w, TILE):
             yy, xx = np.ogrid[y0 + j : y0 + j + TILE, x0 + i : x0 + i + TILE]
-            edge = np.minimum(
-                np.minimum(xx - left, right - xx), np.minimum(yy - top, bottom - yy)
-            )
             part = np.s_[j : j + TILE, i : i + TILE]
-            tile = render(
-                xx, yy, height[part], coast[part], fine[part], broad[part], edge
+            tile = relief_tile(
+                xx, yy, height[part], coast[part], fine[part], broad[part]
             )
-            tile.save(
-                DEST / f"{(i+x0)//TILE}-{(j+y0)//TILE}.webp", quality=88, method=6
+            shore = shore_layer(xx, yy, coast[part], tile)
+            shore.save(
+                shore_dir / f"{(i+x0)//TILE}-{(j+y0)//TILE}.webp", quality=89, method=6
             )
-            overview.paste(
-                tile.resize((TILE // 4, TILE // 4), Image.Resampling.LANCZOS),
+            shore_overview.paste(
+                shore.resize((TILE // 4, TILE // 4), Image.Resampling.LANCZOS),
                 (i // 4, j // 4),
             )
-    overview.crop(
-        ((left - x0) // 4, (top - y0) // 4, (right - x0) // 4, (bottom - y0) // 4)
-    ).save(DEST / "overview.webp", quality=92, method=6)
+    crop = ((left - x0) // 4, (top - y0) // 4, (right - x0) // 4, (bottom - y0) // 4)
+    shore_overview.crop(crop).save(shore_dir / "overview.webp", quality=92, method=6)
     print(
         f"Rendered {(w//TILE)*(h//TILE)} detail tiles from {len(tiles)} elevation tiles."
     )
