@@ -749,7 +749,7 @@ input {
   transition: opacity .18s ease, filter .22s ease;
 }
 .tour-controls[data-expanded="true"] .tour-start-label, .tour-next-label { opacity: 0; filter: blur(3px); }
-.tour-controls[data-expanded="true"] .tour-next-label { opacity: 1; filter: blur(0); }
+.tour-controls[data-expanded="true"] .tour-next-label { position: relative; padding-inline: 16px; opacity: 1; filter: blur(0); }
 #tour-back, .tour-dots {
   display: flex; align-items: center; justify-content: center; color: var(--ink); background: #fafaf8;
   border: 1px solid #deded9; box-shadow: 0 2px 5px #241f1709, inset 0 1px 1px white;
@@ -764,7 +764,7 @@ input {
 .tour-dots { width: max-content; height: 25px; gap: 5px; padding-inline: 9px; }
 .tour-dots i { background: #cecfca; width: 7px; height: 7px; border-radius: 50%; transition: background-color .2s ease; }
 .tour-dots i[data-current="true"] { background: #282722; }
-.tour-controls[data-expanded="true"] #intro-next { left: calc(100% - 46px); width: 92px; }
+.tour-controls[data-expanded="true"] #intro-next { left: calc(100% - 46px); width: 92px; min-width: max-content; }
 .tour-controls[data-expanded="true"] #tour-back { left: 23px; opacity: 1; filter: none; }
 .tour-controls[data-expanded="true"] .tour-dots { left: 44%; opacity: 1; filter: none; }
 .tour-body { position: relative; overflow: clip; min-height: 0; }

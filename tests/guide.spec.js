@@ -1022,6 +1022,14 @@ test("the membership comparison fits short screens and finishes the tour", async
   for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 844]]) {
     await page.setViewportSize({width, height});
     const body = page.locator(".tour-pane:visible");
+    const spacing = await next.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      const label = button.querySelector(".tour-next-label span").getBoundingClientRect();
+      const arrow = button.querySelector(".tour-next-label svg").getBoundingClientRect();
+      return [label.left - bounds.left, bounds.right - arrow.right, bounds.left - document.querySelector(".tour-dots").getBoundingClientRect().right];
+    });
+    expect(Math.min(...spacing.slice(0, 2))).toBeGreaterThanOrEqual(15);
+    expect(spacing[2]).toBeGreaterThan(0);
     const select = page.getByRole("combobox", {name:"Choose membership design"});
     await expect(select.locator("option")).toHaveCount(10);
     for (let i = 0; i < 10; i++) {
