@@ -252,6 +252,11 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     });
     tour.querySelector(".tour-body").inert = false;
     showStep(0);
-    next.disabled = false;
+    back.disabled = true;
+    await motion(tour.querySelector(".language-field"), [
+      { transform: `translateX(${tour.clientWidth}px)` },
+      { transform: "translateX(0)" },
+    ], 620);
+    back.disabled = next.disabled = false;
   });
 }
