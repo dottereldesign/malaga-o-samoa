@@ -1,6 +1,8 @@
 import { historyEvents } from "./history-events.js";
 import { icon } from "./icons.js";
+import { addHistoryPaperEdges } from "./history-paper-edges.js";
 import "./history-timeline.css";
+import "./history-paper-edges.css";
 
 function illustration(event) {
   if (!event.art) return "";
@@ -22,6 +24,7 @@ export function showHistory(page) {
         </article></li>`).join("")}
       </ol>
     </section>`);
+  const removeEdges = addHistoryPaperEdges(page);
   const observer = new IntersectionObserver(changes => {
     for (const change of changes) {
       if (!change.isIntersecting) continue;
@@ -30,5 +33,8 @@ export function showHistory(page) {
     }
   }, { root: page });
   page.querySelectorAll(".history-event").forEach(entry => observer.observe(entry));
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    removeEdges();
+  };
 }

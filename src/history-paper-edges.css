@@ -1,0 +1,12 @@
+.history-paper-edge {
+  position: absolute;
+  top: 0;
+  width: 13px;
+  pointer-events: none;
+}
+.history-paper-edge--left { left: 0; }
+.history-paper-edge--right { right: 0; transform: scaleX(-1); }
+
+@media (forced-colors: active) {
+  .history-paper-edge { display: none; }
+}

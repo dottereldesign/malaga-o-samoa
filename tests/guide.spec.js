@@ -610,6 +610,30 @@ test.describe("Handbook tools", () => {
       }));
     });
     expect(minContrast).toBeGreaterThanOrEqual(7);
+    // Sample the clear margin above the tabs from the painted page.
+    const paper = await surface.boundingBox();
+    const firstTab = await surface.locator(".guide-sections button").first().boundingBox();
+    const sample = await page.screenshot({ clip: {
+      x: Math.round(paper.x + paper.width / 4),
+      y: Math.round((paper.y + firstTab.y) / 2 - 3),
+      width: Math.floor(paper.width / 2), height: 6,
+    } });
+    const grainRange = await page.evaluate(async png => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      const tones = [];
+      for (let i = 0; i < pixels.length; i += 4) tones.push(pixels[i + 1]);
+      tones.sort((a, b) => a - b);
+      return tones[Math.floor(tones.length * .9)] - tones[Math.floor(tones.length * .1)];
+    }, sample.toString("base64"));
+    expect(grainRange, "visible cotton grain across the page margin").toBeGreaterThan(5);
     const weaving = surface.locator(".history-event").filter({hasText: "The fine mat and the families it joins"});
     await weaving.scrollIntoViewIfNeeded();
     await expect.poll(() => weaving.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
