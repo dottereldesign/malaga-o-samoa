@@ -580,5 +580,12 @@
   "Next icon style": "次のスタイル",
   "Filter places by category here.": "ここでカテゴリー別に場所を絞り込めます。",
   "Tap here anytime to see your location on the map.": "ここをタップすると、いつでも地図上で現在地を確認できます。",
-  "You are here": "現在地"
+  "You are here": "現在地",
+  "Play music": "音楽を再生",
+  "Pause music": "音楽を一時停止",
+  "No tracks available": "再生できる曲はありません",
+  "Radio off": "ラジオはオフです",
+  "Playback unavailable": "再生できません",
+  "Previous design": "前のデザイン",
+  "Next design": "次のデザイン"
 }

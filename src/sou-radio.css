@@ -1,0 +1,57 @@
+.sou-radio {
+  position: absolute;
+  top: calc(50% + var(--flag-width) / 4 + 34px);
+  width: min(228px, 86%);
+  color: #192830;
+  font-family: var(--sans);
+}
+.loader-flag[hidden] ~ .sou-radio, #portrait-loader[inert] .sou-radio { visibility: hidden; }
+.radio-face {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border: 1px solid #b7b9af;
+  border-radius: 10px;
+  background: #f7f6ee;
+}
+.radio-wordmark { display: block; font: bold 24px/1.05 Georgia, serif; letter-spacing: -.055em; }
+.radio-status { display: block; font: 500 11px/1.4 var(--sans); }
+.radio-play, .radio-looks button {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: transparent;
+}
+.radio-play { border: 1px solid currentColor; border-radius: 50%; width: 34px; height: 34px; }
+.radio-play:disabled { opacity: .55; }
+.radio-looks { display: flex; align-items: center; justify-content: center; gap: 4px; font: 600 11px var(--sans); }
+.radio-looks button { width: 38px; height: 32px; border: 0; }
+.sou-radio[data-look="2"] .radio-face { background: #0b274c; color: white; border-bottom: 4px solid #bd142b; border-radius: 2px; }
+.sou-radio[data-look="2"] strong { font: 800 21px var(--sans); text-transform: uppercase; }
+.sou-radio[data-look="3"] .radio-face { border: 3px double #80583c; background: #fff8e9; border-radius: 28px; color: #63391e; }
+.sou-radio[data-look="3"] strong { font-style: italic; letter-spacing: .01em; }
+.sou-radio[data-look="4"] .radio-face { background: #222; color: #ffeba9; border: 0; border-inline-start: 8px solid #d57835; }
+.sou-radio[data-look="4"] strong { font: bold 21px monospace; letter-spacing: .04em; }
+.sou-radio[data-look="5"] .radio-face { border: 0; border-block: 2px solid #292729; border-radius: 0; background: white; }
+.sou-radio[data-look="5"] strong { font-variant: small-caps; letter-spacing: .09em; }
+.sou-radio[data-look="6"] .radio-face { color: #073e3a; background: #e6f4ec; border: 2px solid; border-radius: 3px 22px 3px 22px; }
+.sou-radio[data-look="6"] strong { font: italic 800 23px var(--sans); letter-spacing: -.08em; }
+.sou-radio[data-look="7"] .radio-face { background: linear-gradient(115deg,#591b29 78%,#822c3b 78% 80%,#591b29 80% 83%,#822c3b 83%); color: #fff6e8; border: 0; }
+.sou-radio[data-look="7"] strong { font: italic bold 25px Georgia,serif; text-shadow: 1px 2px #813d47; }
+.sou-radio[data-look="8"] .radio-face { border-radius: 24px; background: #f1effb; border-color: #a198be; color: #423364; }
+.sou-radio[data-look="8"] strong { font: 500 18px var(--sans); text-transform: lowercase; letter-spacing: .17em; }
+.sou-radio[data-look="9"] .radio-face { color: #191c22; background: #ffdf70; border: 2px solid; border-radius: 0; box-shadow: 3px 3px currentColor; }
+.sou-radio[data-look="9"] strong { font: 900 21px var(--sans); letter-spacing: -.09em; text-transform: uppercase; }
+.sou-radio[data-look="10"] .radio-face { background: #173832; border: 3px double #a1bf9d; color: #ecf6d7; }
+.sou-radio[data-look="10"] strong { font: bold 19px monospace; text-transform: uppercase; letter-spacing: .09em; }
+@media (max-height: 690px) {
+  .loader-flag, .loader-portrait, .loader-version, .sou-radio { translate: 0 -45px; }
+}
+@media (max-height: 480px) {
+  #portrait-loader { --flag-width: min(76cqw, 56cqh); }
+  .loader-flag, .loader-portrait, .loader-version, .sou-radio { translate: 0 -78px; }
+  .sou-radio { width: auto; display: flex; align-items: center; gap: 8px; }
+  .radio-face { white-space: nowrap; }
+  .radio-looks { white-space: nowrap; }
+}

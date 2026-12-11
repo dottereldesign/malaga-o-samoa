@@ -580,5 +580,12 @@
   "Next icon style": "下一种图标样式",
   "Filter places by category here.": "在这里按类别筛选地点。",
   "Tap here anytime to see your location on the map.": "随时点按这里，在地图上查看你的位置。",
-  "You are here": "你在这里"
+  "You are here": "你在这里",
+  "Play music": "播放音乐",
+  "Pause music": "暂停音乐",
+  "No tracks available": "暂无可播放的曲目",
+  "Radio off": "电台已关闭",
+  "Playback unavailable": "无法播放",
+  "Previous design": "上一个样式",
+  "Next design": "下一个样式"
 }

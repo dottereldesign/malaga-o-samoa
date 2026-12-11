@@ -580,5 +580,12 @@
   "Next icon style": "다음 스타일",
   "Filter places by category here.": "여기서 장소를 유형별로 걸러 보세요.",
   "Tap here anytime to see your location on the map.": "여기를 누르면 언제든지 지도에서 내 위치를 볼 수 있어요.",
-  "You are here": "현재 위치"
+  "You are here": "현재 위치",
+  "Play music": "음악 재생",
+  "Pause music": "음악 일시 정지",
+  "No tracks available": "재생할 곡이 없습니다",
+  "Radio off": "라디오 꺼짐",
+  "Playback unavailable": "재생할 수 없습니다",
+  "Previous design": "이전 디자인",
+  "Next design": "다음 디자인"
 }

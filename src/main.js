@@ -317,7 +317,9 @@ function results() {
     "searchpage",
   );
 }
+import { setupRadio } from "./sou-radio.js";
 const settingsPanel = $("#settings-template").content.firstElementChild;
+setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const creditGroups = [
   ["Map & visitor services", [
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],

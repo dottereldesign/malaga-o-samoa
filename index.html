@@ -24,6 +24,17 @@
           <canvas width="480" height="240"></canvas>
         </div>
         <p class="loader-version">App Prototype v0.1</p>
+        <div class="sou-radio" data-look="1">
+          <div class="radio-face">
+            <button type="button" class="radio-play" aria-label="Play music" disabled></button>
+            <div><strong class="radio-wordmark" translate="no">Sou Radio</strong><small class="radio-status" role="status">No tracks available</small></div>
+          </div>
+          <div class="radio-looks">
+            <button type="button" data-look-step="-1" aria-label="Previous design"></button>
+            <output translate="no">1 / 10</output>
+            <button type="button" data-look-step="1" aria-label="Next design"></button>
+          </div>
+        </div>
         <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
           <defs>
             <clipPath id="lens-mask">
@@ -165,6 +176,10 @@
               </div>
             </div>
             <h3>Preferences</h3>
+            <label class="sound-row">
+              <span translate="no">Sou Radio</span>
+              <input id="radio-enabled" type="checkbox" checked />
+            </label>
             <label class="sound-row">
               <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
               <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />

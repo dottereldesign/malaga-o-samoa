@@ -36,6 +36,30 @@ async function findPlace(page, name) {
   await page.locator("#results [data-place]").first().click();
 }
 
+test("Sou Radio designs fit the welcome screen and remember the Settings preference", async ({ page }) => {
+  await page.goto("./");
+  const radio = page.locator(".sou-radio");
+  await expect(radio).toBeVisible();
+  for (const [width, height] of [[320,568], [568,320], [390,844]]) {
+    await page.setViewportSize({width, height});
+    const box = await radio.boundingBox();
+    const start = page.locator("#intro-next");
+    await expect(start).toBeVisible();
+    expect(box.y + box.height).toBeLessThanOrEqual((await start.boundingBox()).y);
+  }
+  for (let i = 1; i <= 10; i++) {
+    await expect(radio).toHaveAttribute("data-look", String(i));
+    await radio.getByRole("button", {name:"Next design"}).click();
+  }
+  await radio.getByRole("button", {name:"Previous design"}).click();
+  await enterGuide(page);
+  await page.getByRole("button", {name:"Settings"}).click();
+  await page.getByRole("checkbox", {name:"Sou Radio"}).uncheck();
+  await page.reload();
+  await expect(radio).toHaveAttribute("data-look", "10");
+  await expect(radio.getByRole("status").first()).toHaveText("Radio off");
+});
+
 test("islands, place notes, search, saved stops and offline reopening", async ({
   page,
   context,

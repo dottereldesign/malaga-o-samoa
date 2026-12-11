@@ -580,5 +580,12 @@
   "Next icon style": "iRairai ka tarava",
   "Filter places by category here.": "Digitaka eke na vanua me vaka na kena mataqali.",
   "Tap here anytime to see your location on the map.": "Tabaka eke mo raica na vanua o tiko kina ena mape.",
-  "You are here": "O tiko eke"
+  "You are here": "O tiko eke",
+  "Play music": "Qiria na ivakatagi",
+  "Pause music": "Tarova mada na ivakatagi",
+  "No tracks available": "Sega na sere me qiri",
+  "Radio off": "Sa boko na retio",
+  "Playback unavailable": "Sega ni rawa ni qiri",
+  "Previous design": "iSaqasaqa sa oti",
+  "Next design": "iSaqasaqa e tarava"
 }
