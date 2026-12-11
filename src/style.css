@@ -759,7 +759,7 @@ input {
   transition: left .5s var(--settle), opacity .22s ease, filter .25s ease, visibility 0s .5s;
 }
 #tour-back svg { transform: rotate(180deg); }
-.tour-dots { width: 70px; height: 25px; gap: 5px; }
+.tour-dots { width: max-content; height: 25px; gap: 5px; padding-inline: 9px; }
 .tour-dots i { background: #cecfca; width: 7px; height: 7px; border-radius: 50%; transition: background-color .2s ease; }
 .tour-dots i[data-current="true"] { background: #282722; }
 .tour-controls[data-expanded="true"] #intro-next { left: calc(100% - 46px); width: 92px; }
