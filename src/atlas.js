@@ -6,7 +6,7 @@ import { places } from "./content.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 
-export function atlas(onSelect, onVisibleIsland) {
+export function atlas(onSelect, onVisibleIsland, onBackgroundTap) {
   const map = L.map("map", {
     trackResize: false,
     zoomControl: false,
@@ -114,11 +114,20 @@ export function atlas(onSelect, onVisibleIsland) {
       alt: p.name,
       icon: pinIcon(p.type),
     });
-    m.on("click", () => onSelect(p));
+    function pick() {
+      onSelect(p);
+      const height = frame.clientHeight;
+      map.panInside(m.getLatLng(), {
+        paddingTopLeft: [22, 44],
+        paddingBottomRight: [22, map.getSize().y - height + Math.min(64, height / 4)],
+        animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    }
+    m.on("click", pick);
     m.on("keydown", ({ originalEvent }) => {
       if (originalEvent.key !== "Enter" && originalEvent.key !== " ") return;
       L.DomEvent.stop(originalEvent);
-      if (!originalEvent.repeat) onSelect(p);
+      if (!originalEvent.repeat) pick();
     });
     markers.set(p.id, m);
   }
@@ -189,6 +198,16 @@ export function atlas(onSelect, onVisibleIsland) {
     cancelArrival();
   }
   const container = map.getContainer();
+  let dismissTimer;
+  const cancelDismiss = () => clearTimeout(dismissTimer);
+  map.on("click", ({originalEvent}) => {
+    if (originalEvent.target.closest(".leaflet-interactive, .leaflet-popup, .leaflet-control")) return;
+    cancelDismiss();
+    if (originalEvent.detail < 2) dismissTimer = setTimeout(onBackgroundTap, 300);
+  });
+  map.on("dblclick zoomstart dragstart", cancelDismiss);
+  document.addEventListener("pointerdown", cancelDismiss, {capture: true, passive: true});
+  document.addEventListener("keydown", cancelDismiss, true);
   for (const event of ["pointerdown", "wheel", "keydown"]) {
     container.addEventListener(event, beginExploring, { capture: true, passive: true });
   }
@@ -260,7 +279,12 @@ export function atlas(onSelect, onVisibleIsland) {
   function fitOnResize(island) {
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
-    if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y && frame.clientHeight === fittedFrameHeight) return;
+    if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {
+      // The sheet changes the usable frame without resizing the map canvas.
+      fittedFrameHeight = frame.clientHeight;
+      recordView();
+      return;
+    }
     if (exploredCenter || clusters.isExpanded()) {
       const center = exploredCenter;
       measureFrame();
@@ -283,7 +307,7 @@ export function atlas(onSelect, onVisibleIsland) {
           className: "map-label",
         }).openTooltip();
     }
-    clusters.select(markers.get(p.id));
+    clusters.select(p && markers.get(p.id));
   }
   function focusPlace(place) {
     beginExploring();

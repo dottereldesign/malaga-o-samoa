@@ -29,6 +29,12 @@ async function enterGuide(page) {
   await page.getByRole("button", {name: "Finished", exact: true}).click();
 }
 
+async function findPlace(page, name) {
+  await page.getByRole("button", {name: "Find a place"}).click();
+  await page.getByRole("searchbox").fill(name);
+  await page.locator("#results [data-place]").first().click();
+}
+
 test("islands, place notes, search, saved stops and offline reopening", async ({
   page,
   context,
@@ -37,9 +43,11 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("./");
   await enterGuide(page);
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.locator("#card")).toBeHidden();
+  await findPlace(page, "Lalomanu");
   const cardHeight = await page.locator("#card").evaluate(el => el.offsetHeight);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await page.locator('.placepin[title="Saleaula Lava Field"]').click();
   await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
   expect(await page.locator("#card").evaluate(el => el.offsetHeight)).toBe(cardHeight);
   await expect(page.locator(".card-copy p")).toHaveCSS("font-style", "normal");
@@ -64,7 +72,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await context.setOffline(true);
   await page.reload();
   await enterGuide(page);
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.locator("#card")).toBeHidden();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
@@ -72,6 +80,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
 test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
+  await findPlace(page, "Lalomanu");
   const button = page.locator("#card [data-save]");
   const savedPlaces = () => page.evaluate(() => JSON.parse(localStorage.getItem("malaga-saved") || "[]"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -90,6 +99,7 @@ test("the map card saves during the animation and can reverse a pending save", a
   await expect(button).toHaveAccessibleName("Save");
   expect(await savedPlaces()).toEqual([]);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await page.locator('.placepin[title="Saleaula Lava Field"]').click();
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(button).toHaveAccessibleName("Save");
 
@@ -205,7 +215,7 @@ test("island pans keep their scale and can reverse mid-crossing", async ({ page 
   const returned = await terrain.boundingBox();
   expect(Math.abs(returned.x - start.x)).toBeLessThanOrEqual(1);
   expect(returned.width).toBeCloseTo(start.width, 2);
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.locator("#card")).toBeHidden();
 
   const map = await page.locator("#map").boundingBox();
   const x = map.x + map.width / 2;
@@ -262,10 +272,11 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   await page.waitForTimeout(800);
   expect(await terrain.boundingBox()).toEqual(dragged);
 
+  const openFrame = await page.locator("#atlas").boundingBox();
   const viewport = page.viewportSize();
   await page.setViewportSize({...viewport, height: viewport.height - 40});
   const resizedFrame = await page.locator("#atlas").boundingBox();
-  const yShift = resizedFrame.y - frame.y + (resizedFrame.height - frame.height) / 2;
+  const yShift = resizedFrame.y - openFrame.y + (resizedFrame.height - openFrame.height) / 2;
   await expect.poll(async () => Math.abs((await terrain.boundingBox()).y - dragged.y - yShift)).toBeLessThan(2);
   const resized = await terrain.boundingBox();
   expect(resized.width).toBe(dragged.width);
@@ -392,6 +403,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: "Food & markets", exact: true }).click();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await page.locator('.placepin[title="Salelologa Market"]').click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
   await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
@@ -452,11 +464,17 @@ test("a numbered group opens into centered, separately selectable place pins", a
   const art = await market.locator("svg").boundingBox();
   expect(art.x + art.width / 2).toBeCloseTo(face.x + face.width / 2, 0);
   expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height / 2, 0);
+  await expect.poll(() => page.locator("#card").evaluate(el => el.getAnimations().length)).toBe(0);
   await village.click();
+  expect(await page.locator("#card").evaluate(el => el.getAnimations().length)).toBe(0);
   await expect(page.locator("#card h2")).toHaveText("Apia Cultural Village");
   await wheelZoom(page, 90);
   await expect(pair).toBeVisible();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
+  await expect(page.locator("#card")).toBeVisible();
+  await page.locator("#map").click({position: {x: 20, y: 25}});
+  await expect(page.locator("#card")).toBeHidden();
+  await expect(page.locator("#map .chosen")).toHaveCount(0);
 });
 
 test("rightmost menu lists trip tools and opens travel agents", async ({ page }) => {
@@ -507,6 +525,7 @@ test("free trip tools work offline and keep personal entries after a reload", as
     await page.locator("#menu-sheet").getByRole("button", {name, exact:true}).click();
   };
   const content = page.locator("#page");
+  await findPlace(page, "Lalomanu");
   await page.locator("[data-save]").click();
   await open("Trip Planner");
   await content.getByRole("button", {name:"Add stop"}).click();
@@ -764,7 +783,7 @@ test("five-step onboarding docks the icons and opens the demo location in the gu
   await expect(next).toHaveAccessibleName("Finished");
   await next.click();
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.locator("#card")).toBeHidden();
   await page.getByRole("button", {name:"Show location · demo in Apia"}).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Sample waypoint");
   const docked = await page.locator("#nav").boundingBox();
@@ -869,6 +888,7 @@ test("the guide overview fits mobile screens and uses the app emerald", async ({
   }
   await expect(page.getByRole("button", {name: "Skip tour"})).toHaveCount(0);
   await enterGuide(page);
+  await findPlace(page, "Lalomanu");
   await expect(page.locator("[data-detail=story]")).toHaveCSS("background-color", emerald);
 });
 
@@ -923,7 +943,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await next.click();
   await page.getByRole("button", {name: "Finished"}).click();
   await expect(page.locator("#tour")).toBeHidden();
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await expect(page.locator("#card")).toBeHidden();
   await expect(page.getByRole("button", {name:"Show location · demo in Apia"})).toBeVisible();
 });
 
@@ -938,6 +958,7 @@ test("button sounds respond once per activation and respect the saved mute prefe
   });
   await page.goto("./");
   await enterGuide(page);
+  await findPlace(page, "Lalomanu");
   await page.locator("#card [data-save]").waitFor();
   await page.evaluate(() => { window.clickCount = 0; });
   await page.locator("#card [data-save]").click();
@@ -1051,7 +1072,7 @@ test("island names always use Gazette lettering", async ({ page }) => {
     await expect(name).toHaveCSS("color", "rgb(255, 255, 255)");
   }
   await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Next toggle style" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Choose island" })).toBeVisible();
 });
 
 test("both island toggles centre the land in the visible frame above the card", async ({ page }) => {
@@ -1071,8 +1092,7 @@ test("both island toggles centre the land in the visible frame above the card", 
         return Math.abs(image.y + image.height * fraction - frame.y - frame.height / 2);
       }).toBeLessThan(3);
       const map = await page.locator("#map").boundingBox();
-      const card = await page.locator("#card").boundingBox();
-      expect(Math.abs(map.y + map.height - card.y - card.height)).toBeLessThan(2);
+      expect(map.height).toBeCloseTo((await page.locator("#atlas").boundingBox()).height, 0);
     }
   }
 });

@@ -34,7 +34,7 @@ try {
   saved = new Set(places.filter((p) => ids.includes(p.id)).map((p) => p.id));
 } catch {}
 const guideReady = startLoader();
-let maps, locationIsland = "Upolu";
+let maps;
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -87,12 +87,16 @@ function applyFilter(name) {
     const island = filteredPoints.length && !filteredPoints.some(point => pointIsland(point) === visibleIsland)
       ? pointIsland(filteredPoints[0]) : visibleIsland;
     if (selected.island !== island) selected = places.find(p => p.island === island);
+    setCardOpen(true);
+    maps.select(null);
     maps.fit(selected.island);
     renderCard();
   } else {
     const matches = places.filter(matchesActivity);
-    const current = selected.island === visibleIsland && matches.includes(selected);
-    selectPlace(current ? selected : matches.find(p => p.island === visibleIsland) || matches[0], true);
+    selected = matches.find(p => p.island === visibleIsland) || matches[0];
+    setCardOpen(false);
+    maps.fit(selected.island);
+    renderCard();
   }
 }
 const filterOption = (name, label, glyph) =>
@@ -107,17 +111,30 @@ filterButton.onclick = () => {
 renderFilter();
 $("#locate").onclick = event => {
   animateGuideIcon(event.currentTarget);
-  if (selected.island !== locationIsland) {
-    const first = places.find(p => p.island === locationIsland);
-    if (serviceCategory) {
-      selected = first;
-      renderCard();
-    } else selectPlace(places.find(p => p.island === locationIsland && matchesActivity(p)) || first);
-  }
   maps.locate();
 };
 const byId = (id) => places.find((p) => p.id === id);
-function selectPlace(p, fit = false, pan = false) {
+function setCardOpen(open) {
+  if (explore.hasAttribute("data-card-open") === open) return;
+  const controls = [...explore.querySelectorAll(".island-controls, .map-actions")];
+  const before = controls.map(el => el.getBoundingClientRect().top);
+  explore.toggleAttribute("data-card-open", open);
+  $("#card").inert = !open;
+  if (!open) maps?.select(null);
+  for (const [i, el] of controls.entries()) {
+    el.getAnimations().forEach(animation => animation.cancel());
+    if (explore.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+    const offset = before[i] - el.getBoundingClientRect().top;
+    if (offset) el.animate([{translate: `0 ${offset}px`}, {translate: "0 0"}],
+      {duration: 420, easing: "cubic-bezier(.22,.75,.22,1)"});
+  }
+}
+explore.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !explore.hasAttribute("data-card-open")) return;
+  setCardOpen(false);
+  $("#map").focus({preventScroll: true});
+});
+function selectPlace(p, fit = false) {
   if (!matchesActivity(p)) {
     activity = "";
     serviceCategory = false;
@@ -127,9 +144,10 @@ function selectPlace(p, fit = false, pan = false) {
   }
   selected = p;
   if (tab !== "Map") showTab("Map");
+  setCardOpen(true);
   maps.select(p);
   renderCard();
-  if (fit) maps.fit(p.island, pan);
+  if (fit) maps.fit(p.island);
 }
 function renderCard() {
   const p = selected,
@@ -198,7 +216,7 @@ function showTab(next) {
     closeTimeline?.();
     closeTimeline = null;
     maps.fitOnResize(visibleIsland);
-    maps.select(selected);
+    maps.select(explore.hasAttribute("data-card-open") && !serviceCategory ? selected : null);
     renderCard();
   } else renderPage();
   page.scrollTop = 0;
@@ -392,11 +410,10 @@ document.addEventListener("click", (e) => {
     selected = places.find(p => p.island === d.island);
     renderCard();
     maps.fit(d.island, true);
-  } else if (d.island)
-    selectPlace(
-      places.find((p) => p.island === d.island && matchesActivity(p)),
-      true, true,
-    );
+  } else if (d.island) {
+    setCardOpen(false);
+    maps.fit(d.island, true);
+  }
   if (d.place) {
     const fromSaved = tab === "Saved" && page.contains(b);
     const place = byId(d.place);
@@ -438,8 +455,8 @@ dialog.addEventListener("click", (e) => {
 updateNav();
 setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 setupNavMotion(point => {
-  maps ??= atlas(selectPlace, showVisibleIsland);
-  locationIsland = point && point[1] < -172.14 ? "Savaiʻi" : "Upolu";
+  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false));
+  setCardOpen(false);
   showTab("Map");
   maps.setWaypoint(point);
 });

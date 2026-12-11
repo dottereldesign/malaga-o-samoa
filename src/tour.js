@@ -171,8 +171,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     app.dataset.intro = "map";
     openMap();
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
-    app.dataset.intro = "card";
-    await motion(byId("card"), [{transform:"translateY(calc(100% + 16px))"},{transform:"none"}], 620);
     delete app.dataset.intro;
     explore.inert = nav.inert = false;
     byId("replay-welcome").disabled = false;
