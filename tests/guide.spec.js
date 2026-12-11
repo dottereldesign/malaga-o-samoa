@@ -56,13 +56,17 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   }));
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
   await page.goto("./");
+  const gleam = page.locator(".logo-start .lens-drift");
+  const hint = page.getByText("Tap to start", {exact:true});
+  await expect(hint).toHaveCSS("opacity", "0");
+  await expect(gleam).toBeHidden();
   await page.clock.fastForward(4000);
   await expect(page.locator(".radio-stream")).toHaveCount(0);
   await expect(page.locator(".loader-flag")).toBeHidden();
-  const hint = page.getByText("Tap to start", {exact:true});
   await expect(hint).toHaveCSS("opacity", "1");
   await hint.click();
   await expect(hint).toHaveCSS("opacity", "0");
+  await expect(gleam).toBeVisible();
   await page.waitForFunction(() => !!window.sendPosition);
   await page.clock.fastForward(4000);
   await page.evaluate(() => window.sendPosition(0));

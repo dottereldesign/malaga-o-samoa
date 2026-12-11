@@ -61,8 +61,10 @@ export function setupRadio(player, enabled) {
   };
   retry.onclick = () => start();
   logo.classList.toggle("awaiting-tap", enabled.checked);
+  const hintTimer = enabled.checked && setTimeout(() => logo.classList.add("show-hint"), 1000);
   logo.onclick = () => {
-    logo.classList.remove("awaiting-tap");
+    clearTimeout(hintTimer);
+    logo.classList.remove("awaiting-tap", "show-hint");
     start();
   };
   function sync() {

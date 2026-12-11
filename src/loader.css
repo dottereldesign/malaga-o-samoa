@@ -50,11 +50,12 @@
   filter: drop-shadow(0 1px 1px #0002);
 }
 .lens-drift { animation: lens-travel var(--period) linear infinite; }
+.logo-start.awaiting-tap .lens-drift { visibility: hidden; animation: none; }
 @keyframes lens-travel { to { transform: translateX(var(--travel)); } }
 @media (prefers-reduced-motion: reduce) { .lens-drift { animation: none; } }
 
 .logo-start { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: inherit; }
 .logo-start-hint { position: absolute; top: calc(100% + 10px); white-space: nowrap; color: #616660; font: 500 .8125rem/1.4 var(--sans); opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
-.logo-start.awaiting-tap .logo-start-hint { opacity: 1; pointer-events: auto; }
+.logo-start.show-hint .logo-start-hint { opacity: 1; pointer-events: auto; transition-duration: 650ms; transition-timing-function: ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .logo-start-hint { transition: none; } }
 .logo-start:disabled { opacity: 1; cursor: default; }
