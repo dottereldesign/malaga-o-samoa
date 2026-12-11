@@ -51,7 +51,9 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
         const handlers = {};
         window.sendPosition = ms => handlers.progress?.({currentPosition:ms});
         return {bind(key, fn) { handlers[key] = fn; if (key === "ready") queueMicrotask(fn); },
-          unbind(key) { delete handlers[key]; }, play() { handlers.play?.(); }, pause() {}};
+          unbind(key) { delete handlers[key]; }, getVolume(fn) { fn(80); },
+          setVolume(value) { window.radioVolume = value; },
+          play() { window.volumeAtStart = window.radioVolume; handlers.play?.(); }, pause() {}};
       }, {Events})};`,
   }));
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
@@ -70,12 +72,17 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   await page.waitForFunction(() => !!window.sendPosition);
   await page.clock.fastForward(4000);
   await page.evaluate(() => window.sendPosition(0));
+  expect(await page.evaluate(() => window.volumeAtStart)).toBe(0);
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.evaluate(() => window.sendPosition(100));
+  await page.evaluate(() => window.sendPosition(1200));
+  expect(await page.evaluate(() => window.radioVolume)).toBe(40);
   await page.clock.fastForward(1900);
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.clock.fastForward(100);
   await expect(page.locator(".loader-flag")).toBeVisible();
+  await page.evaluate(() => window.sendPosition(2400));
+  expect(await page.evaluate(() => window.radioVolume)).toBe(80);
 });
 
 test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {

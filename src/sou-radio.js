@@ -127,16 +127,26 @@ export function setupRadio(player, enabled) {
       frame.tabIndex = -1;
       frame.setAttribute("aria-hidden", "true");
       frame.allow = "autoplay";
-      frame.src = "https://w.soundcloud.com/player/?auto_play=true&show_teaser=false&url=" + encodeURIComponent(track.url);
+      frame.src = "https://w.soundcloud.com/player/?auto_play=false&show_teaser=false&url=" + encodeURIComponent(track.url);
       document.body.append(frame);
       const Widget = await loadWidgetApi();
       if (token !== generation) return;
       widget = Widget(frame);
+      let normalVolume;
       widget.bind(Widget.Events.READY, () => {
         if (token !== generation) return;
-        streamReady = true;
-
-        widget.play();
+        if (releaseIntro) {
+          widget.getVolume(volume => {
+            if (token !== generation) return;
+            normalVolume = volume;
+            widget.setVolume(0);
+            streamReady = true;
+            widget.play();
+          });
+        } else {
+          streamReady = true;
+          widget.play();
+        }
       });
       widget.bind(Widget.Events.PLAY, () => {
         if (token !== generation) return;
@@ -148,10 +158,15 @@ export function setupRadio(player, enabled) {
       });
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
-          if (token !== generation || !(progress.currentPosition > 0)) return;
-          clearTimeout(timeout);
-          allowIntro(2000);
-          widget.unbind(Widget.Events.PLAY_PROGRESS);
+          if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
+          if (releaseIntro) {
+            clearTimeout(timeout);
+            allowIntro(2000);
+          }
+          const fraction = Math.min(1, progress.currentPosition / 2400);
+          const gain = fraction * fraction * (3 - 2 * fraction);
+          widget.setVolume(normalVolume * gain);
+          if (fraction === 1) widget.unbind(Widget.Events.PLAY_PROGRESS);
         });
       }
       widget.bind(Widget.Events.ERROR, fail);
