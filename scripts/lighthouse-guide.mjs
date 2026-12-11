@@ -7,6 +7,7 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {findPlace, enterGuide, startWelcome} from "../tests/support/guide.js";
 import {labDirectory, persistReport} from "../diagnostics/lab.js";
+import {auditGuideScreens} from "./audit-screens.mjs";
 
 const directory = labDirectory();
 const temp = await mkdtemp(path.join(tmpdir(), "samoa-lighthouse-"));
@@ -149,6 +150,7 @@ try {
         await page.getByText("No stays match this name.").waitFor();
       });
       await snapshot("Empty accommodation search");
+      await auditGuideScreens(page,snapshot);
     } else await enterGuide(page);
     await page.waitForFunction(()=>navigator.serviceWorker.controller !== null);
     await measure("Returning visit","navigation");

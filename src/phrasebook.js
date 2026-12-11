@@ -73,7 +73,7 @@ export const phraseSources = [...new Map(phraseGroups.map(([, source]) => [sourc
 
 
 export function showPhrasebook(panel) {
-  panel.innerHTML = `<h3>Everyday Samoan</h3><p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p>
+  panel.innerHTML = `<h2>Everyday Samoan</h2><p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p>
     <label>Find a phrase<input type="search" placeholder="Try water, bus or faʻafetai"></label><div class="phrase-groups"></div>`;
   const search = panel.querySelector("input"), results = panel.querySelector(".phrase-groups");
   let indexLanguage, terms;

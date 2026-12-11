@@ -147,8 +147,9 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   const waypoint = L.marker(demoPoint, {
     title: waypointLabel,
     alt: waypointLabel,
-    zIndexOffset: 150,
-    icon: L.divIcon({ className: "demo-waypoint", iconSize: [28, 28], iconAnchor: [14, 14] }),
+    // Nearby selectable places take priority. The Locate control always opens this waypoint.
+    zIndexOffset: -1000,
+    icon: L.divIcon({ className: "demo-waypoint", iconSize: [44, 44], iconAnchor: [22, 22] }),
   }).addTo(map);
   function setWaypoint(point) {
     waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(waypointLabel);

@@ -52,7 +52,7 @@ export function showCurrency(panel) {
       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
       <select id="${id}" aria-label="${name}">${options}</select></div>`;
   }
-  panel.innerHTML = `<div class="fx-card"><h3>Currency converter</h3>
+  panel.innerHTML = `<div class="fx-card"><h2>Currency converter</h2>
     <div class="fx-chart">Loading rate history…</div><strong class="fx-rate"></strong>
     <div class="fx-row"><small></small><input aria-label="Amount" id="fx-amount" type="number" min="0" step="any" inputmode="decimal" value="1">${picker("fx-from","From")}</div>
     <button class="fx-swap" type="button" aria-label="Swap currencies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19V4m-4 4 4-4 4 4m4-3v15m-4-4 4 4 4-4"/></svg></button>

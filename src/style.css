@@ -661,7 +661,7 @@ input {
     to { opacity: 1; transform: none; }
   }
 }
-.demo-waypoint::before { content: ""; position: absolute; inset: 7px; background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
+.demo-waypoint::before { content: ""; position: absolute; inset: 15px; background: #196ba3; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 4px #196ba338; }
 .guide-sections { display: flex; flex-wrap: wrap; gap: 5px; }
 .guide-sections button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 18px; font: 600 12px/1.3 var(--sans); }
 .guide-sections [aria-pressed="true"] { background: var(--emerald); color: white; }
@@ -697,7 +697,7 @@ input {
 .trip-records button { min-height: 34px; padding: 4px 0; text-decoration: underline; }
 .trip-day { margin-top: 16px; }
 .pack-check { display: flex; align-items: center; gap: 10px; }
-.pack-check input { margin: 0; width: 18px; height: 18px; accent-color: var(--emerald); }
+.pack-check input { margin: 0; width: 26px; height: 26px; flex: none; accent-color: var(--emerald); }
 .pack-check:has(input:checked) { text-decoration: line-through; color: var(--muted); }
 .budget-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-block: 12px; }
 .budget-totals strong { display: block; font-size: 19px; }
@@ -711,7 +711,7 @@ input {
 .filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 var(--sans); }
 .filter-options button[aria-pressed=true] { color: white; background: var(--emerald); }
 .guide-tool { display: grid; gap: 10px; }
-.guide-tool h3, .guide-tool p, .guide-tool dl, .guide-tool dd { margin: 0; }
+.guide-tool h2, .guide-tool p, .guide-tool dl, .guide-tool dd { margin: 0; }
 .guide-tool label { display: grid; gap: 4px; font: 600 13px/1.5 var(--serif); }
 .guide-tool input, .guide-tool select { margin: 0; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); }
 .guide-tool output { font-size: 28px; font-weight: 600; }
