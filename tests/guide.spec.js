@@ -36,7 +36,7 @@ async function findPlace(page, name) {
   await page.locator("#results [data-place]").first().click();
 }
 
-test("Sou Radio designs fit the welcome screen and remember the Settings preference", async ({ page }) => {
+test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
   await page.goto("./");
   const radio = page.locator(".sou-radio");
   await expect(radio).toBeVisible();
@@ -47,16 +47,13 @@ test("Sou Radio designs fit the welcome screen and remember the Settings prefere
     await expect(start).toBeVisible();
     expect(box.y + box.height).toBeLessThanOrEqual((await start.boundingBox()).y);
   }
-  for (let i = 1; i <= 10; i++) {
-    await expect(radio).toHaveAttribute("data-look", String(i));
-    await radio.getByRole("button", {name:"Next design"}).click();
-  }
-  await radio.getByRole("button", {name:"Previous design"}).click();
+  await expect(radio.getByRole("button")).toHaveCount(2);
+  await expect(radio.locator(".radio-wordmark")).toHaveCSS("font-variant-caps", "normal");
+  await expect(radio.locator(".radio-face")).toHaveCSS("border-top-width", "2px");
   await enterGuide(page);
   await page.getByRole("button", {name:"Settings"}).click();
   await page.getByRole("checkbox", {name:"Sou Radio"}).uncheck();
   await page.reload();
-  await expect(radio).toHaveAttribute("data-look", "10");
   await expect(radio.getByRole("status").first()).toHaveText("Radio off");
 });
 

@@ -1,5 +1,4 @@
 import { createElement, Play, Pause, SkipForward } from "lucide";
-import { icon } from "./icons.js";
 import "./sou-radio.css";
 
 export const vocalTracks = [
@@ -29,25 +28,9 @@ export function setupRadio(player, enabled) {
   audio.preload = "none";
   const play = player.querySelector(".radio-play");
   const status = player.querySelector(".radio-status");
-  const counter = player.querySelector("output");
   let index = 0;
-  let look = Number(localStorage.getItem("sou-radio-look"));
-  if (!Number.isInteger(look) || look < 1 || look > 10) look = 1;
   enabled.checked = localStorage.getItem("sou-radio-enabled") !== "off";
 
-  function renderLook() {
-    player.dataset.look = look;
-    counter.textContent = look + " / 10";
-  }
-  for (const button of player.querySelectorAll("[data-look-step]")) {
-    const step = Number(button.dataset.lookStep);
-    button.innerHTML = icon(step < 0 ? "prev" : "next", 15);
-    button.onclick = () => {
-      look = (look - 1 + step + 10) % 10 + 1;
-      localStorage.setItem("sou-radio-look", look);
-      renderLook();
-    };
-  }
   const skip = player.querySelector(".radio-skip");
   const source = player.querySelector(".radio-source");
   skip.replaceChildren(createElement(SkipForward, {width: 16, height: 16, "aria-hidden": true}));
@@ -185,7 +168,6 @@ export function setupRadio(player, enabled) {
     stop();
     if (enabled.checked) start();
   };
-  renderLook();
   sync();
   if (enabled.checked) {
     awaitingGesture = true;
