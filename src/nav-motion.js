@@ -15,7 +15,7 @@ export function navIcon(name) {
 const selectors = [
   ":scope > path, :scope > g > path",
   ":scope > path, :scope > g",
-  null, // The flower moves as a single image.
+  ":scope > g > use, :scope > circle",
   ":scope > use",
 ];
 
@@ -58,12 +58,17 @@ export function setupNavMotion(openMap) {
   const app = $("app"), nav = $("nav");
   const title = app.querySelector(".header-wordmark");
   const icons = [...nav.querySelectorAll("button > :is(svg, img)")];
-  const parts = icons.map((item, i) => selectors[i] ? layers(item, selectors[i]) : [item]);
   // The tour moves the standalone image. Keep the layered SVG in the navbar
   // so its gradient and petal references stay in place during docking.
   const savedButton = nav.querySelector('[data-tab="Saved"]');
   savedButton.insertAdjacentHTML("afterbegin", flower.replace("<svg ", '<svg class="saved-bloom" aria-hidden="true" focusable="false" '));
-  const petals = layers(savedButton.querySelector(".saved-bloom"), ":scope > g > use, :scope > circle");
+  const navFlower = savedButton.querySelector(".saved-bloom");
+  const tourFlower = navFlower.cloneNode(true);
+  // The tour and navbar both exist during docking. Keep their SVG references local.
+  tourFlower.innerHTML = tourFlower.innerHTML.replaceAll("gold", "tour-gold").replaceAll("petal", "tour-petal");
+  const tourIcons = icons.map((item, i) => i === 2 ? tourFlower : item);
+  const parts = tourIcons.map((item, i) => layers(item, selectors[i]));
+  const petals = layers(navFlower, selectors[2]);
   function assemble(index, artwork = parts[index]) {
     artwork.forEach(part => part.getAnimations().forEach(animation => animation.cancel()));
     return Promise.all(artwork.map((part,i) => motion(part,
@@ -96,5 +101,5 @@ export function setupNavMotion(openMap) {
     pieces.forEach(node => node.remove());
   }
 
-  setupTour({ nav, icons, assemble, motion, revealTitle: revealTypesetter, openMap });
+  setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle: revealTypesetter, openMap });
 }

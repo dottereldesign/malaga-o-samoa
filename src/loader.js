@@ -22,9 +22,9 @@ export function startLoader() {
   const start = document.querySelector("#intro-next");
   const tour = document.querySelector("#tour");
   let ready = false;
-  let painted = false;
+  let radioRevealed = false;
   function revealStart() {
-    if (ready && painted) start.hidden = false;
+    if (ready && radioRevealed) start.hidden = false;
   }
 
   art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + doubleGleam + '</g>';
@@ -79,12 +79,14 @@ export function startLoader() {
     start.disabled = false;
     start.removeAttribute("lang");
     start.setAttribute("aria-label", "Get Started");
-    painted = false;
+    radioRevealed = false;
     flag.hidden = true;
     radio.hidden = true;
-    painter = flagPainter(flag, () => {
-      painted = true;
+    painter = flagPainter(flag, async () => {
+      if (!radio.hidden) return;
       radio.hidden = false;
+      await Promise.allSettled(radio.getAnimations().map(animation => animation.finished));
+      radioRevealed = true;
       revealStart();
       if (alreadyPainted) start.focus({ preventScroll: true });
     }, alreadyPainted);

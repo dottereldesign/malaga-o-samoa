@@ -802,6 +802,7 @@ input {
 .tour-rows [data-reveal="heading"] p,
 .tour-rows li:not(:is([data-reveal="divider"], [data-reveal="ready"])) .tour-divider { opacity: 0; }
 .tour-art > * { display: block; width: 54px; height: 54px; }
+.tour-art .saved-bloom { overflow: visible; }
 .tour-rows h3 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
 #tour-navigation:focus { outline: none; }
 @media (max-height: 690px) {

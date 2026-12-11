@@ -9,7 +9,7 @@ const gentleRise = [
   { opacity: 1, transform: "none" },
 ];
 
-export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }) {
+export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle, openMap }) {
   const byId = id => document.getElementById(id);
   const app = byId("app"), tour = byId("tour"), explore = byId("explore");
   const next = byId("intro-next"), locate = byId("tour-locate");
@@ -137,7 +137,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   byId("preferred-language").addEventListener("change", updateControlLabels);
 
   async function dock() {
-    const starts = icons.map(item => item.getBoundingClientRect());
+    const starts = tourIcons.map(item => item.getBoundingClientRect());
+    tourIcons[2].remove();
     icons.forEach((item, i) => navButtons[i].prepend(item));
     app.dataset.intro = "docking";
     await Promise.all(icons.map((svg, i) => {
@@ -228,7 +229,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     if (steps[step] === overview) stopReveal();
     if (steps[step] === location) {
       app.dataset.intro = "assembling";
-      rows.forEach((row, i) => row.querySelector(".tour-art").append(icons[i]));
+      rows.forEach((row, i) => row.querySelector(".tour-art").append(tourIcons[i]));
     }
     await slideTo(step - 1);
     back.disabled = next.disabled = false;
@@ -248,7 +249,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     await revealTitle();
     rows.forEach((row, i) => {
       row.dataset.reveal = "pending";
-      row.querySelector(".tour-art").append(icons[i]);
+      row.querySelector(".tour-art").append(tourIcons[i]);
     });
     tour.querySelector(".tour-body").inert = false;
     showStep(0);

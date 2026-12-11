@@ -457,6 +457,11 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   await page.clock.fastForward(2200);
   await expect(radio).toBeVisible();
   await expect(radio).toHaveCSS("animation-name", "radio-fade-in");
+  const startButton = page.locator("#intro-next");
+  expect(await startButton.isHidden()).toBe(true);
+  await radio.evaluate(el => el.getAnimations()[0].finish());
+  await expect(startButton).toBeVisible();
+  await expect(startButton).toHaveCSS("animation-name", "radio-fade-in");
   expect(await page.locator("#lens-art").innerHTML()).toBe(lens);
   for (const [width, height] of [[320,568], [844,390], [1440,900], [1600,1200]]) {
     await page.setViewportSize({ width, height });
@@ -841,6 +846,11 @@ test("six-step onboarding docks the icons and opens the demo location in the gui
   for (let i = 0; i < 4; i++) {
     const phase = () => expect.poll(() => rows.nth(i).getAttribute("data-reveal"), {intervals:[40]});
     await phase().toBe("icon");
+    if (i === 2) {
+      const bloom = rows.nth(i).locator(".saved-bloom");
+      expect(await bloom.evaluate(el => el.getAnimations({subtree:true}).map(a => a.effect.getTiming().delay).sort((a,b) => a-b)))
+        .toEqual([0, 80, 160, 240, 320, 400]);
+    }
     await expect(rows.nth(i).locator("div")).toHaveCSS("opacity", "0");
     if (i < 3) await expect(rows.nth(i + 1)).toHaveAttribute("data-reveal", "pending");
     await phase().toBe("heading");
