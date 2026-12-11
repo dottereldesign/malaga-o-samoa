@@ -15,7 +15,6 @@ const languages = [
 
 export function setupLanguage(select) {
   const key = "malaga-preferred-language";
-  const title = document.getElementById("language-title");
   const flag = select.parentElement.querySelector("img");
   function flagUrl(country) {
     const directory = ["nz", "ws"].includes(country) ? "currency" : "languages";
@@ -34,8 +33,8 @@ export function setupLanguage(select) {
   function render() {
     const words = selected();
     flag.src = flagUrl(words.flag);
-    title.textContent = words.title;
-    title.lang = select.lang = words.code;
+    select.setAttribute("aria-label", words.title);
+    select.lang = words.code;
   }
   select.addEventListener("change", () => {
     render();

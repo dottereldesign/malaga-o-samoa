@@ -123,7 +123,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     byId("tour-count").textContent = `Step ${index + 2} of ${steps.length + 1}`;
     updateControlLabels();
     steps[index].parentElement.scrollTop = 0;
-    (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
+    (steps[index].querySelector("h2, #preferred-language") || steps[index]).focus({ preventScroll: true });
   }
 
   function updateControlLabels() {
