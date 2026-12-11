@@ -4,10 +4,7 @@ import "./sou-radio.css";
 
 export const vocalTracks = [
   ["O Aʻu Na Ou Taʻoto", "Vaniah Toloa", "vaniah-toloa-o-au-na-ou-taoto"],
-  ["Laʻu Rosa Matala", "PUSIKI", "pusiki-lau-rosa-matala"],
-  ["Le Aute Samoa", "Island Vibes", "island-vibes-le-aute-samoa"],
   ["SOSO MAI", "Mr. Kupa, Vera Wilson & Kid99", "mr-kupa-vera-wilson-kid99-soso"],
-  ["Ta Fia Iloa", "Island Vibes", "island-vibes-ta-fia-iloa"],
 ].map(([title, artist, slug]) => ({title, artist, url: "https://soundcloud.com/precise-samoa/" + slug}));
 
 let widgetApi;
