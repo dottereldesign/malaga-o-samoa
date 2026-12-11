@@ -59,7 +59,12 @@ export function setupRadio(player, enabled) {
     stop();
     allowIntro(0);
   };
-  retry.onclick = logo.onclick = () => start();
+  retry.onclick = () => start();
+  logo.classList.toggle("awaiting-tap", enabled.checked);
+  logo.onclick = () => {
+    logo.classList.remove("awaiting-tap");
+    start();
+  };
   function sync() {
     const track = tracks[index];
     play.disabled = skip.disabled = !enabled.checked;
