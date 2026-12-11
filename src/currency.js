@@ -1,3 +1,6 @@
+import { historyRates, drawHistory } from "./currency-history.js";
+import "./currency.css";
+
 const key = "malaga-exchange-nzd-v1";
 const hour = 3600000;
 const currencies = { NZD: "New Zealand dollar", WST: "Samoan tālā", AUD: "Australian dollar", USD: "US dollar", EUR: "Euro", GBP: "British pound" };
@@ -38,23 +41,59 @@ function latest() {
 }
 export function showCurrency(panel) {
   const options = Object.entries(currencies).map(([code,name]) => `<option value="${code}">${code} · ${name}</option>`).join("");
-  panel.innerHTML = `<h3>Currency converter</h3><label>Amount<input id="fx-amount" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
-    <label for="fx-from">From</label><select id="fx-from">${options}</select>
-    <label for="fx-to">To</label><select id="fx-to">${options}</select>
-    <output id="fx-value" aria-live="polite"></output><small id="fx-status" role="status">Checking the daily rate…</small>
-    <a class="source" href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>`;
+  const flags = { NZD: "nz", WST: "ws", AUD: "au", USD: "us", EUR: "eu", GBP: "gb" };
+  function picker(id, name) {
+    return `<div class="fx-picker"><img alt=""><span></span>
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      <select id="${id}" aria-label="${name}">${options}</select></div>`;
+  }
+  panel.innerHTML = `<div class="fx-card"><h3>Currency converter</h3>
+    <div class="fx-chart">Loading rate history…</div><strong class="fx-rate"></strong>
+    <div class="fx-row"><small></small><input aria-label="Amount" id="fx-amount" type="number" min="0" step="any" inputmode="decimal" value="1">${picker("fx-from","From")}</div>
+    <button class="fx-swap" type="button" aria-label="Swap currencies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 19V4m-4 4 4-4 4 4m4-3v15m-4-4 4 4 4-4"/></svg></button>
+    <div class="fx-row"><small></small><output id="fx-value" aria-live="polite"></output>${picker("fx-to","To")}</div></div>
+    <small id="fx-status" role="status">Checking the daily rate…</small>
+    <small><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates by Exchange Rate API</a> · <a href="https://frankfurter.dev" target="_blank" rel="noopener">History by Frankfurter</a></small>`;
   const amount = panel.querySelector("#fx-amount"), from = panel.querySelector("#fx-from"), to = panel.querySelector("#fx-to");
-  const output = panel.querySelector("output"), status = panel.querySelector("small");
+  const output = panel.querySelector("output"), status = panel.querySelector("#fx-status");
+  const chart = panel.querySelector(".fx-chart");
+  let days;
   to.value = "WST";
   function calculate() {
     const n = amount.valueAsNumber;
-    if (!validRates(cache.rates)) { output.textContent = ""; return; }
-    const result = n * (cache.rates[to.value] / cache.rates[from.value]);
-    output.textContent = Number.isFinite(result) && n >= 0
-      ? new Intl.NumberFormat("en-NZ", { style:"currency", currency:to.value, currencyDisplay:"code" }).format(result)
-      : "Enter a positive amount or zero.";
+    const rate = validRates(cache.rates) ? cache.rates[to.value] / cache.rates[from.value] : undefined;
+    panel.querySelector(".fx-rate").textContent = rate ? `1 ${from.value} = ${Number(rate.toPrecision(5))} ${to.value}` : "";
+    const result = n * rate;
+    output.textContent = "—";
+    if (Number.isFinite(result) && n >= 0) {
+      const code = document.createElement("span");
+      code.className = "visually-hidden";
+      code.textContent = to.value + " ";
+      output.replaceChildren(code, result.toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    }
   }
-  panel.oninput = calculate;
+  function updatePair() {
+    for (const select of [from, to]) {
+      const picker = select.parentElement;
+      picker.querySelector("img").src = import.meta.env.BASE_URL + "assets/currency/" + flags[select.value] + ".svg";
+      picker.querySelector("span").textContent = select.value;
+      picker.closest(".fx-row").querySelector("small").textContent = currencies[select.value];
+    }
+    if (days) drawHistory(chart, days, from.value, to.value);
+    calculate();
+  }
+  amount.oninput = calculate;
+  from.onchange = to.onchange = updatePair;
+  panel.querySelector(".fx-swap").onclick = () => {
+    [from.value, to.value] = [to.value, from.value];
+    updatePair();
+  };
+  updatePair();
+  historyRates().then(data => {
+    if (!panel.isConnected) return;
+    days = data;
+    drawHistory(chart, days, from.value, to.value);
+  });
   latest().then(() => {
     if (!panel.isConnected) return;
     calculate();

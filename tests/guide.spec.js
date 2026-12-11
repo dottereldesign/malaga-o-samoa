@@ -644,6 +644,10 @@ test.describe("Handbook tools", () => {
 
   test("currency is fetched on demand once, works offline, and phrases search in both languages", async ({ page, context }) => {
     let calls = 0;
+    await context.route("https://api.frankfurter.dev/v2/rates?**", route => route.fulfill({json: [
+      {date: "2026-12-01", base: "NZD", quote: "WST", rate: 1.48},
+      {date: "2026-12-02", base: "NZD", quote: "WST", rate: 1.50},
+    ]}));
     await context.route("https://open.er-api.com/v6/latest/NZD", route => {
       calls++;
       return route.fulfill({ json: { result:"success", base_code:"NZD", time_last_update_unix:Math.floor(Date.now()/1000),
@@ -658,6 +662,11 @@ test.describe("Handbook tools", () => {
     await expect(page.getByLabel("To", {exact:true})).toHaveValue("WST");
     await page.getByLabel("Amount").fill("10");
     await expect(page.locator("#fx-value")).toHaveText(/WST\s*15\.00/);
+    await expect(page.locator(".fx-chart svg")).toHaveAccessibleName(/NZD to WST/);
+    await page.getByRole("button", {name: "Swap currencies"}).click();
+    await expect(page.locator("#fx-value")).toHaveText(/NZD\s*6\.67/);
+    await expect(page.locator(".fx-chart svg")).toHaveAccessibleName(/WST to NZD/);
+    await page.getByRole("button", {name: "Swap currencies"}).click();
     await page.getByLabel("To",{exact:true}).selectOption("USD");
     await expect(page.locator("#fx-value")).toHaveText(/USD\s*6\.00/);
     await page.getByRole("button", { name:"Language", exact:true }).click();
@@ -668,6 +677,7 @@ test.describe("Handbook tools", () => {
     await context.setOffline(true);
     await page.getByRole("button", { name:"Currency", exact:true }).click();
     await expect(page.locator("#fx-status")).toContainText("Cached rate");
+    await expect(page.locator(".fx-chart svg")).toHaveAccessibleName(/NZD to WST/);
     await expect(page.locator("#fx-value")).toHaveText(/WST\s*1\.50/);
     expect(calls).toBe(1);
   });

@@ -1,0 +1,18 @@
+.fx-card { padding: 16px; background: #eef3ef; color: #152e26; border-radius: 18px; }
+.fx-card h3 { font: 700 1.4rem/1.2 var(--serif); }
+.fx-chart { display: grid; align-items: center; min-height: 92px; margin-top: 14px; color: #455b51; font-size: .85rem; }
+.fx-chart svg { width: 100%; display: block; }
+.fx-chart text { fill: #42564c; font: 10px var(--sans); }
+.fx-grid { fill: none; stroke: #cad5cc; stroke-dasharray: 3 3; }
+.fx-line { fill: none; stroke: #006646; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.fx-rate { display: block; margin: 14px 0; font: 650 .98rem/1.4 var(--sans); }
+.fx-row { background: white; border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 8px; }
+.fx-row small { grid-column: 1/-1; font-size: .75rem; }
+.fx-row #fx-amount, .fx-row #fx-value { display: block; min-width: 0; width: 100%; padding: 0; border: 0; border-radius: 0; color: #182e24; background: transparent; font: 600 clamp(1.25rem,5vw,1.7rem)/1.35 var(--sans); font-variant-numeric: tabular-nums; overflow-x: auto; }
+.fx-row #fx-amount { appearance: textfield; }
+.fx-row #fx-amount::-webkit-inner-spin-button { appearance: none; }
+.fx-picker { position: relative; display: flex; align-items: center; gap: 5px; padding: 5px 2px; font-weight: 700; }
+.fx-picker img { width: 23px; height: 23px; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #0001; }
+.fx-picker select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fx-picker:focus-within { outline: 2px solid #006646; outline-offset: 2px; }
+.fx-swap { display: grid; place-items: center; position: relative; margin: -5px auto; width: 44px; height: 36px; border: 2px solid white; border-radius: 22px; background: #e2eee7; color: #005d3d; }
