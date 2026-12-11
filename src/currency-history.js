@@ -1,3 +1,4 @@
+import { locale } from "./i18n.js";
 const storageKey = "malaga-fx-history-v1";
 const day = 86400000;
 let request;
@@ -32,7 +33,6 @@ export function historyRates() {
   return request;
 }
 
-const dateLabel = new Intl.DateTimeFormat("en-NZ", {day: "numeric", month: "short", timeZone: "UTC"});
 export function drawHistory(el, days, from, to) {
   const points = days.filter(([, rates]) => rates[from] && rates[to])
     .map(([date, rates]) => ({ time: Date.parse(date), value: rates[to] / rates[from] }));
@@ -49,6 +49,7 @@ export function drawHistory(el, days, from, to) {
   const y = value => 9 + 86 * (high - value) / (high - low);
   const path = points.map((p, i) => (i ? "L" : "M") + x(p.time).toFixed(2) + " " + y(p.value).toFixed(2)).join(" ");
   const label = (value) => Number(value.toPrecision(4)).toString();
+  const dateLabel = new Intl.DateTimeFormat(locale(), {day: "numeric", month: "short", timeZone: "UTC"});
   const period = dateLabel.format(first.time) + " – " + dateLabel.format(last.time);
   el.innerHTML = `<svg viewBox="0 0 300 120" role="img" aria-label="${from} to ${to}, ${period}. Range ${label(min)} to ${label(max)}.">
     ${[high, (low + high) / 2, low].map(v => `<path d="M5 ${y(v)}H244" class="fx-grid"/><text x="299" y="${y(v)+3}" text-anchor="end">${label(v)}</text>`).join("")}

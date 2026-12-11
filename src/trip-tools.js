@@ -1,3 +1,4 @@
+import { locale } from "./i18n.js";
 import { weeklyEvents } from "./trip-directory.js";
 
 const packing = "Packing List", planner = "Trip Planner", budget = "Trip Budget";
@@ -10,7 +11,7 @@ const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({
 const money = cents => "SAT " + (cents / 100).toFixed(2);
 const samoaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Apia", year: "numeric", month: "2-digit", day: "2-digit" });
 const samoaTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Pacific/Apia", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const prettyDate = date => new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const prettyDate = date => new Date(date + "T12:00:00Z").toLocaleDateString(locale(), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 let database;
 function openDatabase() {
   if (!database) database = new Promise((resolve, reject) => {
@@ -123,11 +124,13 @@ export async function showTripTool(root, name, places, saved) {
       if (row.date && row.date !== lastDate) heading = `<h3 class="trip-day">${prettyDate(row.date)}</h3>`;
       lastDate = row.date;
       const title = escape(name === planner ? places.find(p => p.id === row.place)?.name || "Saved stop" : row.title);
-      const line = name === packing ? `<label class="pack-check"><input type="checkbox" data-check="${row.id}" ${row.checked ? "checked" : ""}>${title}</label>` : `<strong>${title}</strong>`;
+      const authored = name === planner || !row.id || (name === packing && row.id <= starters.length && row.title === starters[row.id - 1]);
+      const titleMarkup = authored ? title : `<span translate="no">${title}</span>`;
+      const line = name === packing ? `<label class="pack-check"><input type="checkbox" data-check="${row.id}" ${row.checked ? "checked" : ""}>${titleMarkup}</label>` : `<strong>${titleMarkup}</strong>`;
       let detail = "";
       if (name === budget) detail = `<p>Planned ${money(row.planned)} · Spent ${money(row.actual)}</p>`;
-      if (name === calendar) detail = `<p>${[row.time,row.venue].filter(Boolean).map(escape).join(" · ")}</p>`;
-      if (name === journal) detail = `<p class="journal-notes">${escape(row.notes)}</p>${row.photo ? `<img src="${escape(row.photo)}" alt="Photo from ${title}" loading="lazy">` : ""}`;
+      if (name === calendar) detail = `<p ${row.id ? 'translate="no"' : ""}>${[row.time,row.venue].filter(Boolean).map(escape).join(" · ")}</p>`;
+      if (name === journal) detail = `<p class="journal-notes" translate="no">${escape(row.notes)}</p>${row.photo ? `<img src="${escape(row.photo)}" alt="Photo from ${title}" loading="lazy">` : ""}`;
       return heading + `<article>${line}${detail}${row.id ? `<div class="trip-actions"><button data-edit="${row.id}">Edit</button><button data-remove="${row.id}">Remove</button></div>` : ""}</article>`;
     }).join("") + (items.length ? "" : "<p>No entries yet.</p>");
   }

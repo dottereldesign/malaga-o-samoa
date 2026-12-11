@@ -76,7 +76,7 @@ export function startLoader() {
     app.querySelector("header").inert = true;
     start.hidden = true;
     start.disabled = false;
-    start.lang = "en";
+    start.removeAttribute("lang");
     start.setAttribute("aria-label", "Get Started");
     painted = false;
     flag.hidden = true;

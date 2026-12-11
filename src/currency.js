@@ -1,3 +1,4 @@
+import { locale } from "./i18n.js";
 import { historyRates, drawHistory } from "./currency-history.js";
 import "./currency.css";
 
@@ -69,7 +70,7 @@ export function showCurrency(panel) {
       const code = document.createElement("span");
       code.className = "visually-hidden";
       code.textContent = to.value + " ";
-      output.replaceChildren(code, result.toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      output.replaceChildren(code, result.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     }
   }
   function updatePair() {
@@ -98,7 +99,7 @@ export function showCurrency(panel) {
     if (!panel.isConnected) return;
     calculate();
     if (validRates(cache.rates) && Number.isFinite(cache.updated)) {
-      const date = new Date(cache.updated).toLocaleDateString("en-NZ", { year:"numeric", month:"short", day:"numeric", timeZone:"UTC" });
+      const date = new Date(cache.updated).toLocaleDateString(locale(), { year:"numeric", month:"short", day:"numeric", timeZone:"UTC" });
       const prefix = !navigator.onLine || Date.now() - cache.updated > 48 * hour ? "Cached rate" : "Rate";
       status.textContent = `${prefix} dated ${date} (UTC). Your bank or exchange counter may quote a different amount.`;
     } else status.textContent = "No exchange rate available. Try again when connected.";

@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { showCurrency } from "./currency.js";
 import { accommodation, rentals, transport, tripSources } from "./trip-directory.js";
@@ -293,9 +294,9 @@ function renderPage() {
 }
 function results() {
   const normalise = (text) =>
-    text.toLocaleLowerCase().replace(/[ʻ’']/g, "").trim();
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/[ʻ’']/g, "").trim();
   const match = places.filter((p) =>
-    normalise([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].join(" ")).includes(
+    normalise([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].flatMap(value => [value, t(value)]).join(" ")).includes(
       normalise(query),
     ),
   );

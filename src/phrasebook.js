@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 const tourism = ["Samoa Tourism · Language", "https://www.samoa.travel/discover/our-culture/language/"];
 const lessons = ["Peace Corps · Samoan language lessons", "https://fsi-languages.yojik.eu/languages/PeaceCorps/Samoan/ED402740.pdf"];
 const textbook = ["Say it in Samoan · Australian National University", "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/49e6fe56-dcc9-4d54-81ce-3a73db2ce6ce/content"];
@@ -77,11 +78,11 @@ export function showPhrasebook(panel) {
   function draw() {
     const q = normalize(search.value);
     results.innerHTML = phraseGroups.map(([name, , entries], i) => {
-      const matches = entries.filter(pair => normalize([name, ...pair].join(" ")).includes(q));
+      const matches = entries.filter(pair => normalize([name, t(name), t(pair[0]), ...pair].join(" ")).includes(q));
       if (!matches.length) return "";
       return `<details ${q || i === 0 ? "open" : ""}><summary>${name} <small>${matches.length}</small></summary>
         <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl></details>`;
-    }).join("") || "<p>No matching phrases. Try a shorter English or Samoan word.</p>";
+    }).join("") || "<p>No matching phrases. Try a shorter word.</p>";
   }
   search.oninput = draw;
   draw();

@@ -1,3 +1,5 @@
+import { setLanguage } from "./i18n.js";
+
 // Visitor-market proxy: Samoa Bureau of Statistics, 2025 annual arrivals, Table 3.
 // https://www.sbs.gov.ws/documents/social/International_Arrival_Statistics/2025/Annual_25.pdf#page=7
 const languages = [
@@ -32,6 +34,7 @@ export function setupLanguage(select) {
   const selected = () => languages[select.selectedIndex];
   function render() {
     const words = selected();
+    setLanguage(words.code);
     flag.src = flagUrl(words.flag);
     select.setAttribute("aria-label", words.title);
     select.lang = words.code;

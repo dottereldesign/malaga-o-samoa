@@ -15,7 +15,7 @@ async function wheelZoom(page, delta) {
 }
 
 async function startWelcome(page, advanceToOverview = true) {
-  await page.getByRole("button", { name: "Get Started", exact: true }).click();
+  await page.locator("#intro-next").click();
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
   if (advanceToOverview) await page.locator("#intro-next").click();
 }
@@ -1273,7 +1273,7 @@ test("Saved replays its five petals and centre on each navbar activation", async
   const flower = saved.locator(".saved-bloom");
   await page.emulateMedia({reducedMotion:"no-preference"});
   await saved.click();
-  await expect(page.getByRole("heading", {name:"Saved places"})).toBeVisible();
+  await expect(saved).toHaveAttribute("aria-current", "page");
   const delays = () => flower.evaluate(el => el.getAnimations({subtree:true})
     .map(animation => animation.effect.getTiming().delay).sort((a,b) => a-b));
   expect(await delays()).toEqual([0, 80, 160, 240, 320, 400]);
@@ -1303,4 +1303,49 @@ test("Settings groups credits and keeps its close button in reach on short scree
   expect(await settings.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button",{name:"Settings"})).toBeFocused();
+});
+
+test("guide translations cover stories, handbook content and localized search offline", async ({ page, context }) => {
+  const readCatalog = code => JSON.parse(readFileSync(new URL("../src/locales/" + code + ".json", import.meta.url), "utf8"));
+  const french = readCatalog("fr");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await startWelcome(page, false);
+  const picker = page.locator("#preferred-language");
+  for (const code of await picker.locator("option").evaluateAll(options => options.map(option => option.value))) {
+    await picker.selectOption(code);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+    await expect(page.locator("#tour-navigation h3").first()).toHaveText(code === "en" ? "Map" : readCatalog(code).Map);
+  }
+  await picker.selectOption("fr");
+  await page.locator("#intro-next").click();
+  await page.locator("#intro-next").click();
+  await page.locator("#tour-locate").click();
+  for (let i = 0; i < 3; i++) await page.locator("#intro-next").click();
+  await expect(page.locator("#tour")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.locator("#search").click();
+  await page.locator("#query").fill(french.Beach);
+  await page.locator('#results [data-place="lalomanu"]').click();
+  await page.locator('#card [data-detail="story"]').click();
+  const story = Object.keys(french).find(text => text.startsWith("The open sides of a beach fale"));
+  await expect(page.locator("dialog")).toContainText(french[story]);
+  await page.locator("dialog [data-close]").click();
+  await page.locator('#nav [data-tab="Handbook"]').click();
+  await expect(page.locator(".history-entry").first()).toContainText(french["Pottery beneath the lagoon"]);
+  await page.locator('[data-section="Language"]').click();
+  const phrase = "Where is the beach?";
+  await page.locator(".guide-tool input").fill(french[phrase]);
+  await expect(page.locator(".phrase-groups dt")).toHaveText(french[phrase]);
+  await expect(page.locator(".phrase-groups dd")).toHaveText("O fea le matafaga?");
+  await page.locator("#menu-button").click();
+  await page.locator('#menu-sheet [data-tab="Packing List"]').click();
+  await expect(page.locator(".trip-records")).toContainText(french["Water bottle"]);
+  await page.locator('.trip-editor [name="title"]').fill("Water bottle");
+  await page.locator('.trip-editor [type="submit"]').click();
+  await expect(page.locator(".trip-records [translate=no]")).toHaveText("Water bottle");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(page.locator(".tour-start-label")).toHaveText(french["Get Started"]);
 });

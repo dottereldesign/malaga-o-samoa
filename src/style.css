@@ -291,6 +291,8 @@ dialog,
   transition: width .31s cubic-bezier(.22, 1.35, .42, 1), background-color .17s, color .17s, transform .14s;
 }
 .card-save[aria-pressed="true"] .save-pill { width: 86px; color: white; background: #262626; }
+html:not(:lang(en)) .card-save { flex-basis: auto; }
+html:not(:lang(en)) .card-save .save-pill { width: auto; min-width: 75px; padding-inline: 12px; }
 .card-save:active .save-pill { transform: scale(.975); }
 .save-word, .save-ending, .save-ending i { display: inline-block; }
 .save-ending { position: relative; }

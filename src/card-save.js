@@ -1,3 +1,4 @@
+import { locale } from "./i18n.js";
 const states = { idle: "e", saving: "ing", saved: "ed" };
 const timers = new WeakMap();
 const letters = suffix => [...suffix].map(letter => `<i>${letter}</i>`).join("");
@@ -8,7 +9,7 @@ export function cardSaveButton(saved) {
   return `<button type="button" class="card-save" data-save data-phase="${phase}" aria-pressed="${saved}"
     aria-label="${saved ? "Saved" : "Save"}" title="${title(saved)}">
     <span class="save-pill" aria-hidden="true">
-      <span class="save-word">Sav<span class="save-ending">${letters(states[phase])}</span></span>
+      <span class="save-word">${locale() === "en-NZ" ? `Sav<span class="save-ending">${letters(states[phase])}</span>` : saved ? "Saved" : "Save"}</span>
       <span class="save-badge"><span class="save-ring"></span>
         <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="white"/><path d="m4.8 8 2.1 2.1 4.3-4.6" fill="none" stroke="#262626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </span>
@@ -18,6 +19,11 @@ export function cardSaveButton(saved) {
 function changeWord(button, phase, animate) {
   const word = button.querySelector(".save-word");
   const ending = word.querySelector(".save-ending");
+  if (locale() !== "en-NZ" || !ending) {
+    button.dataset.phase = phase;
+    word.textContent = { idle: "Save", saving: "Saving", saved: "Saved" }[phase];
+    return;
+  }
   const previousWidth = word.offsetWidth;
   const previous = ending.textContent;
   button.dataset.phase = phase;
