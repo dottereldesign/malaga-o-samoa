@@ -343,6 +343,12 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.tourUpgrade !== undefined) {
+    modal(`<h2>Upgrade to membership</h2><p><strong>$4.95 / month</strong></p>
+      <p>Subscriptions aren’t open yet. You can finish the tour and start exploring with the free guide.</p>
+      <button class="primary" data-close>Back to plans</button>`);
+    return;
+  }
   if (d.membership !== undefined) {
     openSettings();
     settingsPanel.querySelector("#membership-preview").hidden = false;

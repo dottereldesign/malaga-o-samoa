@@ -862,37 +862,11 @@ input {
 .tour-place h3 { font: 600 32px var(--serif); margin: 0 0 2px; }
 .tour-place-actions { display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #d9decb; margin-top: 18px; padding-top: 14px; }
 .tour-place-actions span { display: inline-flex; align-items: center; gap: 5px; font: 600 13px var(--sans); }
-#tour-membership { width: 100%; }
-.offer-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-.offer-heading h2 { margin: 0; }
-.offer-heading .offer-price { white-space: nowrap; font-size: 12px; }
-.offer-price strong { font-size: 19px; color: var(--ink); }
-.offer-benefits { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
-.offer-benefits th { padding: 3px 0 6px; font: 650 14px/1.2 var(--serif); }
-.offer-benefits small { font: 500 11px var(--sans); color: #59614f; }
-.offer-benefits td { border-top: 1px solid #e5e5df; padding: 4px 0; font: 13px/1.25 var(--sans); }
-.offer-benefits :is(td, th) + :is(td, th) { padding-left: 8px; }
-.benefit { display: flex; align-items: center; gap: 4px; }
-.benefit-mark { display: inline-flex; flex: none; }
-.benefit-mark.included { color: #187345; }
-.benefit-mark.excluded { color: #ce1126; }
 @media (max-height: 640px) {
   #tour { --pane-top: 4px; gap: 4px; padding-block: 4px; }
-  #tour-membership { padding: 0; }
-  .offer-heading { margin-bottom: 2px; }
-  .offer-benefits td { padding-block: 1px; font-size: 12px; }
-}
-@media (max-height: 640px) and (orientation: portrait) {
-  .offer-benefits td { padding-block: 0; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   #tour { --tour-inset: 10px; --pane-top: 3px; padding: 3px var(--tour-inset); }
-  #tour-membership { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 8px; }
-  .offer-heading { display: block; }
-  .offer-heading h2 { font-size: 20px; }
-  .offer-benefits th { font-size: 13px; padding-block: 2px; }
-  .offer-benefits td { padding-block: 0; line-height: 1.1; }
-  .benefit-mark svg { width: 13px; height: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #tour-dot::after { animation: none; }

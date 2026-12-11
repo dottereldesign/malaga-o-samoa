@@ -850,13 +850,25 @@ test("the membership comparison fits short screens and finishes the tour", async
   await next.click();
   const back = page.getByRole("button", {name:"Back", exact:true});
   await expect(next).toHaveAccessibleName("Finished");
-  for (const [width, height] of [[844, 390], [320, 568], [390, 844]]) {
+  for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 844]]) {
     await page.setViewportSize({width, height});
     const body = page.locator(".tour-pane:visible");
-    expect(await body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    const select = page.getByRole("combobox", {name:"Choose membership design"});
+    await expect(select.locator("option")).toHaveCount(10);
+    for (let i = 0; i < 10; i++) {
+      await select.selectOption({index:i});
+      expect(await body.evaluate(el => el.scrollHeight - el.clientHeight), `design ${i + 1} at ${width}×${height}`).toBeLessThanOrEqual(1);
+      await expect(body.getByText("Travel journal", {exact:true})).toBeInViewport();
+      await expect(body.getByRole("button", {name:"Upgrade", exact:true})).toBeInViewport();
+    }
     await expect(page.getByRole("heading", {name:"Membership", exact:true})).toBeInViewport();
-    await expect(page.getByRole("row").filter({hasText:"Travel journal"})).toBeInViewport();
   }
+  await page.getByRole("button", {name:"Next membership design"}).click();
+  await expect(page.locator("#tour-membership")).toHaveAttribute("data-plan", "club");
+  await page.getByRole("button", {name:"Upgrade", exact:true}).click();
+  await expect(page.getByRole("dialog")).toContainText("Subscriptions aren’t open yet");
+  await page.getByRole("button", {name:"Back to plans"}).click();
+  await expect(page.getByRole("button", {name:"Upgrade", exact:true})).toBeFocused();
   for (const value of [3, 2, 1]) {
     await back.click();
     await expect(page.getByRole("progressbar")).toHaveJSProperty("value", value);

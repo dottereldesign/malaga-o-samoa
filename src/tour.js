@@ -1,3 +1,4 @@
+import { setupMembership } from "./membership.js";
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
 import { setupMapTips } from "./tour-map-tips.js";
@@ -6,20 +7,6 @@ const gentleRise = [
   { opacity: 0, transform: "translateY(10px)" },
   { opacity: 1, transform: "none" },
 ];
-
-function renderPlanComparison(body) {
-  const freeFeatures = ["Offline island maps", "Stories &amp; visitor tips", "Saved stops",
-    "Handbook &amp; phrases", "Travel &amp; stays directory"];
-  const memberExtras = ["Flight status", "Ferry schedules", "Island weather forecasts", "Local tide times", "Events calendar", "Travel journal"];
-  function cell(feature, included) {
-    const status = included ? "Included" : "Not included";
-    return `<td><span class="benefit"><span class="benefit-mark ${included ? "included" : "excluded"}">
-      ${icon(included ? "check" : "close", 16)}<span class="visually-hidden">${status}</span>
-      </span><span>${feature}</span></span></td>`;
-  }
-  body.innerHTML = [...freeFeatures, ...memberExtras].map(feature =>
-    `<tr>${cell(feature, freeFeatures.includes(feature))}${cell(feature, true)}</tr>`).join("");
-}
 
 export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }) {
   const byId = id => document.getElementById(id);
@@ -34,7 +21,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   back.innerHTML = chevron;
   const steps = [...tour.querySelectorAll(".tour-step")];
   const progress = byId("tour-progress");
-  renderPlanComparison(tour.querySelector(".offer-benefits tbody"));
+  setupMembership(byId("tour-membership"));
   const example = [-13.829, -171.752];
   let locationShown = false;
   let step = 0;
