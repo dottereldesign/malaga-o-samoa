@@ -66,6 +66,37 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
+test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const button = page.locator("#card [data-save]");
+  const savedPlaces = () => page.evaluate(() => JSON.parse(localStorage.getItem("malaga-saved") || "[]"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await button.click();
+  await expect(button.getByText("Saving", { exact: true })).toBeVisible();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  expect(await savedPlaces()).toEqual(["lalomanu"]);
+  await expect(button.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(button).toHaveAccessibleName("Saved");
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+
+  await button.click();
+  await expect(button.getByText("Saving", { exact: true })).toBeVisible();
+  await button.press("Space");
+  await expect(button).toHaveAccessibleName("Save");
+  expect(await savedPlaces()).toEqual([]);
+  await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(button).toHaveAccessibleName("Save");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button.click();
+  await expect(button.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(button).toBeFocused();
+  expect(await savedPlaces()).toEqual(["saleaula"]);
+});
+
 test("locating the demo waypoint pulls back before arriving in Apia", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
@@ -741,8 +772,6 @@ test("the first tour step fits mobile screens and uses the app emerald", async (
   await expect(page.getByRole("button", {name: "Skip tour"})).toHaveCount(0);
   await enterGuide(page);
   await expect(page.locator("[data-detail=story]")).toHaveCSS("background-color", emerald);
-  await page.locator("[data-save]").click();
-  await expect(page.locator("[data-save]")).toHaveCSS("background-color", emerald);
 });
 
 test("the membership comparison fits short screens and finishes the tour", async ({ page, context }) => {
@@ -799,6 +828,9 @@ test("button sounds respond once per activation and respect the saved mute prefe
   });
   await page.goto("./");
   await enterGuide(page);
+  await page.locator("#card [data-save]").waitFor();
+  await page.evaluate(() => { window.clickCount = 0; });
+  await page.locator("#card [data-save]").click();
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(1);
   await page.getByRole("button", { name: "Settings" }).click();
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(2);

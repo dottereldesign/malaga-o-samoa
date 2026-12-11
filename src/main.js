@@ -15,6 +15,7 @@ import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
 import { animateGuideIcon, guideIcon } from "./guide-icons.js";
 import { icon } from "./icons.js";
+import { cardSaveButton, toggleCardSave } from "./card-save.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
   explore = $("#explore"),
@@ -153,7 +154,7 @@ function renderCard() {
   $("#card").innerHTML =
     `<div class="handle"></div>
   <div class="card-copy"><div class="card-head"><h2>${p.name}</h2>
-    <button class="save" data-save aria-pressed="${has}" title="${has ? "Remove from saved places" : "Save this place"}">${icon(has ? "check" : "frangipani", 18)}<span>${has ? "Saved" : "Save"}</span></button></div>
+    ${cardSaveButton(has)}</div>
     <small class="location">${p.region}</small><p>${p.intro}</p></div>
   <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
   $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
@@ -389,8 +390,7 @@ document.addEventListener("click", (e) => {
     try {
       localStorage.setItem("malaga-saved", JSON.stringify([...saved]));
     } catch {}
-    renderCard();
-    $("#card [data-save]").focus();
+    toggleCardSave(b, saved.has(selected.id));
   }
   if (d.detail) {
     const story = d.detail === "story";
