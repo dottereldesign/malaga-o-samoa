@@ -20,7 +20,6 @@ function tidalRibbons(x, y) {
   return abs(x) * .45 + abs(y + .2 * sin(x * 8)) * .95 + .17 * noise(x * 2, y * 42);
 }
 
-const revealDelay = 3000;
 const paintDuration = 2600;
 
 export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
@@ -84,7 +83,8 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   }
   function onMotionChange() { if (active) play(); }
   reducedMotion.addEventListener("change", onMotionChange);
-  const timer = setTimeout(() => radioStarted.then(play), alreadyPainted ? 0 : revealDelay);
+  let timer;
+  radioStarted.then(delay => { timer = setTimeout(play, alreadyPainted ? 0 : delay); });
   if (!alreadyPainted && ctx && !reducedMotion.matches) prepare();
   return {
     stop() {

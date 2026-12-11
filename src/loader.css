@@ -35,7 +35,7 @@
 #portrait-loader[inert] .loader-version { visibility: hidden; }
 @media (max-height: 480px) and (orientation: landscape) {
   #portrait-loader { --flag-width: min(100cqw, calc(200cqh - 296px)); }
-  .loader-flag, .loader-portrait, .loader-version { translate: 0 -60px; }
+  .loader-flag, .logo-start, .loader-version { translate: 0 -60px; }
 }
 .loader-flag img, .loader-flag canvas {
   display: block;
@@ -52,3 +52,6 @@
 .lens-drift { animation: lens-travel var(--period) linear infinite; }
 @keyframes lens-travel { to { transform: translateX(var(--travel)); } }
 @media (prefers-reduced-motion: reduce) { .lens-drift { animation: none; } }
+
+.logo-start { display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: inherit; }
+.logo-start:disabled { opacity: 1; cursor: default; }

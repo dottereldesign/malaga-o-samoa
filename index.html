@@ -31,6 +31,7 @@
             <button type="button" class="radio-skip" aria-label="Next song"></button>
           </div>
         </div>
+        <button type="button" class="logo-start" aria-label="Play music">
         <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
           <defs>
             <clipPath id="lens-mask">
@@ -40,6 +41,7 @@
           <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
           <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
         </svg>
+        </button>
       </section>
       <header>
         <div class="mast">
@@ -189,8 +191,7 @@
         <div id="dialogbody"></div>
       </dialog>
       <section id="radio-unlock" aria-label="Sou Radio" inert>
-        <strong translate="no">Sou Radio</strong>
-        <div class="radio-native"></div>
+        <p role="status">Playback unavailable</p>
         <button type="button" class="secondary" data-radio-retry hidden>Retry</button>
         <button type="button" class="secondary" data-radio-silent>Continue without music</button>
       </section>

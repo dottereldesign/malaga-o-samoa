@@ -56,17 +56,25 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   }));
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
   await page.goto("./");
+  await page.clock.fastForward(4000);
+  await expect(page.locator(".radio-stream")).toHaveCount(0);
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await page.locator(".logo-start").click();
   await page.waitForFunction(() => !!window.sendPosition);
   await page.clock.fastForward(4000);
   await page.evaluate(() => window.sendPosition(0));
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.evaluate(() => window.sendPosition(100));
+  await page.clock.fastForward(1900);
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await page.clock.fastForward(100);
   await expect(page.locator(".loader-flag")).toBeVisible();
 });
 
 test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
   await page.route("https://w.soundcloud.com/player/api.js", route => route.abort());
   await page.goto("./");
+  await page.locator(".logo-start").click();
   await expect(page.getByRole("button", {name:"Retry"})).toBeVisible();
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.getByRole("button", {name:"Continue without music"}).click();

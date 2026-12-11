@@ -46,20 +46,20 @@ export function setupRadio(player, enabled) {
   const retry = unlock.querySelector("[data-radio-retry]");
   let releaseIntro;
   const firstPlayback = new Promise(resolve => { releaseIntro = resolve; });
-  const promptTimer = setTimeout(() => { if (releaseIntro) unlock.inert = false; }, 1500);
-  function allowIntro() {
+  const logo = document.querySelector(".logo-start");
+  function allowIntro(delay) {
     if (!releaseIntro) return;
-    clearTimeout(promptTimer);
+    logo.disabled = true;
     unlock.inert = true;
-    releaseIntro();
+    releaseIntro(delay);
     releaseIntro = null;
   }
   unlock.querySelector("[data-radio-silent]").onclick = () => {
     enabled.checked = false;
     stop();
-    allowIntro();
+    allowIntro(0);
   };
-  retry.onclick = () => start();
+  retry.onclick = logo.onclick = () => start();
   function sync() {
     const track = tracks[index];
     play.disabled = skip.disabled = !enabled.checked;
@@ -84,7 +84,7 @@ export function setupRadio(player, enabled) {
     streamReady = false;
     sync();
   }
-  async function start(automatic = false) {
+  async function start() {
     if (!enabled.checked) return;
     if (widget && streamReady) {
       widget.play();
@@ -96,12 +96,14 @@ export function setupRadio(player, enabled) {
     const track = tracks[index];
     unavailable = false;
     retry.hidden = true;
-    active = !automatic;
+    unlock.inert = true;
+    active = true;
     sync();
     function fail() {
       if (token !== generation) return;
       unavailable = true;
       retry.hidden = false;
+      if (releaseIntro) unlock.inert = false;
       stop();
     }
     try {
@@ -112,23 +114,21 @@ export function setupRadio(player, enabled) {
         return;
       }
       timeout = setTimeout(fail, 20000);
-      const Widget = await loadWidgetApi();
-      if (token !== generation) return;
       frame = document.createElement("iframe");
       frame.className = "radio-stream";
       frame.title = track.title + " · SoundCloud";
-      if (!releaseIntro) {
-        frame.tabIndex = -1;
-        frame.setAttribute("aria-hidden", "true");
-      }
+      frame.tabIndex = -1;
+      frame.setAttribute("aria-hidden", "true");
       frame.allow = "autoplay";
-      frame.src = "https://w.soundcloud.com/player/?auto_play=false&url=" + encodeURIComponent(track.url);
-      (releaseIntro ? unlock.querySelector(".radio-native") : document.body).append(frame);
+      frame.src = "https://w.soundcloud.com/player/?auto_play=true&show_teaser=false&url=" + encodeURIComponent(track.url);
+      document.body.append(frame);
+      const Widget = await loadWidgetApi();
+      if (token !== generation) return;
       widget = Widget(frame);
       widget.bind(Widget.Events.READY, () => {
         if (token !== generation) return;
         streamReady = true;
-        if (releaseIntro) clearTimeout(timeout);
+
         widget.play();
       });
       widget.bind(Widget.Events.PLAY, () => {
@@ -136,13 +136,14 @@ export function setupRadio(player, enabled) {
         loading = false;
         active = true;
 
-        clearTimeout(timeout);
+        if (!releaseIntro) clearTimeout(timeout);
         sync();
       });
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
           if (token !== generation || !(progress.currentPosition > 0)) return;
-          allowIntro();
+          clearTimeout(timeout);
+          allowIntro(2000);
           widget.unbind(Widget.Events.PLAY_PROGRESS);
         });
       }
@@ -180,7 +181,6 @@ export function setupRadio(player, enabled) {
     if (enabled.checked) start();
   };
   sync();
-  if (enabled.checked) start(true);
-  else allowIntro();
+  if (!enabled.checked) allowIntro(3000);
   return firstPlayback;
 }
