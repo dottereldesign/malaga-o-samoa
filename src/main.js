@@ -285,10 +285,13 @@ function renderPage() {
   <div class="list">${
     list
       .slice(pageNo * 3, pageNo * 3 + 3)
-      .map((item) =>
-        `<button class="row" data-note="${notes.indexOf(item)}"><i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>${icon("next", 16)}</button>`
-
-      )
+      .map(item => {
+        const heading = `<i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>`;
+        if (["Customs", "Food", "Essentials"].includes(section)) {
+          return `<details class="handbook-note" name="handbook-notes"><summary class="row">${heading}</summary><p>${item.body}</p></details>`;
+        }
+        return `<button class="row" data-note="${notes.indexOf(item)}">${heading}${icon("next", 16)}</button>`;
+      })
       .join("")
   }</div>
   ${pager(pageNo, pages, "page")}${["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;

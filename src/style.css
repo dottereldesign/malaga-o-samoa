@@ -471,6 +471,15 @@ h2 {
   background: #fff;
   border-radius: 50%;
 }
+.handbook-note:last-child { border-bottom: 1px solid var(--line); }
+.handbook-note summary { cursor: pointer; list-style: none; }
+.handbook-note summary::-webkit-details-marker { display: none; }
+.handbook-note summary::after {
+  content: ""; width: 8px; height: 8px; margin-inline: 6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.handbook-note[open] summary::after { transform: rotate(225deg); }
+.list .handbook-note p { margin: 0; padding: 0 6px 16px; color: var(--ink); line-height: 1.55; }
 .pager {
   display: flex;
   align-items: center;

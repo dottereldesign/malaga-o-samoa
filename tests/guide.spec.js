@@ -466,14 +466,20 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: "Handbook", exact: true }).click();
   await expect(page.locator(".history-event").first()).toContainText("800 BCE");
   await page.getByRole("button", { name: "Customs", exact: true }).click();
-  await page.getByRole("button", { name: /The evening sā/ }).click();
-  await expect(page.locator("dialog")).toContainText("evening prayer");
-  await page.keyboard.press("Escape");
+  await page.locator(".handbook-note summary").filter({hasText: "The evening sā"}).click();
+  const expanded = page.locator("#page .handbook-note[open] p");
+  await expect(expanded).toContainText("evening prayer");
+  await page.keyboard.press("Space");
+  await expect(expanded).toHaveCount(0);
   await page.getByRole("button", { name: "Essentials", exact: true }).click();
-  await expect(page.locator("#page")).toContainText("Emergency contacts");
+  const emergency = page.locator("summary").filter({hasText: "Emergency contacts"});
+  await emergency.focus();
+  await emergency.press("Enter");
+  await expect(expanded).toContainText("911");
   await page.getByRole("button", { name: "Food", exact: true }).click();
-  await page.getByRole("button", { name: /What goes into an umu/ }).click();
-  await expect(page.locator("dialog")).toContainText("palusami");
+  await page.locator(".handbook-note summary").filter({hasText: "What goes into an umu"}).click();
+  await expect(expanded).toContainText("palusami");
+  await expect(page.locator("dialog")).toBeHidden();
 });
 
 test("red tabs follow the selected island even with an older saved style", async ({ page }) => {
