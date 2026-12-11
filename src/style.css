@@ -90,15 +90,6 @@ header {
   background: #fff;
   border-bottom: 1px solid #a9a181;
 }
-header::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background:
-    repeating-linear-gradient(45deg, #9b714b 0 2px, transparent 2px 5px),
-    #fff;
-}
 .mast {
   display: flex;
   gap: 11px;
@@ -715,7 +706,7 @@ input {
 #app[data-intro="waiting"] #explore, #app[data-intro="assembling"] #explore,
 #app[data-intro="docking"] #explore, #app[data-intro="map"] #card { visibility: hidden; }
 #app[data-intro] header { border-color: transparent; }
-#app[data-intro] header::before, #app[data-intro] #nav [aria-current]::before { opacity: 0; }
+#app[data-intro] #nav [aria-current]::before { opacity: 0; }
 #app[data-intro] #nav { border-color: transparent; }
 #app[data-intro] #replay-welcome:disabled { opacity: 1; }
 #app[data-intro="assembling"] .nav-footer { visibility: hidden; }
