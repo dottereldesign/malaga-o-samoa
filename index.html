@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="./src/loader.css" />
   </head>
   <body>
-    <section id="portrait-loader" aria-label="Step 1 of 5: Welcome to Malaga o Samoa">
+    <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
       <div class="loader-flag" aria-hidden="true" hidden>
         <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
         <canvas width="480" height="240"></canvas>
@@ -65,7 +65,16 @@
       <section id="tour" aria-label="Guide introduction" hidden>
         <div class="tour-body">
           <div class="tour-pane">
-            <section class="tour-step" id="tour-navigation" aria-label="Guide navigation" tabindex="-1">
+            <section class="tour-step" id="tour-language" aria-labelledby="language-title">
+              <h2 id="language-title" tabindex="-1">Choose your language</h2>
+              <label class="language-field">
+                <img width="32" height="22" alt="">
+                <select id="preferred-language" aria-labelledby="language-title"></select>
+              </label>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-navigation" hidden aria-label="Guide navigation" tabindex="-1">
               <ul class="tour-rows">
                 <li><span class="tour-art" aria-hidden="true"></span><div><h3>Map</h3><p>Explore Upolu and Savaiʻi. Tap a pin to discover a beach, market or village along the way.</p></div></li>
                 <li><span class="tour-art" aria-hidden="true"></span><div><h3>Handbook</h3><p>Learn a Samoan phrase, look up village etiquette or check the currency before you head out.</p></div></li>
@@ -116,10 +125,10 @@
         </div>
         <div class="tour-bottom">
           <span id="tour-count" class="visually-hidden"></span>
-          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="5" value="2"></progress>
+          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="6" value="2"></progress>
           <div class="tour-controls">
             <button type="button" id="tour-back" aria-label="Back" inert></button>
-            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <button type="button" class="primary" id="intro-next" aria-label="Next">
               <span class="tour-next-label" aria-hidden="true"><span>Next</span></span>
             </button>

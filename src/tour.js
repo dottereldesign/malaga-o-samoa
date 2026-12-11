@@ -1,3 +1,4 @@
+import { setupLanguage } from "./tour-language.js";
 import { setupMembership } from "./membership.js";
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
@@ -20,6 +21,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   nextLabel.insertAdjacentHTML("beforeend", chevron);
   back.innerHTML = chevron;
   const steps = [...tour.querySelectorAll(".tour-step")];
+  const language = setupLanguage(byId("preferred-language"));
+  const overview = byId("tour-navigation"), location = byId("tour-location");
   const progress = byId("tour-progress");
   setupMembership(byId("tour-membership"));
   const example = [-13.829, -171.752];
@@ -109,7 +112,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   };
 
   function showStep(index) {
-    if (index === 1 && locationShown) mapTips.play();
+    if (steps[index] === location && locationShown) mapTips.play();
     else mapTips.stop();
     step = index;
     controls.dataset.expanded = "true";
@@ -118,12 +121,20 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     steps.forEach((panel, i) => panel.hidden = i !== index);
     progress.value = index + 2;
     byId("tour-count").textContent = `Step ${index + 2} of ${steps.length + 1}`;
-    const last = index === steps.length - 1;
-    nextLabel.firstElementChild.textContent = last ? "Finished" : "Next";
-    next.setAttribute("aria-label", last ? "Finished" : "Next");
+    updateControlLabels();
     steps[index].parentElement.scrollTop = 0;
     (steps[index].querySelector("h2") || steps[index]).focus({ preventScroll: true });
   }
+
+  function updateControlLabels() {
+    const words = language();
+    const label = step === steps.length - 1 ? words.finish : words.next;
+    nextLabel.firstElementChild.textContent = label;
+    next.setAttribute("aria-label", label);
+    back.setAttribute("aria-label", words.back);
+    next.lang = back.lang = words.code;
+  }
+  byId("preferred-language").addEventListener("change", updateControlLabels);
 
   async function dock() {
     const starts = icons.map(item => item.getBoundingClientRect());
@@ -145,7 +156,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     const direction = index > step ? 1 : -1;
     const incoming = steps[index];
     showStep(index);
-    if (index === 0) revealRows();
+    if (incoming === overview) revealRows();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     // Both pages keep their own layout and scroll position as they cross the viewport.
@@ -178,7 +189,7 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
   }
 
   async function advance() {
-    if (step === 1 && !locationShown) {
+    if (steps[step] === location && !locationShown) {
       locate.focus();
       remind();
       return;
@@ -187,10 +198,10 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     if (step === steps.length - 1) {
       await finish();
     } else {
-      if (step === 0) stopReveal();
-      const docking = step === 0 ? dock() : null;
+      if (steps[step] === overview) stopReveal();
+      const docking = steps[step] === overview ? dock() : null;
       await Promise.all([docking, slideTo(step + 1)]);
-      app.dataset.intro = "tour";
+      app.dataset.intro = steps[step] === overview ? "assembling" : "tour";
     }
     back.disabled = next.disabled = false;
   }
@@ -205,7 +216,8 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
       return;
     }
     back.disabled = next.disabled = true;
-    if (step === 1) {
+    if (steps[step] === overview) stopReveal();
+    if (steps[step] === location) {
       app.dataset.intro = "assembling";
       rows.forEach((row, i) => row.querySelector(".tour-art").append(icons[i]));
     }
@@ -231,7 +243,6 @@ export function setupTour({ nav, icons, assemble, motion, revealTitle, openMap }
     });
     tour.hidden = false;
     showStep(0);
-    revealRows();
     next.disabled = false;
   });
 }

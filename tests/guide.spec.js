@@ -14,9 +14,10 @@ async function wheelZoom(page, delta) {
   await page.mouse.wheel(0, delta);
 }
 
-async function startWelcome(page) {
+async function startWelcome(page, advanceToOverview = true) {
   await page.getByRole("button", { name: "Get Started", exact: true }).click();
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
+  if (advanceToOverview) await page.locator("#intro-next").click();
 }
 
 async function enterGuide(page) {
@@ -724,12 +725,32 @@ test.describe("Handbook tools", () => {
   });
 });
 
-test("five-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
+test("language selection follows the flag and persists across reloads", async ({page}) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("./");
+  await startWelcome(page, false);
+  const language = page.locator("#preferred-language");
+  await expect(language).toHaveValue("en");
+  await expect(language.locator("option")).toHaveCount(10);
+  await expect(page.locator(".language-field img")).toHaveAttribute("src", /nz\.svg$/);
+  await language.selectOption("sm");
+  await page.getByRole("button", {name: "Sosoo"}).click();
+  await expect(page.locator("#tour-navigation")).toBeVisible();
+  await page.getByRole("button", {name: "Toe foʻi"}).click();
+  await expect(language).toHaveValue("sm");
+  await page.reload();
+  await startWelcome(page, false);
+  await expect(language).toHaveValue("sm");
+  await expect(page.locator(".language-field img")).toHaveAttribute("src", /ws\.svg$/);
+});
+
+test("six-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
   test.setTimeout(60000);
   await page.addInitScript(() => localStorage.setItem("malaga-wordmark-style", "1"));
   await page.goto("./");
-  await startWelcome(page);
+  await startWelcome(page, false);
   await expect(page.locator(".word-fragment")).toHaveCount(12);
+  await page.locator("#intro-next").click();
   const rows = page.locator(".tour-rows li");
   for (let i = 0; i < 4; i++) {
     const phase = () => expect.poll(() => rows.nth(i).getAttribute("data-reveal"), {intervals:[40]});
@@ -751,7 +772,7 @@ test("five-step onboarding docks the icons and opens the demo location in the gu
   const first = await rows.first().boundingBox();
   const second = await rows.nth(1).boundingBox();
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 2);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 3);
   await expect(next).toHaveAccessibleName("Next");
   await expect(next).toHaveCSS("font-family", await page.locator("#nav button").first().evaluate(button => getComputedStyle(button).fontFamily));
   await next.click();
@@ -759,7 +780,7 @@ test("five-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator('#nav [data-tab="Saved"] img')).toHaveAttribute("src", /frangipani\.svg$/);
   await expect(page.locator("#tour-dot")).toBeHidden();
   await next.click();
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 3);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
   const locate = page.getByRole("button", {name:"Use my location"});
   await expect(locate).toBeFocused();
   await expect(locate).toHaveCSS("border-top-color", "rgb(206, 17, 38)");
@@ -778,7 +799,7 @@ test("five-step onboarding docks the icons and opens the demo location in the gu
   await expect(page.locator("#tour-location")).toBeHidden();
   await expect(page.locator("#map")).toBeHidden();
   await next.click();
-  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 5);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 6);
   await expect(page.locator(".offer-price")).toContainText("$4.95");
   await expect(next).toHaveAccessibleName("Finished");
   await next.click();
@@ -822,7 +843,7 @@ test("onboarding pages slide in opposite directions on Next and Back", async ({p
 test("onboarding footer stays anchored as the controls and step dots change", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
-  await startWelcome(page);
+  await startWelcome(page, false);
   const next = page.locator("#intro-next");
   const back = page.locator("#tour-back");
   const controls = page.locator(".tour-controls");
@@ -830,9 +851,9 @@ test("onboarding footer stays anchored as the controls and step dots change", as
   const active = page.locator(".tour-dots i[data-current='true']");
   const progress = page.getByRole("progressbar");
   async function checkStep(step, initial) {
-    await expect(page.locator("#tour-count")).toHaveText(`Step ${step + 1} of 5`);
+    await expect(page.locator("#tour-count")).toHaveText(`Step ${step + 1} of 6`);
     await expect(progress).toHaveJSProperty("value", step + 1);
-    await expect(next).toHaveAccessibleName(step === 4 ? "Finished" : "Next");
+    await expect(next).toHaveAccessibleName(step === 5 ? "Finished" : "Next");
     expect(await controls.boundingBox()).toEqual(initial);
     await expect(back).toBeVisible();
     await expect(active).toHaveCount(1);
@@ -848,13 +869,13 @@ test("onboarding footer stays anchored as the controls and step dots change", as
     const initial = await controls.boundingBox();
     const activeIndices = [];
     expect(await checkStep(1, initial)).toBe(1);
-    for (let step = 2; step <= 4; step++) {
+    for (let step = 2; step <= 5; step++) {
       await next.click();
       activeIndices.push(await checkStep(step, initial));
-      if (step === 2) await page.locator("#tour-locate").click();
+      if (step === 3) await page.locator("#tour-locate").click();
     }
-    expect(activeIndices).toEqual([2, 3, 4]);
-    for (let step = 3; step >= 1; step--) {
+    expect(activeIndices).toEqual([2, 3, 4, 5]);
+    for (let step = 4; step >= 1; step--) {
       await back.click();
       const index = await checkStep(step, initial);
       if (step > 1) expect(index).toBe(activeIndices[step - 2]);
@@ -862,7 +883,7 @@ test("onboarding footer stays anchored as the controls and step dots change", as
   }
   await back.click();
   await expect(page.locator(".loader-flag")).toBeVisible();
-  await startWelcome(page);
+  await startWelcome(page, false);
   await expect(next).toHaveAccessibleName("Next");
 });
 
@@ -931,7 +952,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await expect(page.getByRole("dialog")).toContainText("Subscriptions aren’t open yet");
   await page.getByRole("button", {name:"Back to plans"}).click();
   await expect(page.getByRole("button", {name:"Upgrade", exact:true})).toBeFocused();
-  for (const value of [4, 3, 2]) {
+  for (const value of [5, 4, 3]) {
     await back.click();
     await expect(page.getByRole("progressbar")).toHaveJSProperty("value", value);
   }
