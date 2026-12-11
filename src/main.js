@@ -43,6 +43,31 @@ const settingsPanel = $("#settings-template").content.firstElementChild;
 const radioStarted = setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const guideReady = startLoader(radioStarted);
 let maps;
+const mapChoices = [...settingsPanel.querySelectorAll('[name="map-appearance"]')];
+const mapChoice = () => mapChoices.find(input => input.checked);
+const previewFor = input => input.closest("label").querySelector("img");
+function applyMapAppearance(input) {
+  const artwork = previewFor(input).src;
+  $("#app").dataset.mapStyle = input.value;
+  $(".tour-map-camera img").src = artwork;
+  maps?.setAppearance(artwork, input.value === "watercolour");
+}
+const storedStyle = localStorage.getItem("malaga-map-appearance");
+for (const choice of mapChoices) {
+  if (choice.value === storedStyle) choice.checked = true;
+  choice.onchange = async () => {
+    try {
+      await previewFor(choice).decode();
+    } catch {
+      if (choice.checked) mapChoices.find(input => input.value === $("#app").dataset.mapStyle).checked = true;
+      return;
+    }
+    if (!choice.checked) return;
+    applyMapAppearance(choice);
+    localStorage.setItem("malaga-map-appearance", choice.value);
+  };
+}
+applyMapAppearance(mapChoice());
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -323,6 +348,8 @@ function results() {
 const creditGroups = [
   ["Map & visitor services", [
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
+    ["Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
+      "© OpenStreetMap contributors · ODbL 1.0"],
     ["Mapzen Terrain Tiles", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Elevation from USGS SRTM and GMTED2010, and NOAA ETOPO1."],
     ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "Visitor-service locations · Open Database License"],
     ["Geofabrik", "https://download.geofabrik.de/australia-oceania/samoa.html", "Samoa data extract"],
@@ -473,7 +500,7 @@ dialog.addEventListener("click", (e) => {
 updateNav();
 setupNavSounds(settingsPanel.querySelector("#nav-sound"));
 setupNavMotion(point => {
-  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false));
+  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), previewFor(mapChoice()).src, mapChoice().value === "watercolour");
   setCardOpen(false);
   showTab("Map");
   maps.setWaypoint(point);

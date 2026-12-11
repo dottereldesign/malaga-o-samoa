@@ -155,6 +155,37 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
+test("map appearance preserves the current place and loads detailed relief offline", async ({page, context}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await findPlace(page, "Lalomanu");
+  const base = page.locator(".leaflet-image-layer");
+  const landmark = page.locator(".island-name").filter({hasText:"Upolu"});
+  await expect(base).toHaveAttribute("src", /map-kingdom-hexes-dry.svg$/);
+  const position = await landmark.boundingBox();
+  const width = await base.evaluate(el => el.offsetWidth);
+  await page.getByRole("button", {name: "Settings"}).click();
+  await page.getByRole("radio", {name:"Watercolour Relief"}).check();
+  await expect(base).toHaveAttribute("src", /watercolour\/overview.webp$/);
+  await page.getByRole("button", {name:"Close", exact:true}).click();
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  expect(await landmark.boundingBox()).toEqual(position);
+  expect(await base.evaluate(el => el.offsetWidth)).toBe(width);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src", /watercolour\/overview.webp$/);
+  await enterGuide(page);
+  await findPlace(page, "Lalomanu");
+  await wheelZoom(page, -1200);
+  const tiles = page.locator(".leaflet-overlay-pane img.leaflet-tile");
+  await expect.poll(() => tiles.evaluateAll(items => items.length > 0 && items.every(el => el.complete && el.naturalWidth === 512))).toBe(true);
+  await page.getByRole("button", {name:"Settings"}).click();
+  await page.getByRole("radio", {name:"Kingdom Hexes"}).check();
+  await expect(base).toHaveAttribute("src", /map-kingdom-hexes-dry.svg$/);
+  await expect(tiles).toHaveCount(0);
+});
+
 test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);

@@ -978,3 +978,17 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   .saved-list .sortable-chosen .saved-line { animation: saved-lift .42s ease-in-out infinite alternate; }
 }
 @keyframes saved-lift { from { transform: rotate(-.35deg); } to { transform: rotate(.35deg); } }
+#app[data-map-style="watercolour"] :is(#atlas, #map, .tour-atlas) { background-color: #1ea9a4; }
+#app[data-map-style="watercolour"] .tour-atlas { background-image: url("/assets/watercolour/sea.webp"); background-size: 256px; }
+#app[data-map-style="watercolour"] :is(.island-name, .tour-island) {
+  color: #103633;
+  text-shadow: 0 1px 2px #acded0;
+}
+.map-appearance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0 0 20px; border: 0; }
+.map-appearance legend { margin-bottom: 8px; font: 600 14px var(--sans); }
+.map-appearance label { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.map-appearance label:has(:checked) { border-color: var(--emerald); box-shadow: inset 0 0 0 1px var(--emerald); }
+.map-appearance label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.map-appearance img { display: block; width: 100%; height: 62px; object-fit: cover; }
+.map-appearance span { display: flex; gap: 6px; align-items: center; padding: 8px; font: 600 13px/1.3 var(--sans); }
+.map-appearance input { margin: 0; accent-color: var(--emerald); }

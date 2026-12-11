@@ -6,7 +6,7 @@ import { places } from "./content.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 
-export function atlas(onSelect, onVisibleIsland, onBackgroundTap) {
+export function atlas(onSelect, onVisibleIsland, onBackgroundTap, artwork, withRelief) {
   const map = L.map("map", {
     trackResize: false,
     zoomControl: false,
@@ -28,7 +28,21 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap) {
     const offset = (map.getSize().y - visibleSize().y) / 2;
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
-  L.imageOverlay(import.meta.env.BASE_URL + "assets/map-kingdom-hexes-dry.svg", bounds, { interactive: false }).addTo(map);
+  const base = L.imageOverlay(artwork, bounds, { interactive: false }).addTo(map);
+  const sea = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/sea.webp", {
+    minNativeZoom: 9, maxNativeZoom: 9, maxZoom: 11, keepBuffer: 0,
+  });
+  const detail = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/{x}-{y}.webp", {
+    bounds, minZoom: 10, maxZoom: 11, minNativeZoom: 11, maxNativeZoom: 11,
+    pane: "overlayPane", zIndex: 2, noWrap: true, keepBuffer: 1,
+  });
+  const paintedLayers = L.layerGroup([sea, detail]);
+  if (withRelief) paintedLayers.addTo(map);
+  function setAppearance(url, showDetail) {
+    base.setUrl(url);
+    if (showDetail) paintedLayers.addTo(map);
+    else paintedLayers.remove();
+  }
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
@@ -346,5 +360,5 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap) {
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint };
+  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint, setAppearance };
 }
