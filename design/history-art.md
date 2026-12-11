@@ -2,6 +2,12 @@
 
 Both illustrations were generated with the built-in ImageGen tool and exported as WebP for offline use.
 
+## Cotton rag background
+
+[Paper texture](../public/assets/history/cotton-rag.webp), adapted from the approved 01 cotton rag swatch with the built-in ImageGen tool.
+
+> Remove the printed text from the approved cotton rag swatch, preserving its soft antique ivory and fine felted fibres. Fill the entire frame with just this clean paper surface, seamless on all four sides for a repeating background. No deckle, edge shadow, lettering, stains, or added objects.
+
 ## Pottery fragments
 
 [Artwork](../public/assets/history/pottery-sherds.webp)

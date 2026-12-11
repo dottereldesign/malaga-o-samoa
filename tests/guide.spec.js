@@ -562,42 +562,54 @@ test("visitor services have distinct icons and selectable map results", async ({
   await expect(page.locator(".service-pin")).toHaveCount(0);
 });
 test.describe("Handbook tools", () => {
-  test("history styles wrap, preserve the reading position and remember the selection", async ({ page }) => {
+  test("History uses edge-to-edge cotton rag and AAA text contrast", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("malaga-history-style", "constellation"));
     await page.goto("./");
     await enterGuide(page);
-    await page.getByRole("button", {name: "Handbook", exact: true}).click();
-    await expect(page.getByRole("heading", {name: "Handbook", exact: true})).toHaveCount(0);
-    const timeline = page.locator(".history-timeline");
-    const picker = page.getByRole("combobox", {name: "Choose timeline style"});
-    await expect(picker.locator("option")).toHaveCount(10);
-    await expect(timeline.locator("li").first()).toContainText("Around 800 BCE");
-    await page.setViewportSize({width:320, height:568});
-    for (let i = 0; i < 10; i++) {
-      expect(await picker.evaluate(el => el.selectedIndex)).toBe(i);
-      expect(await page.locator("#page").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
-      await page.getByRole("button", {name:"Next timeline style"}).click();
+    await page.getByRole("button", { name: "Handbook", exact: true }).click();
+    const surface = page.locator("#page");
+    await expect(page.locator(".history-picker, .history-node")).toHaveCount(0);
+    await expect(surface.locator(".history-event").first()).toContainText("Around 800 BCE");
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 740 });
+      const frame = await page.locator("#app").boundingBox();
+      const paper = await surface.boundingBox();
+      expect([paper.x, paper.width]).toEqual([frame.x, frame.width]);
+      expect(await surface.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     }
-    await expect(timeline).toHaveAttribute("data-style", "simple");
-    await page.getByRole("button", {name:"Previous timeline style"}).click();
-    await expect(timeline).toHaveAttribute("data-style", "exhibition");
-    const weaving = timeline.locator(".history-event").filter({hasText: "The fine mat and the families it joins"});
+    const minContrast = await surface.evaluate(async el => {
+      const linear = Array.from({length: 256}, (_, channel) => {
+        const c = channel / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      });
+      const luminance = (r, g, b) => .2126 * linear[r] + .7152 * linear[g] + .0722 * linear[b];
+      const cssLuminance = rgb => luminance(...rgb.match(/[\d.]+/g).map(Number));
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)[1];
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let darkest = 1;
+      for (let i = 0; i < pixels.length; i += 4)
+        darkest = Math.min(darkest, luminance(pixels[i], pixels[i+1], pixels[i+2]));
+      const colors = [...el.querySelectorAll("button, .history-date, h3, p, figcaption, a")];
+      return Math.min(...colors.map(node => {
+        const style = getComputedStyle(node);
+        const ink = cssLuminance(style.color);
+        const bg = style.backgroundColor === "rgba(0, 0, 0, 0)" ? darkest : cssLuminance(style.backgroundColor);
+        return (Math.max(ink, bg) + .05) / (Math.min(ink, bg) + .05);
+      }));
+    });
+    expect(minContrast).toBeGreaterThanOrEqual(7);
+    const weaving = surface.locator(".history-event").filter({hasText: "The fine mat and the families it joins"});
     await weaving.scrollIntoViewIfNeeded();
     await expect.poll(() => weaving.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-    await weaving.evaluate(el => {
-      const page = document.querySelector("#page");
-      page.scrollTop += el.getBoundingClientRect().top - document.querySelector(".history-picker").getBoundingClientRect().bottom + 2;
-    });
-    await page.getByRole("button", {name:"Previous timeline style"}).click();
-    await expect(weaving.locator("h3")).toBeInViewport();
-    await page.getByRole("button", {name:"Map",exact:true}).click();
-    await page.getByRole("button", {name:"Handbook",exact:true}).click();
-    await expect(picker).toHaveValue("atlas");
-    await expect(timeline.locator("li").first().locator("h3")).toBeInViewport();
-    const firstEntry = timeline.locator(".history-entry").first();
-    await expect(firstEntry).toHaveCSS("animation-name", "none");
-    await page.emulateMedia({reducedMotion: "no-preference"});
-    await picker.selectOption("exhibition");
-    await expect(firstEntry).toHaveCSS("animation-name", "history-exhibit");
+    await page.getByRole("button", {name: "Customs", exact: true}).click();
+    await expect(surface).toHaveCSS("background-image", "none");
   });
   test.use({ serviceWorkers: "block" });
 
