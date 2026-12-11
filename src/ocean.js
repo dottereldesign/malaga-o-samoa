@@ -12,15 +12,9 @@ const FineWater = L.GridLayer.extend({
     tile.className = "ocean-facets";
     const light = document.createElement("i");
     const surface = this.options.surface;
-    const masked = sunlit.has(surface);
-    // Apply the same combined alpha to the highlights so the browser can skip
-    // compositing a second translucent layer the size of the whole tile grid.
-    const strength = masked ? 0.87 : ["glass", "reef"].includes(surface) ? 0.07 : 0.14;
-    light.style.setProperty("--glint-bright", strength);
-    light.style.setProperty("--glint-dim", strength * 0.8);
-    const texture = masked ? "facets-" + surface : "facets";
+    const texture = sunlit.has(surface) ? "facets-" + surface : "facets";
     light.style.backgroundImage = `url("${directory}${texture}.webp")`;
-    if (masked) {
+    if (sunlit.has(surface)) {
       const period = 512 * 2 ** (coords.z - 8);
       tile.style.maskImage = `url("${directory}sun-path.webp")`;
       tile.style.maskSize = `${period}px ${period}px`;
@@ -42,6 +36,7 @@ export function oceanLayer(id = DEFAULT_OCEAN, onReady) {
   if (onReady) surface.once("load", onReady);
   const detail = new FineWater({
     surface: id, tileSize: 512, minZoom: 7, maxZoom: 11, keepBuffer: 0, zIndex: 1,
+    opacity: sunlit.has(id) ? 0.87 : id === "glass" || id === "reef" ? 0.07 : 0.14,
   });
   return L.layerGroup([surface, detail]);
 }
