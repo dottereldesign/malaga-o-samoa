@@ -1,0 +1,108 @@
+import {test,expect} from "@playwright/test";
+import {enterGuide} from "./support/guide.js";
+
+test("local command centre recovers queued incidents after a collector outage", async ({page,request}) => {
+  await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
+  let offline = true;
+  const sent = [];
+  await page.route("**/__diagnostics/v1/events", async route => {
+    sent.push(...route.request().postDataJSON().events);
+    if (offline) return route.fulfill({status:503,body:"unavailable"});
+    return route.continue();
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator("#settings").click();
+  await page.getByRole("button",{name:"Command centre"}).click();
+  await page.getByRole("button",{name:"Create incident code"}).click();
+  const code = page.locator("[data-code]");
+  await expect(code).toContainText("Incident code");
+  const id = (await code.textContent()).split(" · ").pop();
+  await expect(page.locator("[data-queue]")).toContainText("Waiting to retry");
+  offline = false;
+  await page.getByRole("button",{name:"Refresh",exact:true}).click();
+  await expect.poll(async () => (await request.get("./__diagnostics/v1/incidents/"+id)).status()).toBe(200);
+  for (const event of sent) {
+    expect(Object.keys(event)).not.toEqual(expect.arrayContaining(["url"]));
+    expect(JSON.stringify(event)).not.toContain("Lalomanu");
+  }
+  const dashboard = await request.get("./__diagnostics/command");
+  expect(dashboard.ok()).toBeTruthy();
+  await page.locator("[data-enabled]").uncheck();
+  await expect(page.locator("[data-report]")).toBeDisabled();
+  await page.getByRole("button",{name:"Back to Settings"}).click();
+  await expect(page.getByRole("button",{name:"Command centre"})).toBeFocused();
+});
+
+test("pausing recording in another tab clears waiting incidents and updates the open centre", async ({context}) => {
+  await context.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
+  let outage = true;
+  const sentAfterPause = [];
+  await context.route("**/__diagnostics/v1/events", async route => {
+    const events = route.request().postDataJSON().events;
+    if (outage) return route.fulfill({status:503, body:"unavailable"});
+    sentAfterPause.push(...events);
+    return route.fulfill({json:{accepted:events.map(e=>e.id)}});
+  });
+  const [a,b] = await Promise.all([context.newPage(),context.newPage()]);
+  await Promise.all([a,b].map(async page => {
+    await page.goto("./");
+    await enterGuide(page);
+    await page.locator("#settings").click();
+    await page.getByRole("button", {name:"Command centre"}).click();
+  }));
+  await a.getByRole("button", {name:"Create incident code"}).click();
+  await expect(a.locator("[data-queue]")).toContainText("Waiting to retry");
+  const code = (await a.locator("[data-code]").textContent()).split(" · ").at(-1);
+  await b.locator("[data-enabled]").uncheck();
+  await expect(a.locator("[data-enabled]")).not.toBeChecked();
+  await expect(a.locator("[data-report]")).toBeDisabled();
+  await expect(a.locator("[data-code]")).toBeEmpty();
+  outage = false;
+  await b.locator("[data-enabled]").check();
+  await expect(a.locator("[data-enabled]")).toBeChecked();
+  await a.getByRole("button", {name:"Create incident code"}).click();
+  await expect.poll(() => sentAfterPause.some(e=>e.action==="incident")).toBe(true);
+  expect(sentAfterPause.some(e=>e.incident===code)).toBe(false);
+});
+
+test("queued incidents and a bounded loss count fit the remaining daily allowance", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
+  let observe = false;
+  const deliveries = [];
+  await page.route("**/__diagnostics/v1/events", route => {
+    const events = route.request().postDataJSON().events;
+    if (observe) deliveries.push(...events);
+    return route.fulfill({json:{accepted:events.map(e=>e.id)}});
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator("#settings").click();
+  await page.getByRole("button", {name:"Command centre"}).click();
+  await expect(page.locator("[data-enabled]")).toBeEnabled();
+  observe = true;
+  await page.evaluate(() => navigator.locks.request("malaga-diagnostic-delivery", () => new Promise((resolve,reject) => {
+    const req = indexedDB.open("malaga-diagnostics", 2);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(["traffic","queue"],"readwrite");
+      const now = Date.now(), session = crypto.randomUUID();
+      const traffic = tx.objectStore("traffic"), queue = tx.objectStore("queue");
+      traffic.clear();
+      traffic.put({id:"budget",at:now,bytes:19880});
+      queue.clear();
+      for (let i=0;i<208;i++) queue.put({id:crypto.randomUUID(),session,at:now-1000+i,
+        screen:"map",action:"open",result:"ok",engine:"chromium",motion:"reduced",release:"local"});
+      tx.oncomplete = () => { db.close(); document.querySelector("[data-report]").click(); resolve(); };
+      tx.onabort = () => reject(tx.error);
+    };
+  })));
+  await expect.poll(() => deliveries.some(e=>e.action==="incident")).toBe(true);
+  expect(deliveries[0].action).toBe("incident");
+  const counts = deliveries.filter(e=>e.action==="drop");
+  expect(counts.length).toBe(1);
+  expect(counts[0].value).toBeGreaterThanOrEqual(8);
+  await page.getByRole("button",{name:"Refresh",exact:true}).click();
+  await expect(page.locator("[data-queue]")).toContainText("Delivery resumes");
+});

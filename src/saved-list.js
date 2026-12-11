@@ -1,4 +1,3 @@
-import Sortable from "sortablejs";
 import { icon } from "./icons.js";
 
 export function showSaved(page, places, placeRow, storeOrder) {
@@ -18,9 +17,9 @@ export function showSaved(page, places, placeRow, storeOrder) {
     list.querySelector(".saved-moves")?.remove();
     list.querySelector('[aria-expanded="true"]')?.setAttribute("aria-expanded", "false");
   }
-  function persist(item) {
+  async function persist(item) {
     const rows = [...list.children];
-    storeOrder(rows.map(row => row.dataset.id));
+    if (!await storeOrder(item.dataset.id, rows.map(row => row.dataset.id)) || !item.isConnected) return;
     status.textContent = `${item.querySelector("strong").textContent}, position ${rows.indexOf(item) + 1} of ${rows.length}.`;
   }
   list.addEventListener("pointerdown", () => { held = false; }, true);
@@ -40,9 +39,19 @@ export function showSaved(page, places, placeRow, storeOrder) {
     if (move) {
       const up = move.dataset.move === "up";
       const neighbor = up ? item.previousElementSibling : item.nextElementSibling;
-      if (neighbor) list.insertBefore(up ? item : neighbor, up ? neighbor : item);
-      persist(item);
-      item.querySelector(".saved-grip").focus();
+      if (!neighbor) return;
+      const order = [...list.children].map(row => row.dataset.id);
+      const index = order.indexOf(item.dataset.id);
+      const target = index + (up ? -1 : 1);
+      [order[index], order[target]] = [order[target], order[index]];
+      storeOrder(item.dataset.id, order).then(ok => {
+        const row = page.querySelector(`li[data-id="${CSS.escape(item.dataset.id)}"]`);
+        if (!row || !ok) return;
+        row.querySelector(".saved-grip")?.focus();
+        const position = [...row.parentElement.children].indexOf(row) + 1;
+        page.querySelector('[role="status"]').textContent =
+          `${row.querySelector("strong").textContent}, position ${position} of ${row.parentElement.children.length}.`;
+      });
     } else if (!wasOpen) {
       grip.setAttribute("aria-expanded", "true");
       item.insertAdjacentHTML("beforeend", `<div class="saved-moves">
@@ -50,15 +59,21 @@ export function showSaved(page, places, placeRow, storeOrder) {
         <button data-move="down" ${item.nextElementSibling ? "" : "disabled"}>Move down</button></div>`);
     }
   }, true);
-  const sort = Sortable.create(list, {
-    draggable: "li", direction: "vertical", delay: 320, touchStartThreshold: 5,
-    forceFallback: true, supportPointer: false, fallbackTolerance: 3,
-    filter: ".saved-moves", preventOnFilter: false,
-    animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160,
-    onChoose() { held = true; closeMoves(); },
-    onEnd({item, oldIndex, newIndex}) {
-      if (oldIndex !== newIndex) persist(item);
-    },
-  });
-  return () => sort.destroy();
+  let sort, disposed = false;
+  // The accessible move controls work while drag support is loading, including
+  // on the first visit to Saved on a slow connection.
+  import("sortablejs").then(({ default: Sortable }) => {
+    if (disposed) return;
+    sort = Sortable.create(list, {
+      draggable: "li", direction: "vertical", delay: 320, touchStartThreshold: 5,
+      forceFallback: true, supportPointer: false, fallbackTolerance: 3,
+      filter: ".saved-moves", preventOnFilter: false,
+      animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160,
+      onChoose() { held = true; closeMoves(); },
+      onEnd({item, oldIndex, newIndex}) {
+        if (oldIndex !== newIndex) persist(item);
+      },
+    });
+  }).catch(() => { /* Move up/down remain available offline. */ });
+  return () => { disposed = true; sort?.destroy(); };
 }

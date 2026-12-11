@@ -1,0 +1,49 @@
+name: Guide health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_run:
+    workflows: ["Publish mobile guide"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Check WebKit after the origin disconnects
+        if: matrix.engine == 'webkit'
+        env:
+          GUIDE_PROBE_ENGINE: webkit
+        run: node --test --test-name-pattern WebKit tests/offline-worker.test.js
+      - name: Check public guide and offline reopening
+        env:
+          GUIDE_PROBE_ENGINE: ${{ matrix.engine }}
+          EXPECTED_RELEASE: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/guide-health.mjs https://dottereldesign.github.io/malaga-o-samoa/ health.json
+      - name: Check editorial review dates
+        if: always() && matrix.engine == 'chromium'
+        run: node scripts/content-freshness.mjs freshness.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guide-health-${{ matrix.engine }}
+          path: |
+            health.json
+            freshness.json
+          retention-days: 7

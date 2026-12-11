@@ -1,5 +1,6 @@
+import { readPreference, writePreference } from "./preferences.js";
 import { icon } from "./icons.js";
-import { DEFAULT_OCEAN, GOLDEN_OCEAN, OCEANS, oceanUrl } from "./ocean.js";
+import { DEFAULT_OCEAN, GOLDEN_OCEAN, OCEANS, oceanUrl } from "./ocean-catalog.js";
 
 export function setupMapAppearance(settings, onChange) {
   const app = document.getElementById("app");
@@ -8,13 +9,13 @@ export function setupMapAppearance(settings, onChange) {
   const picker = document.getElementById("ocean-picker");
   const tour = document.querySelector(".tour-map-camera img");
   const preference = "malaga-map-appearance";
-  const stored = localStorage.getItem(preference);
+  const stored = readPreference(preference);
   const initial = choices.find(choice => choice.value === stored);
   if (initial) initial.checked = true;
 
   const waters = new Map();
   for (const style of ["watercolour", "golden-hour"]) {
-    const id = localStorage.getItem("malaga-ocean-" + style);
+    const id = readPreference("malaga-ocean-" + style);
     waters.set(style, OCEANS.find(water => water.id === id)?.id
       ?? (style === "golden-hour" ? GOLDEN_OCEAN : DEFAULT_OCEAN));
   }
@@ -54,12 +55,12 @@ export function setupMapAppearance(settings, onChange) {
   function setWater(id) {
     const { style } = appearance();
     waters.set(style, id);
-    localStorage.setItem("malaga-ocean-" + style, id);
+    writePreference("malaga-ocean-" + style, id);
     render();
   }
   for (const input of choices) {
     input.addEventListener("change", () => {
-      localStorage.setItem(preference, input.value);
+      writePreference(preference, input.value);
       render();
     });
   }

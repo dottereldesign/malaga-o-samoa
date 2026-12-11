@@ -1,0 +1,221 @@
+import {isRecording, localDiagnostics, record, recordingKey, setRecording} from "./diagnostics.js";
+const day = 86400000;
+const key = recordingKey;
+const endpoint = new URL(import.meta.env.BASE_URL + "__diagnostics/v1/events", location.origin);
+const engine = /Firefox\//.test(navigator.userAgent) ? "gecko"
+  : /(?:Chromium|Chrome|Edg)\//.test(navigator.userAgent) ? "chromium"
+  : /AppleWebKit\//.test(navigator.userAgent) ? "webkit" : "other";
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const session = crypto.randomUUID();
+let enabled = isRecording();
+let pending = [], recent = [], timer, activeFlush, controller, generation = 0;
+let failures = 0, dropped = 0, lastSync = 0;
+let database, budgetUnavailable = false;
+let unreportedDrops = 0, dropNotice, nextDelivery = 0;
+const priority = e => e.action === "incident" ? 2 : ["failed","timeout","denied","unavailable"].includes(e.result) ? 1 : 0;
+function countDrops(count) { dropped += count; unreportedDrops += count; }
+function bounded(events) {
+  const valid = events.filter(e => e.at > Date.now()-day)
+    .sort((a,b) => priority(b)-priority(a) || b.at-a.at).slice(0,200);
+  countDrops(events.length-valid.length);
+  return valid.sort((a,b) => priority(b)-priority(a) || a.at-b.at);
+}
+function open() {
+  database ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open("malaga-diagnostics", 2);
+    req.onupgradeneeded = () => {
+      for (const name of ["queue","traffic"]) {
+        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name,{keyPath:"id"});
+      }
+    };
+    let blocked = false;
+    req.onblocked = () => { blocked = true; resolve(null); };
+    req.onsuccess = () => {
+      if (blocked) { req.result.close(); database = undefined; return; }
+      req.result.onversionchange = () => { req.result.close(); database = undefined; };
+      resolve(req.result);
+    };
+    req.onerror = () => reject(req.error);
+  }).catch(() => null);
+  return database;
+}
+// The read and edits share a write transaction so simultaneous tabs preserve each other's entries.
+async function edit(change, name = "queue") {
+  const db = await open();
+  if (!db) return null;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(name, "readwrite");
+    const store = tx.objectStore(name);
+    const req = store.getAll();
+    let result, failure;
+    req.onsuccess = () => {
+      try { result = change(store, req.result); }
+      catch (error) { failure = error; tx.abort(); }
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure ?? tx.error);
+  });
+}
+function schedule(delay = 2500) {
+  if (enabled && !timer) timer = setTimeout(() => { timer = undefined; void flush(); }, delay);
+}
+export function receive(input) {
+  if (!enabled || !localDiagnostics) return;
+  const event = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, engine, motion:motion.matches ? "reduced" : "full", ...input};
+  recent = [...recent.filter(e => e.at > Date.now()-day).slice(-59), event];
+  pending.push(event);
+  if (pending.length > 200) pending = bounded(pending);
+  schedule();
+}
+export async function flush() {
+  if (!enabled || !localDiagnostics) return;
+  if (activeFlush) {
+    await activeFlush;
+    if (pending.length) await flush();
+    return;
+  }
+  const version = generation;
+  const run = () => enabled && generation === version ? deliver(version) : undefined;
+  activeFlush = (navigator.locks ? navigator.locks.request("malaga-diagnostic-delivery", run) : Promise.resolve().then(run))
+    .catch(() => { if (enabled && version === generation) { failures++; schedule(5000); } })
+    .finally(() => { activeFlush = undefined; });
+  await activeFlush;
+}
+async function deliver(version) {
+  const current = pending.splice(0);
+  let retry = current, outstanding = false, budgetDelay = 0;
+  try {
+    const batch = await edit((store, rows) => {
+      if (!enabled || generation !== version) return [];
+      const keep = bounded(rows.concat(current));
+      const ids = new Set(keep.map(e=>e.id));
+      for (const row of rows) if (!ids.has(row.id)) store.delete(row.id);
+      for (const row of current) if (ids.has(row.id)) store.put(row);
+      outstanding = keep.length > 20;
+      return keep.slice(0,20);
+    });
+    retry = batch === null ? bounded(current) : [];
+    const candidates = [...(batch ?? retry.slice(0,20))];
+    if (dropNotice && dropNotice.at <= Date.now()-day) dropNotice = undefined;
+    if (!dropNotice && unreportedDrops) {
+      const value = Math.min(unreportedDrops, 86400000);
+      unreportedDrops -= value;
+      dropNotice = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, engine,
+        motion:motion.matches ? "reduced" : "full", screen:"diagnostics", action:"drop", result:"dropped",
+        metric:"count", value, at:Date.now()};
+    }
+    // Keep the same notice ID across retries. It consumes no space in the
+    // event queue and therefore cannot evict another report about itself.
+    if (dropNotice) candidates.splice(candidates.filter(e => priority(e) > 0).length, 0, dropNotice);
+    if (!enabled || generation !== version || !candidates.length) return;
+    let events, body;
+    const allowance = (store, rows) => {
+      const now = Date.now();
+      const live = rows.filter(r => r.at > now-day).sort((a,b) => a.at-b.at);
+      for (const row of rows) if (row.at <= now-day) store?.delete(row.id);
+      const remaining = 20480-live.reduce((sum,r) => sum+r.bytes, 0);
+      // Reserve only the prefix that fits so a single urgent incident can
+      // still be delivered near the end of the daily allowance.
+      events = candidates.slice(0,20);
+      while (events.length && (body = JSON.stringify({events})).length > remaining) events.pop();
+      if (!events.length) {
+        let needed = body.length - remaining;
+        for (const row of live) {
+          needed -= row.bytes;
+          if (needed <= 0) return Math.max(1000, row.at + day-now+1);
+        }
+        return day;
+      }
+      outstanding ||= events.length < candidates.length;
+      store?.put({id:crypto.randomUUID(),at:now,bytes:body.length});
+      return 0;
+    };
+    // A failed transport still consumes the byte budget. The reservation is atomic across tabs.
+    budgetDelay = await edit(allowance, "traffic");
+    if (budgetDelay === null) {
+      // The delivery Web Lock also serializes the fallback byte ledger.
+      // Without a shared ledger, retain the device view and pause transport.
+      try {
+        if (!navigator.locks) throw new Error("no shared lock");
+        const trafficKey = "malaga-diagnostic-traffic";
+        const live = JSON.parse(localStorage.getItem(trafficKey) || "[]").filter(r => r.at > Date.now()-day);
+        budgetDelay = allowance({put:r=>live.push(r)}, live);
+        localStorage.setItem(trafficKey, JSON.stringify(live));
+      } catch {
+        budgetUnavailable = true; budgetDelay = 300000; return;
+      }
+    }
+    budgetUnavailable = false;
+    nextDelivery = budgetDelay ? Date.now()+budgetDelay : 0;
+    if (budgetDelay || !enabled || generation !== version) return;
+    controller = new AbortController();
+    const timeout = setTimeout(() => controller?.abort(), 5000);
+    let accepted;
+    try {
+      const response = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
+        body,credentials:"same-origin",redirect:"error",signal:controller.signal});
+      if (!response.ok) throw new Error("delivery");
+      ({accepted} = await response.json());
+    } finally { clearTimeout(timeout); }
+    if (!enabled || version !== generation) return;
+    if (!Array.isArray(accepted) || !events.every(e=>accepted.includes(e.id))) throw new Error("ack");
+    const ids = new Set(events.map(e=>e.id));
+    if (dropNotice && ids.has(dropNotice.id)) dropNotice = undefined;
+    await edit(store => { for (const id of ids) store.delete(id); });
+    retry = retry.filter(e=>!ids.has(e.id));
+    if (enabled && generation === version) { failures = 0; lastSync = Date.now(); }
+  } catch { if (enabled && version === generation) failures++; }
+  finally {
+    controller = undefined;
+    if (enabled && generation === version) pending = bounded(retry.concat(pending));
+    if (budgetDelay) schedule(budgetDelay);
+    else if (pending.length || outstanding || failures) schedule(failures ? Math.min(300000,5000*2**Math.min(failures,6)) + Math.random()*2000 : 2500);
+  }
+}
+export async function status() {
+  const queued = await edit((_,rows)=>rows.filter(e=>e.at>Date.now()-day).length).catch(()=>null);
+  return {enabled,queued:(queued || 0)+pending.length,dropped,lastSync,failures,budgetUnavailable,nextDelivery,recent:recent.filter(e=>e.at>Date.now()-day).reverse()};
+}
+async function applyEnabled(value) {
+  generation++;
+  enabled=value;
+  setRecording(value);
+  window.dispatchEvent(new Event("malaga:diagnostic-preference"));
+  if (value) { startVitals(); schedule(); return; }
+  controller?.abort();
+  clearTimeout(timer); timer=undefined; pending=[]; recent=[]; failures=0; dropped=0; lastSync=0;
+  dropNotice=undefined; unreportedDrops=0; nextDelivery=0; budgetUnavailable=false;
+  await edit(s=>s.clear()).catch(()=>{});
+}
+export async function setEnabled(value) {
+  try { localStorage.setItem(key,value?"on":"off"); } catch {}
+  await applyEnabled(value);
+}
+let observing = false;
+let vitalsStarted = false;
+function startVitals() {
+  if (vitalsStarted || !enabled) return;
+  vitalsStarted = true;
+  import("web-vitals").then(({onCLS, onINP, onLCP}) => {
+    if (!enabled) { vitalsStarted = false; return; }
+    const report = metric => {
+      if (isRecording()) record("boot","vitals","ok",{metric:metric.name.toLowerCase(),value:metric.value});
+    };
+    onLCP(report); onINP(report); onCLS(report);
+  }).catch(() => { vitalsStarted = false; });
+}
+export function observe() {
+  if (observing) return;
+  observing=true;
+  enabled = isRecording();
+  startVitals();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) void flush();
+    else schedule();
+  });
+  window.addEventListener("online",()=>schedule());
+  schedule();
+}
+window.addEventListener("storage", e=>{
+  if(e.key===key || e.key===null) void applyEnabled(e.newValue!=="off");
+});

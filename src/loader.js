@@ -1,3 +1,4 @@
+import {record} from "./diagnostics.js";
 import { flagPainter } from "./flag-paint.js";
 
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
@@ -24,7 +25,7 @@ export function startLoader(radioStarted) {
   let ready = false;
   let radioRevealed = false;
   function revealStart() {
-    if (ready && radioRevealed) start.hidden = false;
+    if (ready && radioRevealed && start.hidden) { start.hidden = false; record("welcome","continue-ready","ok",{ms:Math.round(performance.now())}); }
   }
 
   art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + doubleGleam + '</g>';
@@ -84,6 +85,7 @@ export function startLoader(radioStarted) {
     radio.hidden = true;
     painter = flagPainter(flag, async () => {
       if (!radio.hidden) return;
+      record("welcome","radio-reveal");
       radio.hidden = false;
       await Promise.allSettled(radio.getAnimations().map(animation => animation.finished));
       radioRevealed = true;

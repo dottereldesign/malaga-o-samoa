@@ -18,8 +18,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Check saved data, backups, motion and reduced motion
+        run: npx playwright test --grep "local command centre|two open tabs|failed saves and unsaves|denied storage|device backup|guide translations cover|opening a saved stop animates|island pans keep their scale|onboarding pages slide|Get Started splits horizontally|the map card saves during the animation|Sou Radio waits for audible playback"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

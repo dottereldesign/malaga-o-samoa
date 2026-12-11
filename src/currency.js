@@ -1,3 +1,4 @@
+import {span} from "./diagnostics.js";
 import { locale } from "./i18n.js";
 import { historyRates, drawHistory } from "./currency-history.js";
 import "./currency.css";
@@ -21,16 +22,18 @@ async function refresh() {
   } catch {}
   const now = Date.now();
   if (now < cache.retryAt || !navigator.onLine) return cache;
+  const end = span("currency","fetch");
   save({ ...cache, retryAt: now + hour });
   try {
     const response = await fetch("https://open.er-api.com/v6/latest/NZD", { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) return cache;
+    if (!response.ok) { end("failed"); return cache; }
     const data = await response.json();
     if (data.result === "success" && data.base_code === "NZD" && validRates(data.rates) && Number.isFinite(data.time_last_update_unix) && data.time_last_update_unix > 0) {
       const rates = Object.fromEntries(Object.keys(currencies).map(code => [code, data.rates[code]]));
       save({ rates, updated: data.time_last_update_unix * 1000, retryAt: Math.max(now + 24 * hour, (Number(data.time_next_update_unix) || 0) * 1000) });
-    }
-  } catch { /* Keep the previous quote available offline. */ }
+      end();
+    } else end("failed");
+  } catch { end(navigator.onLine ? "failed" : "offline"); }
   return cache;
 }
 function latest() {

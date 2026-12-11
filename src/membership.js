@@ -1,8 +1,9 @@
 import { icon } from "./icons.js";
 import "./membership.css";
+import { membershipFeatures } from "./guide-rules.js";
 
 const free = ["Offline island maps", "Stories & visitor tips", "Saved stops", "Handbook & phrases", "Travel & stays directory"];
-const extras = ["Flight status", "Ferry schedules", "Island weather forecasts", "Local tide times", "Events calendar", "Travel journal"];
+const extras = membershipFeatures.map(feature => feature.benefit);
 const designs = [
   ["club", "Club card", "matrix"], ["editions", "Two editions", "columns"],
   ["ticket", "Boarding pass", "columns"], ["gallery", "Sketch gallery", "matrix"],

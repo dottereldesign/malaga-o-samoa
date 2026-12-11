@@ -1,3 +1,4 @@
+import {isRecording, localDiagnostics, record, span} from "./diagnostics.js";
 import L from "leaflet";
 import { stayDetail } from "./stays.js";
 import "leaflet/dist/leaflet.css";
@@ -20,6 +21,31 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     maxBoundsViscosity: 1,
     scrollWheelZoom: true,
   });
+  if (localDiagnostics) {
+    let finishMove;
+    map.on("movestart", () => { finishMove = span("map","pan"); });
+    map.on("moveend", () => { finishMove?.(); finishMove = null; });
+    map.on("zoomend", () => record("map","zoom"));
+    map.on("movestart", () => sampleCameraFrames());
+  }
+  let sampling = false;
+  function sampleCameraFrames() {
+    if (!isRecording() || sampling || document.hidden || Math.random() >= .01) return;
+    sampling = true;
+    let previous = performance.now();
+    const start = previous, gaps = [];
+    const style = document.getElementById("app").dataset.mapStyle;
+    function tick(now) {
+      if (!isRecording() || document.hidden) { sampling = false; return; }
+      gaps.push(now - previous);
+      previous = now;
+      if (now - start < 1200) { requestAnimationFrame(tick); return; }
+      sampling = false;
+      gaps.sort((a,b) => a-b);
+      record("map","frame","ok",{style, sample:.01, metric:"frame_p95", value:Math.round(gaps[Math.ceil(.95*gaps.length)-1])});
+    }
+    requestAnimationFrame(tick);
+  }
   const frame = document.getElementById("atlas");
   function visibleSize() {
     return L.point(frame.clientWidth, frame.clientHeight);
@@ -44,7 +70,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     detailFailed = false;
     showOverview();
   });
-  detail.on("tileerror", () => { detailFailed = true; });
+  detail.on("tileerror", () => { if (!detailFailed) record("map","resource","failed",{fault:"asset"}); detailFailed = true; });
   detail.on("load", () => {
     clearTimeout(detailTimer);
     if (detailFailed) return;
@@ -131,6 +157,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     control.setAttribute("aria-label", point ? "Show location · your location" : "Show location · demo in Apia");
   }
   function locate() {
+    record("map","locate");
     beginExploring();
     if (zooming) {
       afterZoom = locate;
@@ -291,6 +318,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     return overlap;
   }
   function fit(island, switching = false) {
+    if (switching) record("map","island");
     cancelArrival();
     const departure = switching ? visibleCenter() : undefined;
     framedIsland = island;
@@ -366,8 +394,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     fit(island);
   }
+  let lastSelection, lastGlyph = "";
   function select(p) {
-    for (const place of places) {
+    const changed = lastGlyph !== guideServiceIcon ? places
+      : lastSelection === p ? [] : [lastSelection, p].filter(Boolean);
+    lastSelection = p;
+    lastGlyph = guideServiceIcon;
+    for (const place of changed) {
       const m = markers.get(place.id);
       m.unbindTooltip()
         .setIcon(pinIcon(guideServiceIcon || place.type, place === p ? "chosen" : ""))
@@ -383,6 +416,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     clusters.select(p && markers.get(p.id));
   }
   function focusPlace(place) {
+    record("map","saved-focus");
     beginExploring();
     if (zooming) {
       afterZoom = () => focusPlace(place);
@@ -403,21 +437,24 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     guideServiceIcon = serviceGlyph;
     const filtered = places.filter(matches).map(place => markers.get(place.id));
     for (const [id, category, name, lat, lon, stay] of points) {
-      const detail = stay ? stayDetail(stay) : document.createElement("div");
-      if (!stay) {
-        const title = document.createElement("strong");
-        title.textContent = name;
-        const source = document.createElement("a");
-        source.textContent = "Open map record";
-        source.href = "https://www.openstreetmap.org/" + (id.startsWith("n") ? "node/" : "way/") + id.slice(1);
-        source.target = "_blank";
-        source.rel = "noopener";
-        detail.append(title, document.createElement("br"), source);
-      }
+      const popup = () => {
+        const detail = stay ? stayDetail(stay) : document.createElement("div");
+        if (!stay) {
+          const title = document.createElement("strong");
+          title.textContent = name;
+          const source = document.createElement("a");
+          source.textContent = "Open map record";
+          source.href = "https://www.openstreetmap.org/" + (id.startsWith("n") ? "node/" : "way/") + id.slice(1);
+          source.target = "_blank";
+          source.rel = "noopener";
+          detail.append(title, document.createElement("br"), source);
+        }
+        return detail;
+      };
       const marker = L.marker([lat, lon], {
         title: name, alt: name,
         icon: pinIcon(category, "service-pin"),
-      }).bindPopup(detail);
+      }).bindPopup(popup);
       filtered.push(marker);
     }
     clusters.setMarkers(filtered);

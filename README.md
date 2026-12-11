@@ -16,9 +16,9 @@ npm run dev
 Open the local or network URL printed by Vite, including `/malaga-o-samoa/`. A phone on the same Wi-Fi can use the network address. Vite hot-updates CSS and refreshes the page for content and script edits. The service worker runs only in the production build.
 
 ```sh
+npx playwright install chromium
 npm test
 npm run build
-npx playwright install chromium
 npm run test:browser
 npm run preview
 ```
@@ -52,3 +52,7 @@ The Lalomanu card uses an interpretive coastal illustration. Its original on-scr
 The loader reveals the [Samoan flag artwork from Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg) through animated paint masks.
 
 Visitor-service pins in `src/service-points.json` are a bundled extract of [OpenStreetMap contributors’ data](https://www.openstreetmap.org/copyright), distributed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/), from the [Geofabrik Samoa extract](https://download.geofabrik.de/australia-oceania/samoa.html). Each row contains an OSM node or way ID, service category, display name, latitude and longitude. Way coordinates approximate the centre. The data describes mapped facilities and does not include live opening hours or availability.
+
+## Local diagnostics
+
+Open **Settings → Command centre** for device activity and the local workstation report. Run `npm run --silent diagnostics -- summary --since 24h` to inspect the same workstation's rolling report in a future chat. See the [local diagnostics runbook](docs/local-diagnostics.md) for filters, incident timelines and coverage.

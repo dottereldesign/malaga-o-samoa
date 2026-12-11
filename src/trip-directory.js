@@ -5,18 +5,12 @@ export const tripSources = [
   ["Weekly events", tourism + "/whats-on/weekly-events/"],
   ["Avis Samoa", tourism + "/plan-book/activities/avis"],
   ["Samoa Car Rentals", tourism + "/plan-book/activities/samoa-car-rentals"],
-  ["Tanoa Tusitala Hotel", "https://www.tanoahotels.com/samoa-tusitala-hotel/contact/"],
-  ["Savaii Lagoon Resort", "https://www.savaiilagoon.co.nz/contact-us.html"],
 ];
 
 function listing(name, detail, phone, url, action) {
   return `<article><h3>${name}</h3><p>${detail}</p><div class="directory-links"><a href="tel:+685${phone}">+685 ${phone}</a><a href="${url}" target="_blank" rel="noopener">${action}</a></div></article>`;
 }
 
-export const accommodation = [
-  listing("Tanoa Tusitala Hotel", "Beach Road, Sogi · Apia, Upolu", "21122", tripSources[5][1], "Booking enquiries"),
-  listing("Savaii Lagoon Resort", "North Coast Road, Fagamalo · Savaiʻi", "54168", tripSources[6][1], "Booking enquiries"),
-].join("");
 export const rentals = [
   listing("Avis Samoa", "Collect at Faleolo Airport or in downtown Apia. Ask the Apia office about hotel collection.", "20486", "mailto:reservations@avisrentacar.ws", "Email reservations"),
   listing("Samoa Car Rentals", "Apia hotel delivery and airport pickup by arrangement.", "7506069", "https://www.samoacarrentals.com/", "Visit rental website"),

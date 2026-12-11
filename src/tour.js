@@ -1,3 +1,4 @@
+import {record, span} from "./diagnostics.js";
 import { setupLanguage } from "./tour-language.js";
 import { setupMembership } from "./membership.js";
 import bounds from "./bounds.json";
@@ -8,6 +9,7 @@ const gentleRise = [
   { opacity: 0, transform: "translateY(10px)" },
   { opacity: 1, transform: "none" },
 ];
+
 
 export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle, openMap }) {
   const byId = id => document.getElementById(id);
@@ -153,12 +155,13 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   }
 
   async function slideTo(index) {
+    const finishSlide = span("onboarding","transition");
     const outgoing = steps[step];
     const direction = index > step ? 1 : -1;
     const incoming = steps[index];
     showStep(index);
     if (incoming === overview) revealRows();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { finishSlide(); return; }
 
     // Both pages keep their own layout and scroll position as they cross the viewport.
     outgoing.inert = true;
@@ -171,6 +174,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     ];
     try {
       await Promise.all(animations.map(animation => animation.finished));
+      finishSlide();
     } finally {
       outgoing.hidden = true;
       outgoing.inert = false;
@@ -179,9 +183,23 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   }
 
   async function finish() {
+    byId("tour-map-error")?.remove();
     tour.hidden = true;
     app.dataset.intro = "map";
-    openMap();
+    try { await openMap(); }
+    catch {
+      record("map","open","failed",{fault:"asset"});
+      app.dataset.intro = "tour";
+      tour.hidden = false;
+      const message = document.createElement("p");
+      message.id = "tour-map-error";
+      message.setAttribute("role","alert");
+      message.textContent = "The map could not load. Reconnect and tap Finished to try again.";
+      steps[step].append(message);
+      back.disabled = next.disabled = false;
+      next.focus();
+      return;
+    }
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
     delete app.dataset.intro;
     explore.inert = nav.inert = false;

@@ -1,3 +1,4 @@
+import {span} from "./diagnostics.js";
 const catalogs = import.meta.glob("./locales/*.json", { import: "default" });
 const attributes = ["aria-label", "aria-description", "alt", "title", "placeholder"];
 const exclude = "script, style, textarea, [translate=no], #preferred-language, [lang=sm]:is(dd,span)";
@@ -68,16 +69,18 @@ function visit(node) {
 
 export async function setLanguage(code) {
   if (language === "en" && code === "en") return;
+  const end = span("onboarding","language");
   language = code;
   const load = catalogs["./locales/" + code + ".json"];
   const catalog = load ? await load() : {};
-  if (language !== code) return;
+  if (language !== code) { end("cancelled"); return; }
   messages = catalog;
   document.documentElement.lang = code;
   patterns = Object.keys(messages).filter(key => /\{\d+\}/.test(key)).map(template);
   observer?.disconnect();
   visit(document.querySelector("title"));
   visit(document.body);
+  end();
   if (code === "en") return;
   observer ??= new MutationObserver(records => {
     for (const record of records) {

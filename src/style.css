@@ -1030,3 +1030,9 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .ocean-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; font: 600 14px var(--sans); }
 .ocean-setting select { min-height: 40px; max-width: 60%; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; }
 #ocean-picker[hidden], .ocean-setting[hidden] { display: none; }
+#saved-feedback:not(:empty) {
+  position: absolute; inset-inline: 16px; bottom: 62px; z-index: 1000;
+  border-radius: 10px; padding: 10px 14px; background: #332c20; color: white;
+  font: 500 13px/1.45 var(--sans); box-shadow: 0 2px 12px #0003;
+}
+#saved-feedback:empty { position: absolute; }

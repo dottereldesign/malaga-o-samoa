@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { places, notes } from "../src/content.js";
 import { historyEvents } from "../src/history-events.js";
+import { normalizeSearch, islandAtLongitude } from "../src/guide-rules.js";
+test("place, phrase and stay searches match Samoan spelling variants", () => {
+  for (const name of ["Savaiʻi", " SAVAI‘I ", "Savai’i", "Savai'i", "Savaiʼi", "Savaīi"]) {
+    assert.equal(normalizeSearch(name), "savaii");
+  }
+  assert.equal(normalizeSearch("Mālō"), normalizeSearch("malo"));
+  assert.equal(islandAtLongitude(-172.141), "Savaiʻi");
+  assert.equal(islandAtLongitude(-172.14), "Upolu");
+});
 const bounds = JSON.parse(
   readFileSync(new URL("../src/bounds.json", import.meta.url), "utf8"),
 );

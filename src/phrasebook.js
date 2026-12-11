@@ -1,3 +1,4 @@
+import { normalizeSearch } from "./guide-rules.js";
 import { t } from "./i18n.js";
 const tourism = ["Samoa Tourism · Language", "https://www.samoa.travel/discover/our-culture/language/"];
 const lessons = ["Peace Corps · Samoan language lessons", "https://fsi-languages.yojik.eu/languages/PeaceCorps/Samoan/ED402740.pdf"];
@@ -69,16 +70,16 @@ const phraseGroups = [
   ]],
 ];
 export const phraseSources = [...new Map(phraseGroups.map(([, source]) => [source[1], source])).values()];
-const normalize = s => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[ʻ’‘']/g, "").toLowerCase().trim();
+
 
 export function showPhrasebook(panel) {
   panel.innerHTML = `<h3>Everyday Samoan</h3><p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p>
     <label>Find a phrase<input type="search" placeholder="Try water, bus or faʻafetai"></label><div class="phrase-groups"></div>`;
   const search = panel.querySelector("input"), results = panel.querySelector(".phrase-groups");
   function draw() {
-    const q = normalize(search.value);
+    const q = normalizeSearch(search.value);
     results.innerHTML = phraseGroups.map(([name, , entries], i) => {
-      const matches = entries.filter(pair => normalize([name, t(name), t(pair[0]), ...pair].join(" ")).includes(q));
+      const matches = entries.filter(pair => normalizeSearch([name, t(name), t(pair[0]), ...pair].join(" ")).includes(q));
       if (!matches.length) return "";
       return `<details ${q || i === 0 ? "open" : ""}><summary>${name} <small>${matches.length}</small></summary>
         <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl></details>`;

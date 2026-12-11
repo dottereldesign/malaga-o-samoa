@@ -1,20 +1,24 @@
+import {localDiagnostics, record, span, startDiagnostics} from "./diagnostics.js";
+import {installOfflineRecovery} from "./offline-health.js";
 import { setupMapIcons } from "./map-action-icons.js";
 import { setupMapAppearance } from "./map-appearance.js";
 import "./atmosphere.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
+import { readSaved, changeSaved } from "./saved-store.js";
 import { showCurrency } from "./currency.js";
-import { accommodation, rentals, transport, tripSources } from "./trip-directory.js";
+import { islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
+import { rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
 import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
-import { fillStayDirectory, stayPoints, staysOn } from "./stays.js";
+import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn } from "./stays.js";
 import { startLoader } from "./loader.js";
 import { setupRadio, vocalTracks } from "./sou-radio.js";
 import { setupNavSounds } from "./nav-sounds.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
-import { atlas } from "./atlas.js";
+import "./ocean.css";
 import { places, notes } from "./content.js";
 import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
@@ -34,14 +38,59 @@ let selected = places[0],
   query = "",
   searchPage = 0;
 let saved = new Set();
-try {
-  const ids = JSON.parse(localStorage.getItem("malaga-saved") || "[]");
-  if (Array.isArray(ids)) saved = new Set(ids.filter(id => places.some(p => p.id === id)));
-} catch {}
-function persistSaved() {
-  try { localStorage.setItem("malaga-saved", JSON.stringify([...saved])); } catch {}
+const pendingSaves = new Map();
+try { saved = readSaved(); } catch { record("saved","fetch","failed",{fault:"storage"}); }
+let feedbackTimer, refreshTimer;
+function savedFailure() {
+  const feedback = $("#saved-feedback");
+  feedback.textContent = "Couldn’t save on this device. Check available storage and try again.";
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => { feedback.textContent = ""; }, 7000);
 }
+function reconcileSaved() {
+  const button = $("#card [data-save]");
+  if (button && button.getAttribute("aria-pressed") !== String(saved.has(selected.id))) {
+    toggleCardSave(button, saved.has(selected.id));
+  }
+  if (tab !== "Saved") return;
+  if (page.querySelector(".sortable-chosen")) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(reconcileSaved, 100);
+    return;
+  }
+  const visible = [...page.querySelectorAll(".saved-list li")].map(item => item.dataset.id);
+  const latest = [...saved].filter(id => places.some(place => place.id === id));
+  if (JSON.stringify(visible) !== JSON.stringify(latest)) {
+    const expanded = page.querySelector('.saved-grip[aria-expanded="true"]')?.closest("li").dataset.id;
+    renderPage();
+    if (expanded) page.querySelector(`li[data-id="${CSS.escape(expanded)}"] .saved-grip`)?.click();
+  }
+}
+window.addEventListener("malaga:saved-merged", () => {
+  try { saved = readSaved(); reconcileSaved(); } catch { savedFailure(); }
+});
+window.addEventListener("storage", event => {
+  if (event.key !== "malaga-saved" && event.key !== null) return;
+  try { saved = readSaved(); } catch { savedFailure(); return; }
+  reconcileSaved();
+});
+async function editSaved(action, id, order) {
+  try {
+    saved = await changeSaved(action, id, order);
+    $("#saved-feedback").textContent = "";
+  } catch {
+    savedFailure();
+    reconcileSaved();
+    return false;
+  }
+  reconcileSaved();
+  return true;
+}
+startDiagnostics();
 const settingsPanel = $("#settings-template").content.firstElementChild;
+const memberNames = membershipFeatures.map(feature => feature.name);
+settingsPanel.querySelector("[data-member-summary]").textContent =
+  `The planned membership includes ${memberNames.slice(0, -1).join(", ")} and ${memberNames.at(-1)}. Subscriptions are not open yet.`;
 const radioStarted = setupRadio($(".sou-radio"), settingsPanel.querySelector("#radio-enabled"));
 const guideReady = startLoader(radioStarted);
 let maps;
@@ -52,7 +101,7 @@ const navTabs = [
   ["Saved", "frangipani"],
 ];
 const travelPage = "Travel & Accommodation";
-const memberTools = ["Flight Status", "Ferry Times", "Island Weather", "Tide Times", "Events Calendar", "Travel Journal"];
+
 const travelAgents = [
   { name: "House of Travel", detail: "Explore Samoa resort stays and flight packages.", url: "https://www.houseoftravel.co.nz/deals/pacific-islands/samoa" },
   { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
@@ -82,7 +131,7 @@ function showVisibleIsland(island) {
     renderCard();
   }
 }
-const pointIsland = point => point[4] < -172.14 ? "Savaiʻi" : "Upolu";
+const pointIsland = point => islandAtLongitude(point[4]);
 let serviceCategory = false;
 let filteredPoints = [];
 function renderFilter() {
@@ -91,6 +140,7 @@ function renderFilter() {
   filterButton.setAttribute("aria-label", filterButton.title);
 }
 function applyFilter(name) {
+  record("map","filter");
   activity = name;
   serviceCategory = name in visitorServices && name !== "Tours & activities";
   filteredPoints = name === "Accommodation" ? stayPoints : serviceCategory ? servicePoints.filter(point => point[1] === name) : [];
@@ -129,6 +179,7 @@ $("#locate").onclick = event => {
 const byId = (id) => places.find((p) => p.id === id);
 function setCardOpen(open) {
   if (explore.hasAttribute("data-card-open") === open) return;
+  record("map",open ? "card-open" : "card-close");
   const controls = [...explore.querySelectorAll(".island-controls, .map-actions")];
   const before = controls.map(el => el.getBoundingClientRect().top);
   explore.toggleAttribute("data-card-open", open);
@@ -148,6 +199,7 @@ explore.addEventListener("keydown", event => {
   $("#map").focus({preventScroll: true});
 });
 function selectPlace(p, fit = false) {
+  record("map","select");
   if (!matchesActivity(p)) {
     activity = "";
     serviceCategory = false;
@@ -204,22 +256,30 @@ function updateNav() {
     if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
+  const menuPages = $("#menu-sheet .menu-pages");
+  if (menuPages.childElementCount) {
+    for (const button of menuPages.querySelectorAll("[data-tab]")) {
+      if (button.dataset.tab === tab) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    return;
+  }
   const shortcuts = [
     [travelPage, "palm"], ["Getting Around", "bus"],
     ["Car Hire", "car"],
     ["Trip Planner", "calendar"], ["Trip Budget", "wallet"],
     ["Packing List", "luggage"],
-    ["Flight Status", "plane"], ["Ferry Times", "ship"],
-    ["Tide Times", "waves"], ["Island Weather", "weather"],
-    ["Events Calendar", "tickets"], ["Travel Journal", "journal"],
+    ...membershipFeatures.map(({name, icon}) => [name, icon]),
   ];
   $("#menu-sheet .menu-pages").innerHTML = shortcuts.map(([name, glyph]) => {
-    const member = memberTools.includes(name);
+    const member = memberNames.includes(name);
     return `<button ${member ? 'data-membership aria-haspopup="dialog"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
       ${guideIcon(glyph)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
   }).join("");
 }
 function showTab(next) {
+  const screen = {Map:"map",Handbook:"handbook",Saved:"saved","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
+  const end = span(screen, "open");
   tab = next;
   pageNo = 0;
   explore.hidden = tab !== "Map";
@@ -233,6 +293,7 @@ function showTab(next) {
     renderCard();
   } else renderPage();
   page.scrollTop = 0;
+  end();
 }
 function pager(index, count, prefix) {
   return count > 1
@@ -253,10 +314,14 @@ function renderPage() {
   closePage?.();
   closePage = null;
   if (tab === "Saved") {
-    closePage = showSaved(page, [...saved].map(byId), placeRow, ids => {
-      saved = new Set(ids);
-      persistSaved();
-    });
+    try { saved = readSaved(); }
+    catch {
+      page.innerHTML = '<div class="list"><p role="status">Saved places could not be read on this device.</p><button class="primary" data-retry-saved>Try again</button></div>';
+      page.querySelector("[data-retry-saved]").onclick = renderPage;
+      return;
+    }
+    closePage = showSaved(page, [...saved].map(byId).filter(Boolean), placeRow,
+      (id, order) => editSaved("reorder", id, order));
     return;
   }
   if (personalTools.includes(tab)) return showTripTool(page, tab, places, saved);
@@ -270,7 +335,10 @@ function renderPage() {
         `<option ${a.name === agent ? "selected" : ""}>${a.name}</option>`
       ).join("")}</select></label><div class="travel-agents">${travelAgents.filter(a => !agent || a.name === agent).map(a =>
         `<article><h3>${a.name}</h3><p>${a.detail}</p>${link(a.url, "View Samoa packages at " + a.name)}</article>`
-      ).join("")}</div><div class="trip-directory"><h2>Accommodation</h2>${accommodation}</div>`;
+      ).join("")}</div><div class="trip-directory"><h2>Accommodation</h2>
+        <div class="featured-stays"></div>
+        ${["Upolu", "Savaiʻi"].map(island => `<button class="secondary" data-stays="${island}">Browse ${island} stays</button>`).join("")}</div>`;
+    page.querySelector(".featured-stays").replaceChildren(...featuredStays.map(stayDetail));
     $("#travel-agent").onchange = e => {
       agent = e.target.value;
       renderPage();
@@ -305,11 +373,11 @@ function renderPage() {
   if (section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }
 function results() {
-  const normalise = (text) =>
-    text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().replace(/[ʻ’']/g, "").trim();
+  const end = span("search","search");
+  const needle = normalizeSearch(query);
   const match = places.filter((p) =>
-    normalise([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].flatMap(value => [value, t(value)]).join(" ")).includes(
-      normalise(query),
+    normalizeSearch([p.name, p.region, p.type, p.island, ...Object.keys(activityTypes).filter(key => activityTypes[key].includes(p.type))].flatMap(value => [value, t(value)]).join(" ")).includes(
+      needle,
     ),
   );
   $("#results").innerHTML =
@@ -323,7 +391,7 @@ function results() {
     "searchpage",
   );
 }
-const creditGroups = [
+const creditGroups = () => [
   ["Map & visitor services", [
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
     ["Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
@@ -342,7 +410,7 @@ const creditGroups = [
     "Sāmoa Tūlaʻi · Sauni Iiga Kuresa", "https://commons.wikimedia.org/wiki/File:Samoa_Tula%CA%BBi.ogg",
     `nationalanthems.info · Wikimedia Commons · ${link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0")}`,
   ], ...vocalTracks.map(track => [track.title + " · " + track.artist, track.url, "Precise Samoa · SoundCloud"])]],
-  ["Travel & trip tools", tripSources],
+  ["Travel & trip tools", [...tripSources, ...featuredStays.map(stay => [stay.name, stay.booking])]],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
     byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
   ])],
@@ -355,14 +423,27 @@ const creditGroups = [
   ]],
 ];
 settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);
-settingsPanel.querySelector(".settings-credits").innerHTML = creditGroups.map(([heading, entries]) =>
+function populateCredits() {
+  const credits = settingsPanel.querySelector(".settings-credits");
+  if (credits.childElementCount) return;
+  credits.innerHTML = creditGroups().map(([heading, entries]) =>
   `<details><summary>${heading}${icon("next", 16)}</summary><ul>${entries.map(([name, url, description]) =>
     `<li>${url ? link(url, name) : name}${description ? `<small>${description}</small>` : ""}</li>`).join("")}</ul></details>`).join("");
+}
+const centreButton = settingsPanel.querySelector("[data-command-centre]");
+centreButton.hidden = !localDiagnostics;
+centreButton.onclick = async () => {
+  const module = await import("./command-centre.js");
+  if (dialog.open && settingsPanel.isConnected) module.openCentre(body, () => { openSettings(); centreButton.focus(); });
+};
 function openSettings(mapCredits = false) {
+  record("settings","open");
+  populateCredits();
   body.replaceChildren(settingsPanel);
+  void import("./device-backup.js").then(({mountDeviceBackup}) => mountDeviceBackup(settingsPanel.querySelector("[data-device-backup]")));
   const groups = settingsPanel.querySelectorAll("details");
   groups.forEach((group, i) => { group.open = mapCredits && i === 0; });
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   settingsPanel.querySelector(".settings-content").scrollTop = 0;
   if (mapCredits) groups[0].querySelector("summary").focus();
 }
@@ -387,12 +468,14 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.tourUpgrade !== undefined) {
+    record("membership","open");
     modal(`<h2>Upgrade to membership</h2><p><strong>$4.95 / month</strong></p>
       <p>Subscriptions aren’t open yet. You can finish the tour and start exploring with the free guide.</p>
       <button class="primary" data-close>Back to plans</button>`);
     return;
   }
   if (d.membership !== undefined) {
+    record("membership","open");
     openSettings();
     settingsPanel.querySelector("#membership-preview").hidden = false;
     settingsPanel.querySelector("[data-upgrade]").setAttribute("aria-expanded", "true");
@@ -400,6 +483,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (d.upgrade !== undefined) {
+    record("membership","open");
     const preview = settingsPanel.querySelector("#membership-preview");
     preview.hidden = !preview.hidden;
     b.setAttribute("aria-expanded", String(!preview.hidden));
@@ -408,6 +492,7 @@ document.addEventListener("click", (e) => {
   if (d.mapCredit !== undefined) return openSettings(true);
   if (d.stays) {
     modal(`<h2>Stays on ${d.stays}</h2><p>Prices checked 11 December 2026. Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
+    record("directory","open");
     fillStayDirectory(body.querySelector(".stay-list"), d.stays);
     return;
   }
@@ -419,6 +504,7 @@ document.addEventListener("click", (e) => {
     if (fromMenu) ($("#nav [aria-current]") || $("#menu-button")).focus();
   }
   if (d.section) {
+    record("handbook","select");
     section = d.section;
     pageNo = 0;
     renderPage();
@@ -447,9 +533,13 @@ document.addEventListener("click", (e) => {
     if (fromSaved) maps.focusPlace(place);
   }
   if (d.save !== undefined) {
-    saved.has(selected.id) ? saved.delete(selected.id) : saved.add(selected.id);
-    persistSaved();
-    toggleCardSave(b, saved.has(selected.id));
+    const id = selected.id;
+    const pressed = pendingSaves.get(id)?.pressed ?? (b.getAttribute("aria-pressed") === "true");
+    const intent = {pressed: !pressed};
+    pendingSaves.set(id, intent);
+    void editSaved(intent.pressed ? "save" : "remove", id).finally(() => {
+      if (pendingSaves.get(id) === intent) pendingSaves.delete(id);
+    });
   }
   if (d.detail) {
     const story = d.detail === "story";
@@ -477,7 +567,16 @@ dialog.addEventListener("click", (e) => {
 });
 updateNav();
 setupNavSounds(settingsPanel.querySelector("#nav-sound"));
-setupNavMotion(point => {
+let atlasModule;
+function loadAtlas() {
+  return atlasModule ??= import("./atlas.js").catch(error => {
+    atlasModule = undefined;
+    throw error;
+  });
+}
+$("#app").addEventListener("welcome-finished", () => { void loadAtlas().catch(() => {}); }, {once:true});
+setupNavMotion(async point => {
+  const {atlas} = await loadAtlas();
   maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance());
   setCardOpen(false);
   showTab("Map");
@@ -490,6 +589,16 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
   window.addEventListener("load", () =>
     navigator.serviceWorker
       .register(import.meta.env.BASE_URL + "sw.js")
-      .catch(() => {}),
+      .then(registration => {
+        registration.installing?.addEventListener("statechange", ({target}) => {
+          if (target.state === "installed") record("worker","install");
+          if (target.state === "redundant") record("worker","install","failed",{fault:"worker"});
+        });
+      })
+      .catch(() => record("worker","install","failed",{fault:"worker"})),
   );
+installOfflineRecovery();
+window.addEventListener("malaga:saved-result", ({detail}) => {
+  record("saved", detail.action === "merge" ? "commit" : detail.action, detail.outcome, {ms:Math.round(detail.durationMs), fault:detail.fault});
+});
 guideReady();

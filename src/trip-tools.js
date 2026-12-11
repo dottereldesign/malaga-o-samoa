@@ -1,3 +1,4 @@
+import {span} from "./diagnostics.js";
 import { locale } from "./i18n.js";
 import { weeklyEvents } from "./trip-directory.js";
 
@@ -13,13 +14,13 @@ const samoaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Apia", y
 const samoaTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Pacific/Apia", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const prettyDate = date => new Date(date + "T12:00:00Z").toLocaleDateString(locale(), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 let database;
-function openDatabase() {
+export function openDatabase(seedPacking = true) {
   if (!database) database = new Promise((resolve, reject) => {
     const request = indexedDB.open("malaga-trip-tools", 1);
     request.onupgradeneeded = () => {
       for (const name of personalTools) {
         const store = request.result.createObjectStore(name, { keyPath: "id", autoIncrement: true });
-        if (name === packing) starters.forEach(title => store.add({ title, checked: false }));
+        if (name === packing && seedPacking) starters.forEach(title => store.add({ title, checked: false }));
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -28,13 +29,18 @@ function openDatabase() {
   return database;
 }
 async function access(name, mode, operation) {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(name, mode);
-    const request = operation(tx.objectStore(name));
-    tx.oncomplete = () => resolve(request.result);
-    tx.onabort = () => reject(tx.error);
-  });
+  const end = span("trip-tools",mode === "readwrite" ? "commit" : "fetch");
+  try {
+    const db = await openDatabase();
+    const result = await new Promise((resolve, reject) => {
+      const tx = db.transaction(name, mode);
+      const request = operation(tx.objectStore(name));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+    end();
+    return result;
+  } catch (error) { end("failed"); throw error; }
 }
 function upcoming(today, now) {
   const start = new Date(today + "T12:00:00Z");

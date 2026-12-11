@@ -1,4 +1,6 @@
+import {record} from "./diagnostics.js";
 import L from "leaflet";
+import { islandAtLongitude } from "./guide-rules.js";
 
 // Merge nearest neighbours in projected pixels so panning never reshuffles the groups.
 function groupPins(map, pins) {
@@ -6,14 +8,14 @@ function groupPins(map, pins) {
   const groups = pins.map(pin => ({
     pins: [pin],
     center: map.project(pin.location),
-    westIsland: pin.location.lng < -172.14,
+    island: islandAtLongitude(pin.location.lng),
   }));
   while (true) {
     let pair, nearest = radius;
     for (let i = 0; i < groups.length; i++) {
       for (let j = i + 1; j < groups.length; j++) {
         const a = groups[i], b = groups[j];
-        if (a.westIsland !== b.westIsland) continue;
+        if (a.island !== b.island) continue;
         const distance = a.center.distanceTo(b.center);
         if (distance < nearest) {
           nearest = distance;
@@ -74,6 +76,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   }
 
   function openGroup(members, origin, fromKeyboard) {
+    record("map","cluster","ok",{metric:"count",value:members.length});
     // Leaflet ignores a second animated setView until its current zoom finishes.
     if (zooming) {
       pendingGroup = () => openGroup(members, origin, fromKeyboard);

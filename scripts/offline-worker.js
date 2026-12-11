@@ -1,0 +1,144 @@
+// This template is compiled with the fingerprint of every bundled response.
+const manifest = /* BUILD_MANIFEST */ null;
+const scope = self.registration.scope;
+const prefix = "malaga-offline-v2-" + new URL(scope).pathname + ":";
+const name = prefix + manifest.release;
+const activatedKey = new URL(".offline-activation", scope).href;
+const key = file => new URL(file, scope).href + "?content=" + encodeURIComponent(manifest.files[file]);
+let filling;
+let lastAttempt = 0;
+
+async function reusable(previous, file) {
+  if (!previous) return;
+  const response = await previous.match(key(file));
+  if (!response) return;
+  const digest = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+  const signature = "sha256-" + btoa(String.fromCharCode(...new Uint8Array(digest)));
+  return signature === manifest.files[file] ? response : undefined;
+}
+
+async function download(cache, file, previous) {
+  const cacheKey = key(file);
+  if (await cache.match(cacheKey)) return;
+  const existing = await reusable(previous, file);
+  if (existing) return cache.put(cacheKey, existing);
+  const response = await fetch(new Request(new URL(file, scope), {
+    integrity: manifest.files[file], cache: "reload", credentials: "same-origin",
+  }));
+  if (!response.ok) throw new Error("asset_http_error");
+  await cache.put(cacheKey, response);
+}
+
+async function olderCaches() {
+  const names = (await caches.keys()).filter(k => k.startsWith(prefix) && k !== name);
+  // A rollback can reuse a cache created before the version it replaces.
+  // Order by actual activation, keeping the most recent working copy.
+  const ranked = await Promise.all(names.map(async candidate => {
+    const marker = await (await caches.open(candidate)).match(activatedKey);
+    return {candidate, activated:marker ? Number(await marker.text()) : 0};
+  }));
+  return ranked.sort((a,b) => a.activated - b.activated).map(item => item.candidate);
+}
+
+async function fill(files, required) {
+  const cache = await caches.open(name);
+  const older = await olderCaches();
+  const previous = older.length ? await caches.open(older.at(-1)) : null;
+  const cached = new Set((await cache.keys()).map(k => k.url));
+  const queue = files.filter(file => !cached.has(key(file)));
+  let failure;
+  async function run() {
+    while (queue.length && !failure) {
+      if (!required && self.navigator.onLine === false) return;
+      try { await download(cache, queue.shift(), previous); }
+      catch (error) { if (required) failure = error; }
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(queue.length, required ? 6 : 2)}, run));
+  if (failure) throw failure;
+}
+
+self.addEventListener("install", event => {
+  // Waiting workers activate after the incumbent's tabs close.
+  event.waitUntil(fill(manifest.groups.core, true).catch(async error => {
+    await caches.delete(name);
+    throw error;
+  }));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const older = await olderCaches();
+    await Promise.all(older.slice(0, -1).map(k => caches.delete(k)));
+    // An incumbent v1 worker has released all tabs at this point.
+    for (const k of await caches.keys()) {
+      if (k.startsWith("malaga-atlas-v1-") && await (await caches.open(k)).match(scope + "index.html")) await caches.delete(k);
+    }
+    await (await caches.open(name)).put(activatedKey,new Response(String(Date.now())));
+    await self.clients.claim();
+  })());
+});
+
+function recover(force = false) {
+  if (filling) return filling;
+  if (!force && Date.now() - lastAttempt < 60000) return Promise.resolve();
+  lastAttempt = Date.now();
+  filling = (async () => {
+    await fill(manifest.groups.core, true);
+    await fill([...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art], false);
+  })().catch(() => {}).finally(() => { filling = undefined; });
+  return filling;
+}
+
+async function health() {
+  const cached = new Set((await (await caches.open(name)).keys()).map(k => k.url));
+  const packs = {};
+  for (const [group, files] of Object.entries(manifest.groups)) {
+    packs[group] = {total:files.length, cached:files.filter(f => cached.has(key(f))).length};
+  }
+  const coreReady = packs.core.cached === packs.core.total;
+  const complete = Object.values(packs).every(p => p.cached === p.total);
+  return {release:manifest.release, state:complete ? "ready" : "partial", coreReady, packs};
+}
+
+self.addEventListener("message", event => {
+  const op = event.data?.type;
+  if (!["offline-health", "offline-retry", "offline-prepare"].includes(op)) return;
+  event.waitUntil((async () => {
+    if (op !== "offline-health") await recover(op === "offline-retry");
+    if (event.ports[0]) event.ports[0].postMessage(await health());
+  })().catch(() => event.ports[0]?.postMessage({state:"unavailable",coreReady:false,packs:{},release:manifest.release})));
+});
+
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  if (req.method !== "GET" || !req.url.startsWith(scope)) return;
+  const nav = req.mode === "navigate";
+  const url = new URL(req.url);
+  let file = url.pathname.slice(new URL(scope).pathname.length);
+  if (nav && (file === "" || file === "index.html")) file = "index.html";
+  if (!Object.hasOwn(manifest.files, file)) return;
+  if (nav) event.waitUntil(recover());
+  event.respondWith((async () => {
+    let cache;
+    try {
+      cache = await caches.open(name);
+      const hit = await cache.match(key(file));
+      if (hit) return hit;
+      const older = await olderCaches();
+      if (older.length) {
+        const previous = await reusable(await caches.open(older.at(-1)), file);
+        if (previous) {
+          await cache.put(key(file), previous.clone()).catch(() => {});
+          return previous;
+        }
+      }
+    } catch { /* A cache storage fault can still be served over the network. */ }
+    // Fill evicted or interrupted optional assets when they are used.
+    const response = await fetch(new Request(new URL(file, scope), {integrity:manifest.files[file], cache:"reload"}));
+    if (response.ok && cache) {
+      try { await cache.put(key(file), response.clone()); } catch { /* Storage pressure still permits online use. */ }
+    }
+    return response;
+  })());
+});

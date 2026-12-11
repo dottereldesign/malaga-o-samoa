@@ -1,30 +1,28 @@
-// Cache only this Pages application's build. An incomplete download never activates.
-import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-const files = (await readdir("dist", { recursive: true, withFileTypes: true }))
-  .filter((f) => f.isFile())
-  .map((f) =>
-    (
-      (f.parentPath || f.path)
-        .replaceAll("\\", "/")
-        .replace(/^.*?dist\/?/, "") +
-      "/" +
-      f.name
-    ).replace(/^\//, ""),
-  )
-  .filter((f) => f !== "sw.js")
-  .sort();
-const hash = createHash("sha256");
-for (const file of files) hash.update(await readFile("dist/" + file));
-await writeFile(
-  "dist/sw.js",
-  `const prefix='malaga-atlas-v1-';
-const name=prefix+'${hash.digest("hex").slice(0, 12)}';
-const files=${JSON.stringify(files)};
-self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
- e.respondWith(caches.open(name).then(async c=>await c.match(e.request.mode==='navigate'?'index.html':e.request,{ignoreVary:true})||fetch(e.request)));
-});`,
-);
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {guideRelease} from "./guide-release.mjs";
+
+const dist = path.resolve(process.argv[2] || "dist");
+const template = await readFile(new URL("./offline-worker.js", import.meta.url), "utf8");
+const commit = guideRelease();
+await writeFile(path.join(dist, "guide-release.json"), JSON.stringify({commit}));
+const hash = createHash("sha256").update(template);
+const files = {};
+const groups = {core: [], art: [], water: [], atmosphere: []};
+for (const name of (await readdir(dist, {recursive: true})).sort()) {
+  const file = name.replaceAll("\\", "/");
+  if (file === "sw.js") continue;
+  const info = await stat(path.join(dist, name));
+  if (!info.isFile()) continue;
+  const bytes = await readFile(path.join(dist, name));
+  files[file] = "sha256-" + createHash("sha256").update(bytes).digest("base64");
+  hash.update(file).update(files[file]);
+  let group = "core";
+  if (file.startsWith("assets/atmosphere/")) group = "atmosphere";
+  else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";
+  else if (file.startsWith("assets/watercolour/") && !["shore/overview.webp", "ocean/lagoon.webp", "ocean/facets.webp"].some(end => file.endsWith("/" + end))) group = "water";
+  groups[group].push(file);
+}
+const manifest = {release:hash.digest("hex").slice(0, 16), files, groups};
+await writeFile(path.join(dist, "sw.js"), template.replace("/* BUILD_MANIFEST */ null", () => JSON.stringify(manifest)));

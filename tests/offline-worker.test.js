@@ -1,0 +1,148 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { chromium, webkit } from "playwright";
+
+test("offline core survives pack failure, repair, eviction and open-tab upgrades", {timeout:60000}, async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "malaga-offline-test-"));
+  const cloud = "assets/atmosphere/bank.webp";
+  let broken = cloud;
+  const server = createServer(async (req, res) => {
+    const relative = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
+    if (relative === broken) { res.writeHead(503); res.end(); return; }
+    try {
+      const data = await readFile(path.join(dir, relative));
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", relative.endsWith(".html") ? "text/html" : relative.endsWith(".js") ? "text/javascript" : "application/octet-stream");
+      res.end(data);
+    } catch { res.writeHead(404); res.end(); }
+  });
+  let browser;
+  async function release(label) {
+    await writeFile(path.join(dir, "index.html"), '<title>' + label + '</title><script>navigator.serviceWorker.register("sw.js")</script>');
+    await writeFile(path.join(dir, "app.js"), label);
+    execFileSync(process.execPath, ["scripts/offline.mjs", dir]);
+  }
+  try {
+    await mkdir(path.dirname(path.join(dir,cloud)),{recursive:true});
+    await writeFile(path.join(dir,cloud), "cloud");
+    await release("one");
+    await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+    const url = "http://127.0.0.1:" + server.address().port + "/";
+    browser = await chromium.launch();
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const query = (p, type) => p.evaluate(type => new Promise(resolve => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = e => { channel.port1.close(); resolve(e.data); };
+      navigator.serviceWorker.controller.postMessage({type},[channel.port2]);
+    }),type);
+    const partial = await query(page, "offline-retry");
+    assert.equal(partial.coreReady,true);
+    assert.equal(partial.state,"partial");
+    assert.deepEqual(partial.packs.atmosphere,{cached:0,total:1});
+    await context.setOffline(true);
+    await page.reload();
+    assert.equal(await page.title(),"one");
+    await context.setOffline(false);
+    broken = null;
+    assert.equal((await query(page, "offline-retry")).state,"ready");
+    await page.evaluate(async () => {
+      const cache = await caches.open((await caches.keys())[0]);
+      for (const key of await cache.keys()) if (key.url.includes("app.js?")) await cache.delete(key);
+    });
+    assert.equal((await query(page, "offline-health")).coreReady,false);
+    assert.equal((await query(page, "offline-retry")).coreReady,true);
+    await release("two");
+    broken = "app.js";
+    const updateState = (target = page) => target.evaluate(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const result = new Promise(resolve => reg.addEventListener("updatefound", () => {
+        const worker = reg.installing;
+        worker.addEventListener("statechange",()=> {
+          if (["installed","redundant"].includes(worker.state)) resolve(worker.state);
+        });
+      }, {once:true}));
+      await reg.update();
+      return result;
+    });
+    assert.equal(await updateState(),"redundant");
+    assert.equal(await page.evaluate(()=>fetch("app.js").then(r=>r.text())),"one");
+    broken = null;
+    assert.equal(await updateState(),"installed");
+    assert.equal((await query(page,"offline-health")).release,partial.release);
+    const other = await context.newPage();
+    await other.goto(url);
+    assert.equal(await other.title(),"one");
+    await other.close();
+    await page.close();
+    const fresh = await context.newPage();
+    await fresh.goto(url);
+    await fresh.waitForFunction(async () => (await fetch("app.js")).text().then(x=>x==="two"));
+    await fresh.reload();
+    assert.equal(await fresh.title(),"two");
+    const newer = (await query(fresh,"offline-health")).release;
+    assert.notEqual(newer,partial.release);
+    await fresh.evaluate(() => localStorage.setItem("malaga-saved",'["lalomanu"]'));
+    await release("one");
+    assert.equal(await updateState(fresh),"installed");
+    await fresh.close();
+    const restored = await context.newPage();
+    await restored.goto(url);
+    await restored.waitForFunction(async () => (await fetch("app.js")).text().then(x=>x==="one"));
+    await restored.reload();
+    assert.equal(await restored.title(),"one");
+    assert.equal(await restored.evaluate(() => localStorage.getItem("malaga-saved")),'["lalomanu"]');
+    await release("three");
+    assert.equal(await updateState(restored),"installed");
+    await restored.close();
+    const latest = await context.newPage();
+    await latest.goto(url);
+    await latest.waitForFunction(async () => (await fetch("app.js")).text().then(x=>x==="three"));
+    const cachedReleases = await latest.evaluate(() => caches.keys());
+    assert.ok(cachedReleases.some(name => name.endsWith(partial.release)));
+    assert.ok(!cachedReleases.some(name => name.endsWith(newer)));
+  } finally {
+    await browser?.close();
+    server.closeAllConnections();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    await rm(dir,{recursive:true,force:true});
+  }
+});
+
+test("WebKit serves the guide shell when the origin connection is lost", {skip:process.env.GUIDE_PROBE_ENGINE !== "webkit",timeout:45000}, async () => {
+  const dir = await mkdtemp(path.join(tmpdir(),"malaga-webkit-offline-"));
+  let disconnected = false, browser;
+  const server = createServer(async (request,response) => {
+    if (disconnected) return response.destroy();
+    const file = new URL(request.url,"http://localhost").pathname.slice(1) || "index.html";
+    try {
+      response.setHeader("Content-Type",file.endsWith(".js") ? "text/javascript" : file.endsWith(".html") ? "text/html" : "application/json");
+      response.end(await readFile(path.join(dir,file)));
+    } catch { response.writeHead(404); response.end(); }
+  });
+  try {
+    await writeFile(path.join(dir,"index.html"),'<title>Offline guide</title><script>navigator.serviceWorker.register("sw.js")</script>');
+    execFileSync(process.execPath,["scripts/offline.mjs",dir]);
+    await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+    browser = await webkit.launch();
+    const page = await browser.newPage();
+    await page.goto("http://127.0.0.1:" + server.address().port + "/");
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    disconnected = true;
+    const response = await page.reload();
+    assert.equal(response.fromServiceWorker(),true);
+    assert.equal(await page.title(),"Offline guide");
+  } finally {
+    await browser?.close();
+    server.closeAllConnections();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    await rm(dir,{recursive:true,force:true});
+  }
+});

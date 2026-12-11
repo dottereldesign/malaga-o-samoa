@@ -1,0 +1,53 @@
+# Local diagnostics
+
+Start the guide with `npm run dev`, or build it and use `npm run preview`. Open it through localhost or 127.0.0.1. The collector shares the Vite port. Python 3 with its standard SQLite module must be available as `python` on Windows or `python3` on macOS/Linux. Set `MALAGA_PYTHON` to an executable path if needed.
+
+Open **Settings → Command centre** for the current browser. The workstation dashboard is at `/malaga-o-samoa/__diagnostics/command` on the same local server. The localhost guide records by default. Turn **Record local diagnostics** off in Settings to pause it. Public GitHub Pages and browsers on separate phones cannot write to this workstation. A new installation starts with an empty report.
+
+## Ask for the last 24 hours
+
+Run these from the repository on the computer where the guide ran. They work with Vite stopped. The output is JSON with UTC epoch milliseconds, release revisions and observation counts.
+
+```sh
+npm run --silent diagnostics -- summary --since 24h
+npm run --silent diagnostics -- errors --since 24h
+npm run --silent diagnostics -- slow --since 6h --screen map
+npm run --silent diagnostics -- health
+npm run --silent diagnostics -- incident <incident-uuid>
+```
+
+For a general investigation, start with **summary**. Check sessions, hourly coverage and last received time. Use **errors** for fault families and affected sessions, **slow** for individual action and frame timings and **health** for release and delivery history. An incident query shows the preceding five minutes of that session, up to 100 breadcrumbs. Pass `--jsonl` to print one sanitized breadcrumb per line. A missing or expired code returns exit status 2. An empty window means no observations were received for that filter.
+
+Filter by `--since 1h` through `24h`, `--screen`, `--release`, `--engine` or `--style`. Percentiles use nearest rank within groups sharing an action, metric, motion preference, style, engine and sampling rate. p75 requires 30 observations and p95 requires 100. Smaller groups report a count and maximum. A frame-p95 event describes one measured animation. Its group percentile is a percentile of those observations. Sampled counts describe observed activity.
+
+## Storage and access
+
+SQLite lives outside the repository in `%LOCALAPPDATA%/Malaga-o-Samoa/diagnostics.sqlite3` on Windows and `$XDG_STATE_HOME/Malaga-o-Samoa/diagnostics.sqlite3` (default `~/.local/state`) elsewhere. The CLI and Vite must run as the same user, or share an explicitly configured `MALAGA_DIAGNOSTICS_DB` path. For isolated testing set that variable to a fresh local path before starting both.
+
+Each query and write removes events older than 24 hours. An hourly cleanup runs while Vite is active. After shutdown, cleanup resumes on next access. Storage is capped at 50,000 events. Replayed event IDs are acknowledged once in the database. The collector accepts only known screen/action/result enums, bounded numbers and random correlation IDs. Its routes require a loopback connection and a local hostname. All API reads return uncached JSON. The dashboard polls once per minute while visible.
+
+The scoped endpoints are `v1/events` (POST), `v1/summary`, `v1/slow-interactions`, `v1/errors`, `v1/health` and `v1/incidents/<uuid>` under `__diagnostics/`. An unavailable store returns 503 and busy ingestion returns 429 with a retry delay. If reporting stops, run the health command, verify the Python interpreter and data path, then check last-received time after a new local session. Backend tests use a disposable database with `node --test tests/diagnostics-service.test.js`.
+
+## Locate a runtime fault in the source
+
+An error from an emitted first-party JS bundle can include its hashed basename, line and column. The browser discards query strings, full URLs, stack traces and messages. Use the release and position from `errors` or an incident timeline:
+
+```sh
+npm run --silent diagnostics -- symbolicate <release> <bundle.js> <line> <column>
+```
+
+A local build keeps code-position mappings under `symbols/<release>/` next to the workstation database. It stores only repository-relative source locations and mappings. Published assets omit all source maps. CI builds skip symbol generation. `missing_symbols` means the exact build is unavailable here. `unmapped` includes dependency code and generated code without a source location. Development-server source paths, provider scripts and rejected promises keep their fault family only. For testing you can isolate symbols with `MALAGA_SOURCEMAPS_DIR`.
+
+## Repeatable lab checks
+
+Build the current revision, install Playwright Chromium, then run `node scripts/benchmark-guide.mjs`. To take one arm only, pass `on` or `off`. The default interleaves recording disabled and enabled. Each arm runs three cold welcomes and eight crossings per map style. It uses separate browser profiles, a disposable SQLite store, radio off, a 390 × 844 viewport at DPR 2, 4× CPU throttling and 1.2-second frame windows. Chromium runs headlessly and the script writes JSON to stdout. Save stdout outside the repository to compare builds. Run on an idle machine without competing browser tests. Compare each style and startup task duration with the [recorded baseline](performance-and-diagnostics-plan.md#map-motion-baseline). CPU throttling and frame callback intervals cannot establish physical phone GPU or audio behavior.
+
+The first paired run on the 12 December 2026 development build used Chromium 151.0.7922.34. Median per-crossing p95s (recording off/on) were 33/33 ms for Kingdom Hexes, 183/250 ms for Watercolour Relief and 233/242 ms for Golden Hour. Welcome Get Started medians were 7.55/7.91 seconds. The largest startup tasks in the three runs were 746, 749 and 963 ms with recording off, and 1156, 649 and 1411 ms with it on. Both paired profiles had a loaded map and the development workstation was active. These observations exceed the proposed performance budget on Watercolour Relief. The script now freezes the inactive comparison page between trials. Repeat on a quiet workstation and reference phone before attributing a regression or accepting the motion budget.
+
+## Published guide checks
+
+GitHub Actions runs **Guide health** after each successful Pages deployment and every four hours. Each run opens the public URL in fresh Chromium, Firefox and WebKit profiles, completes onboarding with radio disabled, selects and saves Lalomanu, checks worker readiness, and reopens Saved. Chromium and Firefox disable the network for reopening. WebKit verifies the public reload came from the worker and separately runs against a local origin that drops every connection. A deployment check also compares the public build revision to the published commit. A failed journey fails its workflow job. The JSON artifacts include step timings and cache counts. These are synthetic sessions and the timings include the guide's transitions.
+
+For a review of the last day, open **Actions → Guide health** or run `gh run list --workflow guide-health.yml --limit 12`. Use the run timestamp and status to spot a missing or failed check. Run `gh run download RUN_ID --name guide-health-chromium --dir TEMP_FOLDER` to retrieve the check and content freshness reports. Each browser has its own artifact. Artifacts expire after seven days. On the Chromium job, the editorial report checks the published price review date, the exchange provider timestamp, and eight rotating public source links. It flags missing editorial review dates separately. Link reachability alone cannot verify prices, service details or membership availability.
+
+Visitors can use **Settings → Device backup** to download or merge a versioned local file of Saved places and trip-tool records, including journal photos. The restore screen previews counts and asks for confirmation. Identical records keep their existing copy, existing Saved order takes priority, and a failed import can be retried. Files remain under visitor control and are limited to 64 MB.

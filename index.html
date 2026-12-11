@@ -1,7 +1,41 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta name="guide-release" content="__GUIDE_STATIC_RELEASE__" />
     <meta charset="utf-8" />
+    <script>
+      if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+        window.__guideFaults = [];
+        window.__guideFault = detail => { if (window.__guideFaults.length < 16) window.__guideFaults.push(detail); };
+        addEventListener("error", e => {
+          const detail = {fault:e.target === window ? "runtime" : "asset"};
+          if (detail.fault === "runtime" && e.filename) {
+            try {
+              const url = new URL(e.filename);
+              const assetDir = new URL("%BASE_URL%assets/", location.origin).pathname;
+              const file = url.pathname.slice(assetDir.length);
+              if (url.origin === location.origin && url.pathname.startsWith(assetDir) &&
+                  /^[a-z][a-zA-Z0-9.-]{0,47}-[\w-]{8}\.js$/.test(file) &&
+                  [e.lineno,e.colno].every(n => Number.isSafeInteger(n) && n >= 1 && n <= 10000000)) {
+                Object.assign(detail,{bundle:file,line:e.lineno,column:e.colno});
+              }
+            } catch {}
+          }
+          window.__guideFault(detail);
+        }, true);
+        // If the entry bundle fails entirely, the normal reporter cannot start.
+        window.__guideBootTimeout = setTimeout(() => {
+          try {
+            if (localStorage.getItem("malaga-local-diagnostics") === "off" || !window.__guideFaults.length) return;
+            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"__GUIDE_STATIC_RELEASE__",
+              screen:"boot",action:"boot",result:"failed",...window.__guideFaults[0]};
+            fetch("%BASE_URL%__diagnostics/v1/events",{method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({events:[event]}),redirect:"error"}).catch(() => {});
+          } catch {}
+        }, 15000);
+        addEventListener("unhandledrejection", () => window.__guideFault({fault:"promise"}));
+      }
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -179,7 +213,7 @@
               <button class="secondary" data-upgrade aria-expanded="false" aria-controls="membership-preview">Upgrade to membership</button>
               <div id="membership-preview" hidden>
                 <h4>Membership · $4.95 / month</h4>
-                <p>The planned membership includes Flight Status, Ferry Times, Island Weather, Tide Times, Events Calendar and Travel Journal. Subscriptions are not open yet.</p>
+                <p data-member-summary></p>
               </div>
             </div>
             <h3>Preferences</h3>
@@ -198,6 +232,8 @@
               <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
               <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
             </label>
+            <div data-device-backup></div>
+            <button type="button" class="secondary" data-command-centre hidden>Command centre</button>
             <h3>Credits &amp; sources</h3>
             <div class="settings-credits"></div>
           </div>
@@ -206,6 +242,7 @@
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>
       </dialog>
+      <div id="saved-feedback" role="status" aria-live="polite"></div>
       <section id="radio-unlock" aria-label="Sou Radio" inert>
         <p role="status">Playback unavailable</p>
         <button type="button" class="secondary" data-radio-retry hidden>Retry</button>

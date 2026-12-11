@@ -1,3 +1,4 @@
+import {record} from "./diagnostics.js";
 import { animateGuideIcon } from "./guide-icons.js";
 
 // Bring the woven rails together, then rotate and extend the outside rails.
@@ -38,6 +39,7 @@ export function setupMenu(strips) {
   }
   function show(open) {
     if (open === !panel.inert) return;
+    if (open) record("menu","open");
     panel.inert = !open;
     panel.classList.toggle("open", open);
     button.setAttribute("aria-expanded", String(open));

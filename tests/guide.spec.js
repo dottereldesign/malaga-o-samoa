@@ -1,3 +1,4 @@
+import { enterGuide, findPlace, startWelcome } from "./support/guide.js";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
@@ -17,28 +18,6 @@ async function wheelZoom(page, delta) {
   const frame = await page.locator("#atlas").boundingBox();
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
   await page.mouse.wheel(0, delta);
-}
-
-async function startWelcome(page, advanceToOverview = true) {
-  await page.locator("#intro-next").click();
-  await page.locator("#portrait-loader").waitFor({ state: "detached" });
-  if (advanceToOverview) await page.locator("#intro-next").click();
-}
-
-async function enterGuide(page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  if (await page.locator("#portrait-loader").count()) await startWelcome(page);
-  for (let step = 1; step < 4; step++) {
-    if (step === 2) await page.getByRole("button", {name: "Use my location"}).click();
-    await page.getByRole("button", {name: "Next", exact: true}).click();
-  }
-  await page.getByRole("button", {name: "Finished", exact: true}).click();
-}
-
-async function findPlace(page, name) {
-  await page.getByRole("button", {name: "Find a place"}).click();
-  await page.getByRole("searchbox").fill(name);
-  await page.locator("#results [data-place]").first().click();
 }
 
 test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
@@ -250,6 +229,21 @@ test("the map card saves during the animation and can reverse a pending save", a
   await expect(button.getByText("Saved", { exact: true })).toBeVisible();
   await expect(button).toBeFocused();
   expect(await savedPlaces()).toEqual(["saleaula"]);
+  // A double tap may arrive before the browser grants the first storage lock.
+  await button.evaluate(node => new Promise(resolve => {
+    let completed = 0;
+    function settled() {
+      if (++completed === 2) {
+        window.removeEventListener("malaga:saved-result", settled);
+        resolve();
+      }
+    }
+    window.addEventListener("malaga:saved-result", settled);
+    node.click();
+    node.click();
+  }));
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  expect(await savedPlaces()).toEqual(["saleaula"]);
 });
 
 test("locating the demo waypoint pulls back before arriving in Apia", async ({ page }) => {
@@ -342,7 +336,7 @@ test.describe("touch map controls", () => {
     await list.getByRole("button", {name: "Reorder Lalomanu"}).tap();
     await list.getByRole("button", {name: "Move up"}).tap();
     const reordered = ["lalomanu", "apia", "piula", ...ids.slice(3)];
-    expect(await order()).toEqual(reordered);
+    await expect.poll(order).toEqual(reordered);
     await page.reload();
     await enterGuide(page);
     await savedTab.tap();
@@ -767,6 +761,12 @@ test("free trip tools work offline and keep personal entries after a reload", as
   await expect(content.getByRole("heading", {name:"Village buses"})).toBeVisible();
   await open("Travel & Accommodation");
   await expect(content.getByRole("link", {name:"Booking enquiries"})).toHaveCount(2);
+  for (const island of ["Upolu", "Savaiʻi"]) {
+    await content.getByRole("button", {name:`Browse ${island} stays`}).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator(".stay-detail")).toHaveCount(stays.filter(stay => stay.island === island).length);
+    await dialog.getByRole("button", {name:"Close", exact:true}).click();
+  }
 });
 
 test("visitor services have distinct icons and selectable map results", async ({ page }) => {
@@ -1486,6 +1486,8 @@ test("guide translations cover stories, handbook content and localized search of
   const french = readCatalog("fr");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
   await startWelcome(page, false);
   const picker = page.locator("#preferred-language");
   for (const code of await picker.locator("option").evaluateAll(options => options.map(option => option.value))) {
@@ -1499,8 +1501,6 @@ test("guide translations cover stories, handbook content and localized search of
   await page.locator("#tour-locate").click();
   for (let i = 0; i < 3; i++) await page.locator("#intro-next").click();
   await expect(page.locator("#tour")).toBeHidden();
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
   await page.locator("#search").click();
   await page.locator("#query").fill(french.Beach);
   await page.locator('#results [data-place="lalomanu"]').click();

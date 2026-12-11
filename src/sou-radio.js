@@ -1,3 +1,5 @@
+import {record, span} from "./diagnostics.js";
+import { readPreference, writePreference } from "./preferences.js";
 import { createElement, Play, Pause, SkipForward } from "lucide";
 import "./sou-radio.css";
 
@@ -29,7 +31,7 @@ export function setupRadio(player, enabled) {
   const play = player.querySelector(".radio-play");
   const status = player.querySelector(".radio-status");
   let index = 0;
-  enabled.checked = localStorage.getItem("sou-radio-enabled") !== "off";
+  enabled.checked = readPreference("sou-radio-enabled") !== "off";
 
   const skip = player.querySelector(".radio-skip");
   const source = player.querySelector(".radio-source");
@@ -49,6 +51,7 @@ export function setupRadio(player, enabled) {
   const logo = document.querySelector(".logo-start");
   function allowIntro(delay) {
     if (!releaseIntro) return;
+    record("radio","ready",enabled.checked ? "ok" : "cancelled");
     logo.disabled = true;
     unlock.inert = true;
     releaseIntro(delay);
@@ -63,6 +66,7 @@ export function setupRadio(player, enabled) {
   logo.classList.toggle("awaiting-tap", enabled.checked);
   const hintTimer = enabled.checked && setTimeout(() => logo.classList.add("show-hint"), 1000);
   logo.onclick = () => {
+    record("welcome","logo-tap");
     clearTimeout(hintTimer);
     logo.classList.remove("awaiting-tap", "show-hint");
     start();
@@ -99,6 +103,7 @@ export function setupRadio(player, enabled) {
     }
     if (loading) return;
     loading = true;
+    const playback = span("radio","play");
     const token = ++generation;
     const track = tracks[index];
     unavailable = false;
@@ -108,6 +113,7 @@ export function setupRadio(player, enabled) {
     sync();
     function fail() {
       if (token !== generation) return;
+      playback("failed");
       unavailable = true;
       retry.hidden = false;
       if (releaseIntro) unlock.inert = false;
@@ -117,7 +123,7 @@ export function setupRadio(player, enabled) {
       if (track.src) {
         if (audio.getAttribute("src") !== track.src) audio.src = track.src;
         await audio.play();
-        if (token === generation) loading = false;
+        if (token === generation) { loading = false; playback(); }
         return;
       }
       timeout = setTimeout(fail, 20000);
@@ -135,6 +141,7 @@ export function setupRadio(player, enabled) {
       let normalVolume;
       widget.bind(Widget.Events.READY, () => {
         if (token !== generation) return;
+        record("radio","audio-ready");
         if (releaseIntro) {
           widget.getVolume(volume => {
             if (token !== generation) return;
@@ -153,7 +160,7 @@ export function setupRadio(player, enabled) {
         loading = false;
         active = true;
 
-        if (!releaseIntro) clearTimeout(timeout);
+        if (!releaseIntro) { clearTimeout(timeout); playback(); }
         sync();
       });
       if (releaseIntro) {
@@ -161,6 +168,8 @@ export function setupRadio(player, enabled) {
           if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
           if (releaseIntro) {
             clearTimeout(timeout);
+            record("radio","audio-progress");
+            playback();
             allowIntro(2000);
           }
           const fraction = Math.min(1, progress.currentPosition / 2400);
@@ -198,7 +207,7 @@ export function setupRadio(player, enabled) {
   skip.onclick = () => playTrack((index + 1) % tracks.length);
   audio.onended = () => { if (enabled.checked && active && tracks[index].src) playTrack(0); };
   enabled.onchange = () => {
-    localStorage.setItem("sou-radio-enabled", enabled.checked ? "on" : "off");
+    writePreference("sou-radio-enabled", enabled.checked ? "on" : "off");
     stop();
     if (enabled.checked) start();
   };

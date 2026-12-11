@@ -1,3 +1,4 @@
+import {span, record} from "./diagnostics.js";
 // Each field gives the time at which pigment reaches a point on the paper.
 // Coordinates share a scale on both axes so brush marks keep their shape.
 const { abs, floor, hypot, max, min, sin } = Math;
@@ -20,6 +21,7 @@ function tidalRibbons(x, y) {
   return abs(x) * .45 + abs(y + .2 * sin(x * 8)) * .95 + .17 * noise(x * 2, y * 42);
 }
 
+let cachedField;
 const paintDuration = 2600;
 
 export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
@@ -30,24 +32,34 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   paper?.data.fill(255);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let frame, start, lastTick;
-  let field;
+  let field = cachedField?.width === width && cachedField.height === height ? cachedField.field : null;
+  let pixels, row = 0, peak = 0, prepTimer, stopped = false;
   let active = false;
 
-  function prepare() {
-    field = new Float32Array(width * height);
-    let peak = 0;
-    for (let row = 0; row < height; row++) {
+  let endPreparation;
+  function prepare(deadline = Infinity) {
+    if (field || stopped) return;
+    endPreparation ??= span("welcome","flag-prepare");
+    pixels ??= new Float32Array(width * height);
+    for (; row < height; row++) {
+      if (row % 4 === 0 && performance.now() >= deadline) {
+        prepTimer = setTimeout(() => prepare(performance.now() + 4), 0);
+        return;
+      }
       for (let col = 0; col < width; col++) {
         const x = (col + .5 - width/2) / (height/2);
         const y = (row + .5 - height/2) / (height/2);
         const r = hypot(x,y);
         const grain = .055 * hash(col, row) + .08 * noise(40*x,40*y);
         const arrival = min(1,r*5) * (tidalRibbons(x,y) + grain);
-        field[row*width+col] = arrival;
+        pixels[row*width+col] = arrival;
         peak = max(peak,arrival);
       }
     }
+    field = pixels;
     for (let i = 0; i < field.length; i++) field[i] /= peak;
+    cachedField = {width, height, field};
+    endPreparation();
   }
 
   function draw(now) {
@@ -62,6 +74,7 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
       lastTick = now;
     }
     if (t > paintDuration) {
+      record("welcome","flag-paint","ok",{ms:Math.round(now-start)});
       ctx.clearRect(0,0,width,height);
       onReady();
       return;
@@ -75,6 +88,7 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
     layer.hidden = false;
     canvas.hidden = alreadyPainted || !ctx || reducedMotion.matches;
     if (!canvas.hidden) {
+      clearTimeout(prepTimer);
       if (!field) prepare();
       start = performance.now();
       lastTick = -Infinity;
@@ -84,10 +98,12 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   function onMotionChange() { if (active) play(); }
   reducedMotion.addEventListener("change", onMotionChange);
   let timer;
-  radioStarted.then(delay => { timer = setTimeout(play, alreadyPainted ? 0 : delay); });
-  if (!alreadyPainted && ctx && !reducedMotion.matches) prepare();
+  radioStarted.then(delay => { if (!stopped) timer = setTimeout(play, alreadyPainted ? 0 : delay); });
+  if (!alreadyPainted && ctx && !reducedMotion.matches) prepTimer = setTimeout(() => prepare(performance.now() + 4), 0);
   return {
     stop() {
+      stopped = true;
+      clearTimeout(prepTimer);
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       reducedMotion.removeEventListener("change", onMotionChange);
