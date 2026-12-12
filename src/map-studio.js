@@ -11,8 +11,8 @@ const layers = [
   {key:"land", title:"Map", items:STUDIO_LANDS},
   {key:"pins", title:"Icons", items:STUDIO_MARKERS},
 ];
-// Each collection uses every finish once. Store the individual IDs so
-// rearranging a gallery later won't change a traveller's custom map.
+// Looks are curated combinations. The independent layer galleries can
+// include extra finishes without changing a traveller's saved mix.
 const looks = [
   ["First light", "sunwake", "canopy", "ivory"],
   ["Coral garden", "pearl", "grove", "blossom"],
@@ -41,6 +41,7 @@ const looks = [
 }));
 const categories = [{key:"looks",title:"Looks",items:looks}, ...layers];
 const collectionSize = 10;
+const signsIndex = looks.length / collectionSize;
 const preference = key => "malaga-studio-" + key;
 const number = i => String(i+1).padStart(2,"0");
 
@@ -76,7 +77,7 @@ export function setupStudio(settings, onChange) {
   const collections = dialog.querySelector(".studio-collections");
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
-  let category, collection, hideName;
+  let category, hideName, sharedCollection, showSigns;
   for (const {key,items} of layers) {
     const saved = readPreference(preference(key));
     chosen[key] = items.find(item => item.id === saved) ?? items[0];
@@ -112,9 +113,15 @@ export function setupStudio(settings, onChange) {
   }
 
   function showCollection(index) {
-    collection = index;
-    for (const [i,button] of [...collections.children].entries()) button.setAttribute("aria-pressed",i === index);
     const {key,items} = category;
+    // Signs belong only to Icons. Remember which shared collection to
+    // return to when switching back to the other tabs.
+    if (index !== signsIndex) sharedCollection = index;
+    if (key === "pins") showSigns = index === signsIndex;
+    for (const [i,button] of [...collections.children].entries()) {
+      button.hidden = i * collectionSize >= items.length;
+      button.setAttribute("aria-pressed",i === index);
+    }
     grid.dataset.layer = key;
     // Build only the visible collection, keeping the other thumbnails and
     // marker illustrations out of memory while comparing finishes.
@@ -140,15 +147,19 @@ export function setupStudio(settings, onChange) {
     if (!dialog.open) {
       // Open the gallery at the current style. Once open, keep the same
       // collection across tabs even when the traveller has mixed styles.
-      const relevant = category.key === "looks" ? layers : [category];
-      collection = relevant.some(({key,items}) => items.indexOf(chosen[key]) >= collectionSize) ? 1 : 0;
+      showSigns = !!chosen.pins.sign;
+      const useMix = category.key === "looks" || (category.key === "pins" && showSigns);
+      sharedCollection = (useMix ? layers : [category]).some(({key,items}) => {
+        const index = items.indexOf(chosen[key]);
+        return index >= collectionSize && index < looks.length;
+      }) ? 1 : 0;
       document.body.append(dialog);
       // WebKit does not focus a button on tap. Give the native dialog a
       // return target for both the toolbar and the nested Settings view.
       trigger.focus({preventScroll:true});
       dialog.showModal();
     }
-    showCollection(collection);
+    showCollection(category.key === "pins" && showSigns ? signsIndex : sharedCollection);
     tabs.children[categoryIndex].focus({preventScroll:true});
   }
 

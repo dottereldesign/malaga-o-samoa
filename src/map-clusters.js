@@ -84,6 +84,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     badge.pins = group.pins;
     const element = badge.getElement();
     element.dataset.count = count;
+    element.dataset.digits = String(count).length;
     element.setAttribute("aria-label", label);
     badge.on("click", () => openGroup(group.pins, badge.getLatLng(), false));
     badge.on("keydown", ({ originalEvent }) => {

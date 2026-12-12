@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" stroke-linejoin="round" stroke-linecap="round">
+<linearGradient id="cedar" x2="0" y2="1">
+    <stop stop-color="#f7af55"/><stop offset=".13" stop-color="#a45521"/><stop offset=".47" stop-color="#713013"/><stop offset=".91" stop-color="#9a441c"/><stop offset="1" stop-color="#4e1b09"/>
+  </linearGradient>
+  <linearGradient id="stake"><stop stop-color="#ffd57c"/><stop offset=".3" stop-color="#ac5b21"/><stop offset=".79" stop-color="#713617"/><stop offset="1" stop-color="#381407"/></linearGradient>
+  <path d="M14 37V3L17 1H22L24 3V37L19 39Z" fill="url(#stake)" stroke="#391606" stroke-width="1.3"/>
+  <path d="M16 36V28M19 37L20 29" stroke="#ed9a47" stroke-width=".7"/>
+  <path d="M13 31L24 32M14 34L25 33" stroke="#4a2108" stroke-width="2.5"/>
+  <path d="M13 30.6L24 31.6M14 33.6L25 32.6" stroke="#ffe1a0" stroke-width="1.2"/>
+  <path d="M1 5L28 4L39 16V19L29 31L2 32Z" fill="#42170a" stroke="#321309" stroke-width="1.6"/>
+  <path d="M1 5L28 4L39 16L28 29L2 30Z" fill="url(#cedar)" stroke="#e7a24c"/>
+  <path d="M3 7L27.5 6L36.5 16L27 27L4 28Z" fill="none" stroke="#ffdb88" stroke-width=".8"/>
+  <g fill="none" stroke="#401205" opacity=".55" stroke-width=".7">
+    <path d="M5 9Q13 8 23 9T32 13M5 25Q13 26 21 24T31 22M31 14Q26 17 32 18T34 16Z"/>
+    <path d="M4 12Q12 10 18 12T28 12M6 21Q15 23 22 21T33 20"/>
+  </g>
+  <path d="M6 10L12 9.5M17 25.7L25 25M29 18L34 19" fill="none" stroke="#edac68" stroke-width=".55"/>
+  <path d="M6 16.5H6.1M31.8 16H31.9" stroke="#401604" stroke-width="3.6"/>
+  <path d="M6 16H6.1M31.8 15.5H31.9" stroke="#ffd684" stroke-width="2.5"/>
+  <path d="M5.5 16.5L6.5 15.5M31.2 15.2L32.4 15.8" stroke="#6e4219" stroke-width=".6"/>
+</svg>

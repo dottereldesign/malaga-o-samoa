@@ -1,0 +1,87 @@
+/* Insets bound each sign's printable area. The pictogram and the cluster
+   count share a centre, leaving the posts and hangers clear. */
+[data-pins="pin-sign-trail"] {
+  --disc: url("./signs/trail.svg");
+  --sign-space: 12% 25% 30% 13%;
+}
+[data-pins="pin-sign-lagoon"] {
+  --disc: url("./signs/lagoon.svg");
+  --sign-space: 15% 18% 25%;
+}
+[data-pins="pin-sign-park"] {
+  --disc: url("./signs/park.svg");
+  --sign-space: 9% 22% 34% 20%;
+}
+[data-pins="pin-sign-swing"] {
+  --disc: url("./signs/swing.svg");
+  --sign-space: 28% 19% 11%;
+}
+[data-pins="pin-sign-fale"] {
+  --disc: url("./signs/fale.svg");
+  --sign-space: 30% 21% 17%;
+}
+[data-pins="pin-sign-harbour"] {
+  --disc: url("./signs/harbour.svg");
+  --sign-space: 31% 22% 13%;
+}
+[data-pins="pin-sign-drift"] {
+  --disc: url("./signs/drift.svg");
+  --sign-space: 14% 14% 28% 28%;
+}
+[data-pins="pin-sign-lava"] {
+  --disc: url("./signs/lava.svg");
+  --sign-space: 31% 22% 18%;
+}
+[data-pins="pin-sign-brass"] {
+  --disc: url("./signs/brass.svg");
+  --sign-space: 15% 21% 29%;
+}
+[data-pins="pin-sign-market"] {
+  --disc: url("./signs/market.svg");
+  --sign-space: 21% 23% 26%;
+}
+[data-pins^="pin-sign-"] {
+  --edge: #fff9df;
+  --pin-ring: #4e260f;
+  --pin-round: 12px;
+}
+[data-pins^="pin-sign-"] :is(.placepin, .map-cluster) > .pin-face {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: var(--sign-space);
+  background: var(--disc) center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 1.5px #0018269c);
+}
+[data-pins^="pin-sign-"] .placepin .sign-symbol {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  filter: none;
+}
+[data-pins^="pin-sign-"] .map-cluster > .cluster-face {
+  color: var(--pin-ink);
+  text-shadow: 0 1px 1px #170e0855;
+}
+[data-pins^="pin-sign-"] .map-cluster[data-digits="2"] > .cluster-face { font-size: 13px; }
+[data-pins^="pin-sign-"] .map-cluster[data-digits="3"] > .cluster-face { font-size: 10px; }
+[data-pins^="pin-sign-"] .map-cluster.chosen > .cluster-face::after {
+  inset: -3px;
+  border-radius: var(--pin-round);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-pins="pin-sign-swing"] .placepin.chosen .pin-face {
+    transform-origin: 50% 9%;
+    animation: sign-settle .85s ease-in-out;
+  }
+}
+@keyframes sign-settle {
+  0% { rotate: 0deg; }
+  25% { rotate: -6deg; }
+  55% { rotate: 3deg; }
+  80% { rotate: -1deg; }
+  100% { rotate: 0deg; }
+}

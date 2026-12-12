@@ -19,4 +19,15 @@ export const STUDIO_MARKERS = [
   {id:"pin-snapshot", name:"Field photos",  ink:"#463531", paper:"#fffaf0"},
   {id:"pin-clay",     name:"Fired earth",   ink:"#fff1ca", paper:"#9d4123"},
   {id:"pin-rope",     name:"Sailcloth",     ink:"#133555", paper:"#fffaea"},
+  // Each sign pairs its own board and lettering with a matching tool shape.
+  {id:"pin-sign-trail",    name:"Trail arrow",   ink:"#fff9dc", paper:"#813715", accent:"#ffdf8f", sign:"pin-teak"},
+  {id:"pin-sign-lagoon",   name:"Lagoon boards", ink:"#fffdea", paper:"#006569", accent:"#c0fff7", sign:"pin-glass"},
+  {id:"pin-sign-park",     name:"Park enamel",   ink:"#ffffff", paper:"#074d36", accent:"#f0fedd", sign:"pin-frond"},
+  {id:"pin-sign-swing",    name:"Rope swing",    ink:"#42200e", paper:"#ffd980", accent:"#793715", sign:"pin-habitat"},
+  {id:"pin-sign-fale",     name:"Fale stop",     ink:"#fff6cd", paper:"#492018", accent:"#ffc660", sign:"pin-clay"},
+  {id:"pin-sign-harbour",  name:"Harbour blue",  ink:"#fff9de", paper:"#0c2753", accent:"#f7c75a", sign:"pin-brass"},
+  {id:"pin-sign-drift",    name:"Driftwood",     ink:"#133c50", paper:"#fff7de", accent:"#ac421f", sign:"pin-rope"},
+  {id:"pin-sign-lava",     name:"Lava carving",  ink:"#ffedca", paper:"#302e33", accent:"#fdb266", sign:"pin-lava", etched:true},
+  {id:"pin-sign-brass",    name:"Old brass",     ink:"#252b24", paper:"#efc476", accent:"#61421e", sign:"pin-nacre"},
+  {id:"pin-sign-market",   name:"Night market",  ink:"#ffffef", paper:"#142335", accent:"#ffc859", sign:"pin-snapshot", etched:true},
 ];

@@ -2,6 +2,7 @@ import {STUDIO_MARKERS} from "./studio-marker-catalog.js";
 import {visitorServices} from "./visitor-services.js";
 import {naturalMarker} from "./studio-natural-markers.js";
 import "./studio-markers.css";
+import "./studio-signs.css";
 
 // Each type has a cut-paper silhouette, a second plane of colour and engraved
 // highlights. A separate stroke drawing keeps the fine-line styles legible.

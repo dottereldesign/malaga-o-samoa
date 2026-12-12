@@ -304,8 +304,12 @@ function tool(type,{id,ink,paper}) {
 
 export function naturalMarker(type,style,art) {
   const {id} = style;
-  if (type.startsWith("studio-")) return tool(type,style);
-  const picture = materials[id] ? materials[id](type,art) : panorama(type,art,id);
+  if (type.startsWith("studio-")) return tool(type,{...style,id:style.sign ?? id});
+  // Signs share their backing with the cluster count. Fit the inlay into
+  // the same printable area, independent of the shape of the board.
+  const picture = style.sign
+    ? inlay(type,art,3,3,34,style.ink,style.accent,style.paper,"#140a0666","#fff9dc55",style.etched)
+    : materials[id] ? materials[id](type,art) : panorama(type,art,id);
   const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd">${picture}</svg>`;
-  return `<img class="studio-symbol natural-pin" width="36" height="36" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml,${encodeURIComponent(source)}">`;
+  return `<img class="studio-symbol ${style.sign ? "sign-symbol" : "natural-pin"}" width="36" height="36" alt="" aria-hidden="true" draggable="false" src="data:image/svg+xml,${encodeURIComponent(source)}">`;
 }

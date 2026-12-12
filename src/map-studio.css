@@ -238,7 +238,8 @@
 .studio-collections {
   margin: 0 14px 12px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
   border-bottom: 1px solid #d7dfda;
 }
 .studio-collections button {
@@ -255,6 +256,11 @@
   margin-bottom: -1px;
 }
 .studio-collections small { font-variant-numeric: tabular-nums; font-weight: 500; }
+.studio-collections:has(button:nth-child(3):not([hidden])) button {
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
 .studio-collections [aria-pressed=true] { color: #006443; border-bottom-color: currentColor; }
 .studio-collections button:focus-visible { outline-offset: -3px; }
 .studio-collections button:hover { color: #006443; }
