@@ -1440,6 +1440,13 @@ test("onboarding tones match their previews and choosing a language plays one ti
       window.pitches.push(this.frequency.value);
       return start.apply(this,args);
     };
+    const startSample = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (args.length === 3) {
+        window.pitches.push([this.playbackRate.value, this.buffer.duration, args[1], args[2]]);
+      }
+      return startSample.apply(this,args);
+    };
   });
   await page.goto("./");
   async function pitches(button) {
@@ -1453,19 +1460,25 @@ test("onboarding tones match their previews and choosing a language plays one ti
   const panel = page.locator("#tour-language [data-tone-picker]");
   await panel.locator("summary").click();
   await expect(panel.locator('optgroup:not([label="Original sounds"]) option')).toHaveCount(50);
-  await expect(panel.getByLabel("Sound set")).toHaveValue("Glaze click");
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Glass 002");
   expect(await pitches(panel.locator("[data-audition=welcome]"))).toEqual(welcome);
   await panel.getByLabel("Sound set").selectOption("Porcelain");
   await panel.getByRole("button",{name:"Previous console sound"}).click();
-  await expect(panel.getByLabel("Sound set")).toHaveValue("Last credit");
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Mouth 54");
   await panel.getByRole("button",{name:"Next console sound"}).click();
-  await expect(panel.getByLabel("Sound set")).toHaveValue("Glaze click");
-  await panel.getByLabel("Sound set").selectOption("Crystal cursor");
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Glass 002");
+  await page.evaluate(() => { window.pitches = []; });
+  await panel.getByLabel("Sound set").selectOption("Select 003");
+  // Selecting a new bank auditions Next after the WAV has decoded.
+  await expect.poll(() => page.evaluate(() => window.pitches.some(
+    cue => Array.isArray(cue) && cue[0] === 1 && cue[2] > 0
+  ))).toBe(true);
   const forward = await pitches(panel.locator("[data-audition=next]"));
   const backward = await pitches(panel.locator("[data-audition=tour-back]"));
   const finish = await pitches(panel.locator("[data-audition=finish]"));
   expect(backward).not.toEqual(forward);
-  expect(finish.length).toBeGreaterThan(forward.length);
+  expect(forward[0][0]).toBe(1);
+  expect(finish).not.toEqual(forward);
   await page.locator(".language-trigger").click();
   expect(await pitches(page.locator(".language-popup button[lang=en]"))).toHaveLength(1);
   expect(await pitches(next)).toEqual(forward);
@@ -1478,7 +1491,7 @@ test("onboarding tones match their previews and choosing a language plays one ti
   expect(await pitches(next)).toEqual(finish);
   await page.getByRole("button",{name:"Settings"}).click();
   await page.locator("#dialog [data-tone-picker] summary").click();
-  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Crystal cursor");
+  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Select 003");
 });
 
 test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {

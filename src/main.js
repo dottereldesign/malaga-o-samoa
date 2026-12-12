@@ -414,6 +414,10 @@ const creditGroups = () => [
     byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,
   ])],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
+  ["Menu audio", [
+    ["Kenney", "https://kenney.nl/assets/interface-sounds", "Interface Sounds · CC0 1.0. Edited for length and volume."],
+    ["Little Robot Sound Factory", "https://www.littlerobotsoundfactory.com", `${link("https://lpc.opengameart.org/content/ui-sound-effects-library", "UI Sound Effects Library")} · ${link("https://creativecommons.org/licenses/by/3.0/", "CC BY 3.0")}. Trimmed, mixed to mono and level-adjusted. Playback pitch varies by action.`],
+  ]],
   ["Artwork & icons", [
     ["Circle Flags by HatScripts", "https://github.com/HatScripts/circle-flags", "Language picker flags · MIT"],
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],

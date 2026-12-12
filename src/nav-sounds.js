@@ -1,4 +1,5 @@
-import {consoleTones, originalTones, playTourTone, tourTones} from "./tour-tones.js";
+import {originalTones, playTourTone} from "./tour-tones.js";
+import {loadMenuBank, menuSamples, playMenuSample} from "./menu-samples.js";
 import {readPreference, writePreference} from "./preferences.js";
 
 // A short pitched body and a soft, filtered tap give each control the same tactile character.
@@ -34,20 +35,21 @@ export function setupNavSounds(toggle) {
   let sequence = 0, lastClick = -Infinity, lastControl;
   const toneKey = "malaga-onboarding-tone";
   const savedTone = readPreference(toneKey);
-  let tone = Object.hasOwn(tourTones, savedTone) ? savedTone : consoleTones[0].name;
+  const samplesByName = new Map(menuSamples.map(sample => [sample.name, sample]));
+  let tone = samplesByName.has(savedTone) || Object.hasOwn(originalTones, savedTone) ? savedTone : menuSamples[0].name;
   const pickers = [document.querySelector("#tour-language [data-tone-picker]"),
     toggle.closest(".settings-content").querySelector("[data-tone-picker]")];
   for (const picker of pickers) {
     picker.append(document.querySelector("#tone-controls").content.cloneNode(true));
     const select = picker.querySelector("select");
     let group;
-    consoleTones.forEach(({name, group:label}, index) => {
+    menuSamples.forEach(({name, group:label}, index) => {
       if (group?.label !== label) {
         group = document.createElement("optgroup");
         group.label = label;
         select.append(group);
       }
-      group.append(new Option(`${index + 1}/${consoleTones.length} · ${name}`, name));
+      group.append(new Option(`${index + 1}/${menuSamples.length} · ${name}`, name));
     });
     const originals = document.createElement("optgroup");
     originals.label = "Original sounds";
@@ -57,9 +59,9 @@ export function setupNavSounds(toggle) {
     for (const button of picker.querySelectorAll("[data-tone-step]")) {
       button.onclick = () => {
         const direction = Number(button.dataset.toneStep);
-        const index = consoleTones.findIndex(option => option.name === tone);
+        const index = menuSamples.findIndex(option => option.name === tone);
         const from = index < 0 && direction < 0 ? 0 : index;
-        select.value = consoleTones[(from + direction + consoleTones.length) % consoleTones.length].name;
+        select.value = menuSamples[(from + direction + menuSamples.length) % menuSamples.length].name;
         select.dispatchEvent(new Event("change", {bubbles:true}));
       };
     }
@@ -92,11 +94,20 @@ export function setupNavSounds(toggle) {
       }
       if (context.state !== "running") await context.resume();
       const now = context.currentTime;
-      if (!toggle.checked || request !== sequence || (control === lastControl && now - lastClick < .055)) return;
+      if (!toggle.checked || request !== sequence) return;
+      // Leaflet can forward a keyboard activation as a second click.
+      if (control === lastControl && now - lastClick < .055 && control.matches(".leaflet-marker-icon")) return;
       lastClick = now;
       lastControl = control;
       if (["welcome","next","tour-back","finish"].includes(kind)) {
-        playTourTone(context, output, tone, kind === "tour-back" ? "back" : kind);
+        const action = kind === "tour-back" ? "back" : kind;
+        const sample = samplesByName.get(tone);
+        if (sample) {
+          const buffer = await loadMenuBank(context, sample.bank);
+          if (toggle.checked && request === sequence) playMenuSample(context, output, buffer, sample, action);
+        } else {
+          playTourTone(context, output, tone, action);
+        }
         return;
       }
       const { from, to, duration, level } = clicks[kind];

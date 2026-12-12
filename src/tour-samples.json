@@ -1,0 +1,77 @@
+[
+  {
+    "group": "Glass & plucks", "bank": "glass",
+    "clips": [
+      ["glass_002", 0, 6199],
+      ["glass_001", 6679, 13629],
+      ["glass_004", 20788, 33487],
+      ["glass_003", 54755, 6060],
+      ["glass_005", 61295, 4661],
+      ["glass_006", 66436, 5274],
+      ["pluck_001", 72190, 5167],
+      ["pluck_002", 77837, 7760],
+      ["drop_001", 86077, 5682],
+      ["drop_002", 92239, 9550]
+    ]
+  },
+  {
+    "group": "Menu selects & confirms", "bank": "select",
+    "clips": [
+      ["select_001", 0, 2806],
+      ["select_002", 3286, 2540],
+      ["select_003", 6306, 11035],
+      ["select_004", 17821, 11022],
+      ["select_005", 29323, 11115],
+      ["select_006", 40918, 11006],
+      ["select_007", 52404, 2644],
+      ["select_008", 55528, 2443],
+      ["confirmation_001", 58451, 14140],
+      ["confirmation_002", 73071, 25914],
+      ["confirmation_003", 99465, 15534],
+      ["confirmation_004", 115479, 23649],
+      ["open_001", 139608, 7098],
+      ["open_002", 147186, 15168],
+      ["open_004", 162834, 15572]
+    ]
+  },
+  {
+    "group": "Soft & mechanical clicks", "bank": "switch",
+    "clips": [
+      ["Click_Soft_00", 0, 43663],
+      ["Click_Soft_01", 44143, 9344],
+      ["Click_Soft_02", 53967, 23462],
+      ["Click_Mechanical_00", 77909, 24420],
+      ["Click_Mechanical_01", 102809, 23040],
+      ["Click_Standard_00", 126329, 10116],
+      ["Click_Standard_02", 136925, 3118],
+      ["Click_Standard_04", 140523, 5321],
+      ["Click_Sharp_00", 146324, 17333],
+      ["Click_Heavy_00", 164137, 68379]
+    ]
+  },
+  {
+    "group": "Electronic clicks", "bank": "electronic",
+    "clips": [
+      ["Click_Electronic_00", 0, 11050],
+      ["Click_Electronic_01", 11530, 3326],
+      ["Click_Electronic_02", 15336, 4428],
+      ["Click_Electronic_04", 20244, 15225],
+      ["Click_Electronic_06", 35949, 21049],
+      ["Click_Electronic_08", 57478, 25675],
+      ["Click_Electronic_10", 83633, 4149],
+      ["Click_Electronic_12", 88262, 10510],
+      ["Click_Electronic_14", 99252, 9000],
+      ["Click_Electronic_16", 108732, 17425]
+    ]
+  },
+  {
+    "group": "Mouth percussion", "bank": "mouth",
+    "clips": [
+      ["Mouth_01", 0, 3013],
+      ["Mouth_07", 3493, 2846],
+      ["Mouth_16", 6819, 3569],
+      ["Mouth_33", 10868, 3283],
+      ["Mouth_54", 14631, 3093]
+    ]
+  }
+]
