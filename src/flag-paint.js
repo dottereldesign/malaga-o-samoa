@@ -57,7 +57,6 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   function play() {
     cancelAnimationFrame(frame);
     active = true;
-    layer.parentElement.classList.add("framing-flag");
     layer.hidden = false;
     canvas.hidden = alreadyPainted || !ctx || reducedMotion.matches;
     if (!canvas.hidden) {
@@ -78,12 +77,23 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   function onMotionChange() { if (active) play(); }
   reducedMotion.addEventListener("change", onMotionChange);
   let timer;
-  // The audio gate already provides a lead-in. Start the worker then so
-  // first paint and the initial tap have no flag preparation to compete with.
-  radioStarted.then(delay => {
+  radioStarted.then(async mode => {
     if (stopped) return;
-    timer = setTimeout(play, alreadyPainted ? 0 : delay);
-    if (delay > 0) warmField();
+    const loader = layer.parentElement;
+    loader.classList.add("framing-flag");
+    if (alreadyPainted) return play();
+    warmField();
+    // Keep the existing no-tap lead-in for visitors with the radio turned off.
+    if (mode === "automatic") {
+      timer = setTimeout(play, 3000);
+      return;
+    }
+    // Wait for both letterbox panels, including if reduced motion cancels
+    // their transitions. The flag is ready on the very next paint.
+    const bars = loader.querySelector(".loader-letterbox");
+    const motions = bars.getAnimations({subtree:true});
+    await Promise.allSettled(motions.map(animation => animation.finished));
+    if (!stopped) play();
   });
   return {
     stop() {

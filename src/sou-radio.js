@@ -37,7 +37,7 @@ const tracks = [...vocalTracks, {
   src: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a6/Samoa_Tula%CA%BBi.ogg/Samoa_Tula%CA%BBi.ogg.mp3",
 }];
 
-export function setupRadio(player, enabled) {
+export function setupRadio(player, enabled, preparePulse) {
   const audio = new Audio();
   audio.preload = "none";
   const play = player.querySelector(".radio-play");
@@ -61,19 +61,21 @@ export function setupRadio(player, enabled) {
   let releaseIntro;
   const firstPlayback = new Promise(resolve => { releaseIntro = resolve; });
   const logo = document.querySelector(".logo-start");
-  function allowIntro(delay) {
+  const pulse = enabled.checked && preparePulse(logo);
+  let pulseDone = Promise.resolve();
+  function allowIntro(mode) {
     if (!releaseIntro) return;
     record("radio","ready",enabled.checked ? "ok" : "cancelled");
-    if (delay > 0) logo.closest("#portrait-loader").classList.add("framing-flag");
     logo.disabled = true;
     unlock.inert = true;
-    releaseIntro(delay);
+    releaseIntro(mode);
     releaseIntro = null;
   }
   unlock.querySelector("[data-radio-silent]").onclick = () => {
     enabled.checked = false;
     stop();
-    allowIntro(0);
+    unlock.inert = true;
+    pulseDone.then(() => allowIntro("silent"));
   };
   retry.onclick = () => start();
   logo.classList.toggle("awaiting-tap", enabled.checked);
@@ -81,7 +83,10 @@ export function setupRadio(player, enabled) {
   logo.onclick = () => {
     record("welcome","logo-tap");
     clearTimeout(hintTimer);
+    logo.disabled = true;
     logo.classList.remove("awaiting-tap", "show-hint");
+    pulseDone = pulse();
+    // Load the player in the tap gesture while the light plays.
     start();
   };
   function sync() {
@@ -156,7 +161,8 @@ export function setupRadio(player, enabled) {
         if (token !== generation) return;
         record("radio","audio-ready");
         if (releaseIntro) {
-          widget.getVolume(volume => {
+          widget.getVolume(async volume => {
+            await pulseDone;
             if (token !== generation) return;
             normalVolume = volume;
             widget.setVolume(0);
@@ -179,12 +185,12 @@ export function setupRadio(player, enabled) {
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
           if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
-          // Cue the bars near the end of the fade, using playback time.
-          if (releaseIntro && progress.currentPosition >= 2200) {
+          // The first advancing sample starts the fade and the bars together.
+          if (releaseIntro) {
             clearTimeout(timeout);
             record("radio","audio-progress");
             playback();
-            allowIntro(2000);
+            allowIntro("music");
           }
           const fraction = Math.min(1, progress.currentPosition / 2400);
           const gain = fraction * fraction * (3 - 2 * fraction);
@@ -229,6 +235,6 @@ export function setupRadio(player, enabled) {
     if (enabled.checked) start();
   };
   sync();
-  if (!enabled.checked) allowIntro(3000);
+  if (!enabled.checked) allowIntro("automatic");
   return firstPlayback;
 }

@@ -13,9 +13,10 @@ function strip(width, period, drawing, y = 813) {
 
 const doubleGleam = strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>');
 
-function armWarmPulse(logo, portrait) {
+export function prepareWarmPulse(logo) {
+  const portrait = logo.querySelector(".loader-portrait");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!logo.classList.contains("awaiting-tap") || motion.matches) return;
+  if (motion.matches) return async () => {};
   // Prepare only the three masks used by #219 while the logo awaits a tap.
   const source = portraitSource().then(data => {
     const layers = pulseLayers(480,data);
@@ -27,17 +28,17 @@ function armWarmPulse(logo, portrait) {
     }
     return layers;
   }).catch(() => null);
-  logo.addEventListener("click", async () => {
+  return async () => {
     if (motion.matches) return;
     // The radio handler just released the CSS gleam. Anchor all light masks
     // to this same tap even if the SVG takes another frame to load.
-    const tapTime = document.timeline.currentTime;
-    const [gleam] = portrait.querySelector(".lens-drift").getAnimations();
-    if (gleam && tapTime != null) gleam.startTime = tapTime;
+    const tapTime = performance.now();
     const masks = [], animations = [];
     const stop = () => animations.forEach(animation => animation.cancel());
     let timeout;
     try {
+      const [gleam] = portrait.querySelector(".lens-drift").getAnimations();
+      if (gleam) gleam.startTime = tapTime;
       // Skip a late decorative layer to keep playback in sync.
       const layers = await Promise.race([source, new Promise(resolve => {
         timeout = setTimeout(() => resolve(null), 300);
@@ -61,7 +62,7 @@ function armWarmPulse(logo, portrait) {
           return warmPulse(t)[name] * Math.min(1,t/.09,(1-t)/.15);
         });
         const animation = canvas.animate({opacity},pulseSeconds*1000);
-        if (tapTime != null) animation.startTime = tapTime;
+        animation.startTime = tapTime;
         animations.push(animation);
       }
       await Promise.allSettled(animations.map(animation => animation.finished));
@@ -71,9 +72,12 @@ function armWarmPulse(logo, portrait) {
     } finally {
       clearTimeout(timeout);
       motion.removeEventListener("change",stop);
-      for (const canvas of masks) canvas.remove();
+      for (const canvas of masks) {
+        canvas.remove();
+        canvas.width = canvas.height = 0;
+      }
     }
-  },{once:true});
+  };
 }
 
 export function startLoader(radioStarted) {
@@ -94,7 +98,6 @@ export function startLoader(radioStarted) {
 
   art.insertAdjacentHTML("beforeend", '<g fill="white">' + doubleGleam + '</g>');
   const portrait = loader.querySelector(".loader-portrait");
-  armWarmPulse(loader.querySelector(".logo-start"),portrait);
   const headerPortrait = portrait.cloneNode(true);
   headerPortrait.setAttribute("class", "header-portrait");
   headerPortrait.setAttribute("aria-hidden", "true");

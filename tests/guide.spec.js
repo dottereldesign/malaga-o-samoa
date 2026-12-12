@@ -36,7 +36,7 @@ async function mockRadioPlayback(page) {
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
 }
 
-test("Sou Radio starts with one quick warm pulse and continuous Double Gleam together", async ({page}) => {
+test("Sou Radio waits for the simultaneous warm pulse and gleam, then frames the flag with the music", async ({page}) => {
   await mockRadioPlayback(page);
   await page.goto("./");
   const logo = page.getByRole("button",{name:"Tap to start"});
@@ -62,7 +62,9 @@ test("Sou Radio starts with one quick warm pulse and continuous Double Gleam tog
     expect(layer.iterations).toBe(1);
     expect(layer.drift).toBeLessThan(1);
   }
-  await page.waitForFunction(() => window.volumeAtStart === 0);
+  await page.waitForFunction(() => !!window.sendPosition);
+  expect(await page.evaluate(() => window.volumeAtStart)).toBeUndefined();
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
   await expect(gleam).toBeVisible();
   await expect(gleam).toHaveCSS("animation-name","lens-travel");
   expect(await portrait.boundingBox()).toEqual(initial);
@@ -79,10 +81,25 @@ test("Sou Radio starts with one quick warm pulse and continuous Double Gleam tog
   }
   await pulse.evaluateAll(layers => layers.forEach(layer => layer.getAnimations()[0].play()));
   await expect(pulse).toHaveCount(0);
+  await page.waitForFunction(() => window.volumeAtStart === 0);
   await expect(gleam).toBeVisible();
   await expect(gleam).toHaveCSS("animation-name","lens-travel");
   expect(await portrait.boundingBox()).toEqual(initial);
   await expect(page.locator(".loader-flag")).toBeHidden();
+  await page.evaluate(() => window.sendPosition(50));
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  const bars = page.locator(".loader-letterbox");
+  const count = await bars.evaluate(el => {
+    const motions=el.getAnimations({subtree:true});
+    motions.forEach(animation => animation.pause());
+    return motions.length;
+  });
+  expect(count).toBe(2);
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await bars.evaluate(el => el.getAnimations({subtree:true})[0].finish());
+  await expect(page.locator(".loader-flag")).toBeHidden();
+  await bars.evaluate(el => el.getAnimations({subtree:true}).forEach(animation => animation.finish()));
+  await expect(page.locator(".loader-flag")).toBeVisible();
 });
 
 test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
@@ -109,23 +126,14 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   expect(await page.evaluate(() => window.volumeAtStart)).toBe(0);
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.evaluate(() => window.sendPosition(100));
-  await page.clock.fastForward(2000);
-  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
-  await expect(page.locator(".loader-flag")).toBeHidden();
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  await expect(page.locator(".loader-flag")).toBeVisible();
   await page.evaluate(() => window.sendPosition(1200));
   expect(await page.evaluate(() => window.radioVolume)).toBe(40);
-  await page.evaluate(() => window.sendPosition(2199));
-  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
-  await page.evaluate(() => window.sendPosition(2200));
-  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
   await page.evaluate(() => window.sendPosition(2400));
   expect(await page.evaluate(() => window.radioVolume)).toBe(80);
   expect(await page.locator(".loader-letterbox").evaluate(el =>
     getComputedStyle(el,"::before").transitionProperty)).toBe("none");
-  await page.clock.fastForward(1900);
-  await expect(page.locator(".loader-flag")).toBeHidden();
-  await page.clock.fastForward(100);
-  await expect(page.locator(".loader-flag")).toBeVisible();
 });
 
 for (const viewport of [{width:390,height:844}, {width:568,height:320}]) {
