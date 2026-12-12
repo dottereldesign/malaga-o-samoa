@@ -111,25 +111,58 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
   await page.goto("./");
   await enterGuide(page);
   await waitForMap(page);
+  const alignment = () => page.evaluate(() => {
+    const land = document.querySelector("#map .leaflet-image-layer").getBoundingClientRect();
+    const water = document.querySelector(".studio-natural img").getBoundingClientRect();
+    // Compare the actual wave image, including its CSS crop and transform.
+    return Math.max(
+      Math.abs(water.left + water.width/2 - land.left - land.width/2),
+      Math.abs(water.top + water.height/2 - land.top - land.height/2),
+      Math.abs(water.width - land.width*1.25),
+      Math.abs(water.height - land.height*3.125),
+    );
+  });
   const checkSurface = async () => {
     await expect(page.locator(".studio-surface")).toHaveCount(1);
     await expect(page.locator(".studio-natural.ready img")).toBeVisible();
     await expect.poll(() => page.evaluate(() => {
       const frame = document.getElementById("map").getBoundingClientRect();
-      const sea = document.querySelector(".studio-natural img").getBoundingClientRect();
-      return sea.left <= frame.left && sea.top <= frame.top &&
-        sea.right >= frame.right && sea.bottom >= frame.bottom;
+      const surface = document.querySelector(".studio-natural");
+      const sea = surface.getBoundingClientRect();
+      const outer = getComputedStyle(surface,"::before");
+      const dx = (parseFloat(outer.width) - sea.width) / 2;
+      const dy = (parseFloat(outer.height) - sea.height) / 2;
+      return outer.visibility === "visible" && outer.backgroundRepeat === "no-repeat" &&
+        sea.left-dx <= frame.left && sea.top-dy <= frame.top &&
+        sea.right+dx >= frame.right && sea.bottom+dy >= frame.bottom;
     })).toBe(true);
+    expect(await alignment()).toBeLessThan(.5);
   };
   await checkSurface();
   const sea = page.locator(".studio-natural");
   const shimmer = () => sea.evaluate(el => getComputedStyle(el,"::after").animationName);
   expect(await shimmer()).toBe("none");
   const start = await sea.boundingBox();
+  await page.mouse.move(100,290);
+  await page.mouse.down();
+  await page.mouse.move(235,333,{steps:10});
+  await expect.poll(async () => (await sea.boundingBox()).x - start.x).toBeGreaterThan(90);
+  expect(await alignment()).toBeLessThan(.5);
+  await page.mouse.up();
   await page.locator('[data-island="Savaiʻi"]').click();
   await checkSurface();
   await expect.poll(() => sea.boundingBox()).not.toEqual(start);
   await page.setViewportSize({width:360,height:990});
+  await checkSurface();
+  await page.mouse.move(180,440);
+  for (let i=0; i<3; i++) {
+    const before = (await sea.boundingBox()).width;
+    if (before < 160) break;
+    await page.mouse.wheel(0,900);
+    await expect.poll(async () => (await sea.boundingBox()).width).toBeLessThan(before);
+    await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  }
+  await expect.poll(async () => (await sea.boundingBox()).width).toBeLessThan(160);
   await checkSurface();
   await page.locator("#locate").click();
   await expect(page.locator("#map .leaflet-popup")).toBeVisible();
@@ -185,6 +218,11 @@ test("Map studio previews and combines all twenty looks offline and restores the
     await waitForMap(page);
     if (i >= 10) {
       await expect(page.locator(".studio-natural.ready img")).toHaveCount(1);
+      await page.locator(".studio-natural").evaluate(async el => {
+        const image = new Image();
+        image.src = getComputedStyle(el,"::before").backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
+        await image.decode();
+      });
       await expect(page.locator(".studio-glints")).toHaveCount(0);
       await expect(page.locator(".studio-current span")).toHaveText(Array(3).fill((i+1) + " / 20"));
       await expect(page.locator("#map .leaflet-image-layer")).not.toHaveAttribute("src",/canopy.webp$/);

@@ -28,6 +28,7 @@ export const STUDIO_OCEANS = [
 function ocean([key, name, color, light], natural) {
   return {
     id: "sea-" + key, name, color, ink: light ? "#062f36" : "#fff8e9", natural,
+    offshore: natural ? directory + "offshore-" + key + ".webp" : null,
     url: directory + key + ".webp", thumb: directory + "thumbs/" + key + ".webp",
   };
 }

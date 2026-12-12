@@ -6,25 +6,30 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const target = new URL("../public/assets/map-studio/ocean/", import.meta.url);
 const keys = ["pacific","lagoon","reef","trades","azure","mist","emerald","copper","twilight","midnight","light-spindrift"];
-const requested = process.argv.slice(2);
+const offshoreOnly = process.argv.includes("--offshore");
+const requested = process.argv.slice(2).filter(arg => arg !== "--offshore");
 await mkdir(new URL("thumbs/",target), {recursive:true});
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   for (const key of keys) {
     if (requested.length && !requested.includes(key)) continue;
-    const {image, thumbnail} = await page.evaluate(render, {key, seed:158631 + 293131*keys.indexOf(key)});
-    const bytes = Buffer.from(image.split(",")[1],"base64");
-    await writeFile(new URL(key+".webp",target),bytes);
-    if (thumbnail) {
-      const thumb = Buffer.from(thumbnail.split(",")[1],"base64");
-      await writeFile(new URL("thumbs/"+key+".webp",target),thumb);
+    for (const offshore of [false,true]) {
+      if ((!offshore && offshoreOnly) || (offshore && key === "light-spindrift")) continue;
+      const name = (offshore ? "offshore-" : "") + key;
+      const {image, thumbnail} = await page.evaluate(render, {key, offshore, seed:158631 + 293131*keys.indexOf(key)});
+      const bytes = Buffer.from(image.split(",")[1],"base64");
+      await writeFile(new URL(name+".webp",target),bytes);
+      if (thumbnail) {
+        const thumb = Buffer.from(thumbnail.split(",")[1],"base64");
+        await writeFile(new URL("thumbs/"+key+".webp",target),thumb);
+      }
+      console.log(name, Math.round(bytes.length / 1024), "KiB");
     }
-    console.log(key, Math.round(bytes.length / 1024), "KiB");
   }
 } finally { await browser.close(); }
 
-function render({key,seed}) {
+function render({key,seed,offshore}) {
   // Dark water, transmitted light, sky reflection, sun, wind heading, wave scale,
   // roughness and the horizontal position, slope and spread of the light path.
   const settings = {
@@ -42,7 +47,7 @@ function render({key,seed}) {
   };
   const [deep,transmit,sky,sun,wind,scale,rough,cx,dx,span] = settings[key];
   const detail = key==="light-spindrift";
-  const width=detail ? 704 : 1152, height=width*1.5;
+  const width=detail ? 704 : offshore ? 960 : 1152, height=width*1.5;
   const canvas=document.createElement("canvas");
   canvas.width=width;
   canvas.height=height;
@@ -172,7 +177,9 @@ function render({key,seed}) {
       case "reef": {
         const fine=noise(x*49+.87*a,y*52+.62*b1);
         const reefBand=.58*Math.sin(4.3*x+2.5*y+.25)+.22*Math.sin(5.3*y-6.1*x);
-        const shelf=reefBand+.26*a+.087*b1+.048*c+.035*fine+.015*spray;
+        // The coastal shelf gives way to deeper water away from the islands.
+        const openSea=offshore ? step((Math.hypot(x-.5,y-.75)-.85)/.52) : 0;
+        const shelf=blend(reefBand,-.56,openSea)+.26*a+.087*b1+.048*c+.035*fine+.015*spray;
         const shallows=step((shelf+.13)*2.1);
         water(deep,transmit,.17+.58*shallows+.24*base+.12*a);
         tint(0x49e5ce,.75*step((shelf-.14)*2.44));
@@ -248,8 +255,25 @@ function render({key,seed}) {
     pixels[index+2]=b+grain;
     pixels[index+3]=255;
   }
-  for(let j=0,k=0;j<height;j++)for(let i=0;i<width;i++,k+=4)paint(i/width,j/width,k);
+  // Continue the same wave field five times farther at lower resolution.
+  // A soft opening in the middle reveals the sharp near-shore image.
+  for(let j=0,k=0;j<height;j++)for(let i=0;i<width;i++,k+=4) {
+    if (!offshore) { paint(i/width,j/width,k); continue; }
+    const x=((i+.5)/width-.5)*5+.5, y=((j+.5)/width-.75)*5+.75;
+    const edge=((2*x-1)**4+((y-.75)/.75)**4)**.25;
+    if (edge < .6) continue;
+    // Resolve fine crests into distant light instead of isolated bright
+    // pixels. Only the offline generator pays for the extra samples.
+    let red=0,green=0,blue=0;
+    for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+      paint(x+u*5/(3*width),y+v*5/(3*width),k);
+      red+=pixels[k];green+=pixels[k+1];blue+=pixels[k+2];
+    }
+    pixels[k]=red/9;pixels[k+1]=green/9;pixels[k+2]=blue/9;
+    pixels[k+3]=Math.round(255*step((edge-.6)/.38));
+  }
   ctx.putImageData(frame,0,0);
+  if(offshore)return {image:canvas.toDataURL("image/webp",.68)};
   // Let highly textured wind fields spend more of the byte budget on
   // directional wave shapes than on individual grains.
   let image=canvas.toDataURL("image/webp",.77);

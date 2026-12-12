@@ -30,26 +30,42 @@
   transform-origin: top left;
   z-index: 0;
 }
-.leaflet-container .studio-surface.studio-natural img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* Project the 2:3 sea over the 5:3 island artwork. Both water images and
+   the glints share the island midpoint at every zoom and viewport size. */
+.leaflet-container .studio-surface.studio-natural img, .studio-natural::before, .studio-natural::after {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 125%;
+  height: 312.5%;
+}
+.studio-natural img {
   opacity: 0;
 }
-.leaflet-container .studio-surface.studio-natural.ready img { opacity: 1; }
+.studio-natural.ready img { opacity: 1; }
+.studio-natural::before {
+  content: "";
+  z-index: 1;
+  /* The offshore continuation spans five times the near field, covering
+     even the tallest app viewport at minimum zoom without tiling. */
+  width: 625%;
+  height: 1562.5%;
+  background: var(--offshore) center / 100% 100% no-repeat;
+  visibility: hidden;
+}
+.studio-natural.ready::before { visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
   .studio-natural img { transition: opacity 190ms ease-out; }
   .studio-natural.ready::after {
     content: "";
-    position: absolute;
-    inset: 0;
-    background: var(--spindrift) center / cover no-repeat;
+    background: var(--spindrift) center / 100% 100% no-repeat;
     animation: studio-spindrift 9s ease-in-out infinite alternate;
   }
 }
 @keyframes studio-spindrift {
-  0% { opacity: .07; transform: translate(0, 0); }
+  0% { opacity: .07; }
   40% { opacity: .49; }
   70% { opacity: .18; }
-  100% { opacity: .38; transform: translate(3px, -1px); }
+  100% { opacity: .38; }
 }
