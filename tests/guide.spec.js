@@ -1058,24 +1058,30 @@ test("language selection follows the flag and persists across reloads", async ({
   await expect(page.locator(".language-flag")).toHaveAttribute("src", /ws\.svg$/);
 });
 
-test("language picker styles cycle independently of the selected language", async ({page}) => {
+test("language flag sizes cycle independently of the selected language", async ({page}) => {
   await page.setViewportSize({width:320,height:568});
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
   await startWelcome(page, false);
   const section = page.locator("#tour-language");
   const select = section.locator(".language-trigger");
-  const nextStyle = section.getByRole("button",{name:"Next flag pack"});
+  const nextStyle = section.getByRole("button",{name:"Next flag size"});
   const seen = new Set();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 5; i++) {
     seen.add(await section.locator("output").innerText());
+    const pill = await select.boundingBox();
+    const flag = await section.locator(".language-flag").boundingBox();
+    const arrow = await section.locator(".language-chevron").boundingBox();
+    expect(flag.width).toBe(flag.height);
+    expect(flag.width).toBe([36,40,44,28,32][i]);
+    expect(flag.x - pill.x).toBeCloseTo(pill.x + pill.width - arrow.x - arrow.width);
     await expect(select).toBeInViewport();
     await nextStyle.click();
   }
-  expect(seen.size).toBe(10);
-  await expect(section.locator("output")).toHaveText("1/10 · Flagpack");
-  await section.getByRole("button",{name:"Previous flag pack"}).press("Enter");
-  await expect(section.locator("output")).toHaveText("10/10 · Noto Waved");
+  expect(seen.size).toBe(5);
+  await expect(section.locator("output")).toHaveText("3/5 · 36px");
+  await section.getByRole("button",{name:"Previous flag size"}).press("Enter");
+  await expect(section.locator("output")).toHaveText("2/5 · 32px");
   await expect(select).toHaveText("English");
   await select.press("Space");
   await page.keyboard.press("ArrowDown");
@@ -1083,12 +1089,12 @@ test("language picker styles cycle independently of the selected language", asyn
   await expect(select).toHaveText("Gagana Samoa");
   await page.reload();
   await startWelcome(page,false);
-  await expect(section.locator("output")).toHaveText("10/10 · Noto Waved");
+  await expect(section.locator("output")).toHaveText("2/5 · 32px");
   await expect(select).toHaveText("Gagana Samoa");
 });
 
 test("the open language pill fits all ten choices on portrait phones", async ({page}) => {
-  await page.addInitScript(() => localStorage.setItem("malaga-language-flag-pack","Circle Flags"));
+  await page.addInitScript(() => localStorage.setItem("malaga-language-flag-size","44px"));
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
   await startWelcome(page,false);
@@ -1096,8 +1102,8 @@ test("the open language pill fits all ten choices on portrait phones", async ({p
   await expect(trigger).toHaveCSS("background-color","rgb(255, 255, 255)");
   await trigger.click();
   const popup = page.locator(".language-popup");
-  await expect(page.locator(".language-flag")).toHaveCSS("height","46px");
-  await expect(popup.locator("img").first()).toHaveCSS("height","36px");
+  await expect(page.locator(".language-flag")).toHaveCSS("height","44px");
+  await expect(popup.locator("img").first()).toHaveCSS("height","44px");
   for (const [width,height] of [[320,568],[375,667],[360,740],[390,844],[430,932]]) {
     await page.setViewportSize({width,height});
     await expect.poll(() => popup.evaluate(el => {
@@ -1110,7 +1116,7 @@ test("the open language pill fits all ten choices on portrait phones", async ({p
   }
 });
 
-test("all ten flag packs load offline and the language list opens immediately", async ({page,context}) => {
+test("circle flags load offline and the language list opens immediately", async ({page,context}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -1118,22 +1124,16 @@ test("all ten flag packs load offline and the language list opens immediately", 
   await context.setOffline(true);
   await page.emulateMedia({reducedMotion:"no-preference"});
   const section = page.locator("#tour-language");
-  const packs = new Set();
-  for (let i = 0; i < 10; i++) {
-    await section.locator(".language-trigger").click();
-    const popup = section.locator(".language-popup");
-    await expect(popup).toHaveCSS("animation-name","none");
-    const urls = await popup.locator("img").evaluateAll(async images => {
-      await Promise.all(images.map(img => img.decode()));
-      return images.map(img => img.src);
-    });
-    expect(new Set(urls).size).toBe(9);
-    expect(await section.locator(".language-flag").evaluate(img => img.src)).toBe(urls[0]);
-    packs.add(urls[0]);
-    await page.keyboard.press("Escape");
-    await section.getByRole("button",{name:"Next flag pack"}).click();
-  }
-  expect(packs.size).toBe(10);
+  await section.locator(".language-trigger").click();
+  const popup = section.locator(".language-popup");
+  await expect(popup).toHaveCSS("animation-name","none");
+  const urls = await popup.locator("img").evaluateAll(async images => {
+    await Promise.all(images.map(img => img.decode()));
+    return images.map(img => img.src);
+  });
+  expect(new Set(urls).size).toBe(9);
+  expect(await section.locator(".language-flag").evaluate(img => img.src)).toBe(urls[0]);
+  expect(urls.every(url => url.includes("/circle-flags/"))).toBe(true);
 });
 
 test("six-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {

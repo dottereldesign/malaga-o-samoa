@@ -992,21 +992,22 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .stay-list input { box-sizing: border-box; width: 100%; margin-bottom: .75rem; padding: .75rem; border: 1px solid #aba99f; border-radius: .5rem; font: inherit; }
 #tour-language { margin-block: clamp(0px, calc(24dvh - 150px), 74px) auto; }
 .language-field {
-  --field-bg: #fff; --field-ink: #292826; --field-edge: #c9c8c5; --field-radius: 999px;
+  --flag-inset: 14px; --field-bg: #fff; --field-ink: #292826; --field-edge: #c9c8c5; --field-radius: 999px;
   position: relative; display: block;
 }
+.language-flag, .language-popup img { width: var(--flag-size); height: var(--flag-size); }
 .language-flag {
-  position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%;
+  position: absolute; inset-inline-start: var(--flag-inset); top: 50%; translate: 0 -50%;
   object-fit: contain; pointer-events: none; z-index: 1;
 }
 .language-field :is(select, .language-trigger) {
   text-align: start; appearance: none; width: 100%; min-height: 64px; cursor: pointer;
   border: 1px solid var(--field-edge); border-radius: var(--field-radius);
-  padding: 12px 52px 12px 94px; color: var(--field-ink); background: var(--field-bg);
+  padding: 12px 52px 12px calc(var(--flag-inset) + var(--flag-size) + 12px); color: var(--field-ink); background: var(--field-bg);
   font: 550 1rem var(--sans);
 }
 .language-chevron {
-  position: absolute; inset-inline-end: 14px; top: 50%; translate: 0 -50%;
+  position: absolute; inset-inline-end: var(--flag-inset); top: 50%; translate: 0 -50%;
   border-radius: 50%; background: #efeeec; color: #3b3936; pointer-events: none;
 }
 .language-field select:open + .language-chevron { rotate: 180deg; }
@@ -1022,7 +1023,7 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   .language-field option { min-height: 44px; padding: 4px 10px; gap: 12px; border-radius: 6px; font: 500 1rem var(--sans); }
   .language-field option:checked { background-color: color-mix(in srgb,var(--field-ink) 8%,var(--field-bg)); }
   .language-field option::before {
-    content: ""; flex: none; width: 52px; height: 36px;
+    content: ""; flex: none; width: var(--flag-size); height: var(--flag-size);
     background: var(--flag) center / contain no-repeat;
   }
   .language-field option::checkmark { order: 1; margin-inline-start: auto; }

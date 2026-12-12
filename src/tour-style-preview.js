@@ -1,8 +1,9 @@
 import { icon } from "./icons.js";
 import { readPreference, writePreference } from "./preferences.js";
 
-export function setupStylePreview(controls, choices, key, apply) {
-  let index = Math.max(0, choices.indexOf(readPreference(key)));
+export function setupStylePreview(controls, choices, key, apply, initial = choices[0]) {
+  let index = choices.indexOf(readPreference(key));
+  if (index < 0) index = choices.indexOf(initial);
   function render() {
     apply(choices[index]);
     controls.querySelector("output").textContent = `${index + 1}/${choices.length} · ${choices[index]}`;
