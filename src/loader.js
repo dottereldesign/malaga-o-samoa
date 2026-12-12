@@ -71,6 +71,7 @@ export function startLoader(radioStarted) {
   }
   app.addEventListener("welcome-continue", close);
   function begin(alreadyPainted = false) {
+    loader.classList.remove("framing-flag");
     tour.hidden = false;
     tour.querySelector(".tour-body").inert = true;
     tour.querySelector(".tour-controls").dataset.expanded = "false";

@@ -64,6 +64,7 @@ export function setupRadio(player, enabled) {
   function allowIntro(delay) {
     if (!releaseIntro) return;
     record("radio","ready",enabled.checked ? "ok" : "cancelled");
+    if (delay > 0) logo.closest("#portrait-loader").classList.add("framing-flag");
     logo.disabled = true;
     unlock.inert = true;
     releaseIntro(delay);
@@ -178,7 +179,10 @@ export function setupRadio(player, enabled) {
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
           if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
-          if (releaseIntro) {
+          // The first progress tick is nearly silent during the 2.4s fade.
+          // Cue the bars at half volume using playback time, so buffering
+          // before this point cannot start the visual sequence early.
+          if (releaseIntro && progress.currentPosition >= 1200) {
             clearTimeout(timeout);
             record("radio","audio-progress");
             playback();

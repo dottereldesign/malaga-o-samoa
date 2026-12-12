@@ -6,6 +6,7 @@
 }
 #portrait-loader {
   --flag-width: min(100cqw, 200cqh);
+  --flag-offset: 0px;
   position: absolute;
   inset: 0;
   margin: auto;
@@ -18,11 +19,40 @@
   color: #000;
   font-family: var(--sans);
 }
-.loader-flag {
+.loader-flag, .loader-letterbox {
   position: absolute;
   width: var(--flag-width);
   aspect-ratio: 2;
   pointer-events: none;
+}
+.loader-letterbox::before, .loader-letterbox::after {
+  content: "";
+  position: absolute;
+  inset-inline: calc(50% - 50cqw);
+  background: #000;
+  transition: transform 950ms cubic-bezier(.35,0,.2,1);
+}
+.loader-letterbox::before {
+  bottom: 100%;
+  height: max(0px, calc(50cqh - var(--flag-width) / 4 + var(--flag-offset)));
+  transform: translateY(-100%);
+}
+.loader-letterbox::after {
+  top: 100%;
+  height: max(0px, calc(50cqh - var(--flag-width) / 4 - var(--flag-offset)));
+  transform: translateY(100%);
+}
+.loader-letterbox, .loader-flag, .logo-start, .loader-version, .sou-radio { translate: 0 var(--flag-offset); }
+#portrait-loader.framing-flag:not([inert]) .loader-letterbox::before,
+#portrait-loader.framing-flag:not([inert]) .loader-letterbox::after {
+  transform: translateY(0);
+  transition-duration: 1500ms;
+}
+#portrait-loader.framing-flag .loader-version {
+  color: #d4d4ce;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-letterbox::before, .loader-letterbox::after { transition: none; }
 }
 .loader-version {
   position: absolute;
@@ -34,8 +64,7 @@
 .loader-flag[hidden] + .loader-version,
 #portrait-loader[inert] .loader-version { visibility: hidden; }
 @media (max-height: 480px) and (orientation: landscape) {
-  #portrait-loader { --flag-width: min(100cqw, calc(200cqh - 296px)); }
-  .loader-flag, .logo-start, .loader-version { translate: 0 -60px; }
+  #portrait-loader { --flag-width: min(100cqw, calc(200cqh - 296px)); --flag-offset: -60px; }
 }
 .loader-flag img, .loader-flag canvas {
   display: block;

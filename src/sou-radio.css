@@ -21,6 +21,17 @@
   border-block: 2px solid #292729;
   background: white;
 }
+.framing-flag .radio-face {
+  color: #fff;
+  background: #000;
+  border-color: #666;
+}
+.framing-flag .radio-status, .framing-flag .radio-source { color: #deded8; }
+#app:has(#portrait-loader.framing-flag:not([inert])) .tour-controls[data-expanded="false"] #intro-next {
+  color: #141414;
+  background: #fff;
+  border-color: #fff;
+}
 .radio-wordmark { display: block; font: bold 24px/1.05 Georgia, serif; letter-spacing: -.055em; }
 .radio-status { display: block; font: 500 11px/1.4 var(--sans); }
 .radio-play {
@@ -32,11 +43,10 @@
 .radio-play { border: 1px solid currentColor; border-radius: 50%; width: 34px; height: 34px; }
 .radio-play:disabled { opacity: .55; }
 @media (max-height: 690px) {
-  .loader-flag, .logo-start, .loader-version, .sou-radio { translate: 0 -45px; }
+  #portrait-loader { --flag-offset: -45px; }
 }
 @media (max-height: 480px) {
-  #portrait-loader { --flag-width: min(76cqw, 56cqh); }
-  .loader-flag, .logo-start, .loader-version, .sou-radio { translate: 0 -92px; }
+  #portrait-loader { --flag-width: min(76cqw, 56cqh); --flag-offset: -92px; }
   .radio-face { white-space: nowrap; }
 }
 

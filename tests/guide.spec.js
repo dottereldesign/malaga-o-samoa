@@ -20,9 +20,7 @@ async function wheelZoom(page, delta) {
   await page.mouse.wheel(0, delta);
 }
 
-test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
-  await page.emulateMedia({reducedMotion: "reduce"});
-  await page.clock.install();
+async function mockRadioPlayback(page) {
   await page.route("https://w.soundcloud.com/player/api.js", route => route.fulfill({
     contentType: "application/javascript",
     body: `const Events = {READY:"ready", PLAY:"play", PLAY_PROGRESS:"progress", ERROR:"error", FINISH:"finish"};
@@ -36,6 +34,12 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
       }, {Events})};`,
   }));
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
+}
+
+test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.clock.install();
+  await mockRadioPlayback(page);
   await page.goto("./");
   const gleam = page.locator(".logo-start .lens-drift");
   const hint = page.getByText("Tap to start", {exact:true});
@@ -51,10 +55,17 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   await page.waitForFunction(() => !!window.sendPosition);
   await page.clock.fastForward(4000);
   await page.evaluate(() => window.sendPosition(0));
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
   expect(await page.evaluate(() => window.volumeAtStart)).toBe(0);
   await expect(page.locator(".loader-flag")).toBeHidden();
   await page.evaluate(() => window.sendPosition(100));
+  await page.clock.fastForward(2000);
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
+  await expect(page.locator(".loader-flag")).toBeHidden();
   await page.evaluate(() => window.sendPosition(1200));
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  expect(await page.locator(".loader-letterbox").evaluate(el =>
+    getComputedStyle(el,"::before").transitionProperty)).toBe("none");
   expect(await page.evaluate(() => window.radioVolume)).toBe(40);
   await page.clock.fastForward(1900);
   await expect(page.locator(".loader-flag")).toBeHidden();
@@ -63,6 +74,34 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   await page.evaluate(() => window.sendPosition(2400));
   expect(await page.evaluate(() => window.radioVolume)).toBe(80);
 });
+
+for (const viewport of [{width:390,height:844}, {width:568,height:320}]) {
+  test(`Sou Radio frames the flag on playback at ${viewport.width}×${viewport.height}`, async ({page}) => {
+    await page.setViewportSize(viewport);
+    await mockRadioPlayback(page);
+    await page.goto("./");
+    await page.getByRole("button",{name:"Tap to start"}).click();
+    await page.waitForFunction(() => window.volumeAtStart === 0);
+    const frame = page.locator(".loader-letterbox");
+    const offsets = () => frame.evaluate(el => ["::before","::after"].map(side =>
+      new DOMMatrixReadOnly(getComputedStyle(el,side).transform).m42));
+    const open = await offsets();
+    expect(open[0]).toBeLessThan(0);
+    expect(open[1]).toBeGreaterThan(0);
+    await page.evaluate(() => window.sendPosition(1200));
+    await expect.poll(offsets, {intervals:[50]}).toEqual([0,0]);
+    const aperture = await frame.boundingBox();
+    const flag = page.locator(".loader-flag");
+    await expect(flag).toBeVisible();
+    expect(await flag.boundingBox()).toEqual(aperture);
+    const start = page.getByRole("button",{name:"Get Started"});
+    await expect(start).toBeVisible({timeout:10000});
+    expect(await offsets()).toEqual([0,0]);
+    await expect(start).toHaveCSS("background-color","rgb(255, 255, 255)");
+    await start.click();
+    await expect(frame).toHaveCount(0);
+  });
+}
 
 test("Sou Radio fits the welcome screen and remembers the Settings preference", async ({ page }) => {
   await page.route("https://w.soundcloud.com/player/api.js", route => route.abort());

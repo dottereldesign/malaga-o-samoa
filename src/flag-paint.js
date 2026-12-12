@@ -57,6 +57,7 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   function play() {
     cancelAnimationFrame(frame);
     active = true;
+    layer.parentElement.classList.add("framing-flag");
     layer.hidden = false;
     canvas.hidden = alreadyPainted || !ctx || reducedMotion.matches;
     if (!canvas.hidden) {
