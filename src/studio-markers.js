@@ -1,5 +1,6 @@
 import {STUDIO_MARKERS} from "./studio-marker-catalog.js";
 import {visitorServices} from "./visitor-services.js";
+import {naturalMarker} from "./studio-natural-markers.js";
 import "./studio-markers.css";
 
 // Each type has a cut-paper silhouette, a second plane of colour and engraved
@@ -326,6 +327,7 @@ const frames = {
 
 function render(type, style) {
   const {id} = style;
+  if (!frames[id]) return naturalMarker(type, style, art[type]);
   const glyphBody = glyph(type,style);
   const action = type === "studio-filter" || type === "studio-locate";
   const {back, box:[x,y,w]} = frames[id];

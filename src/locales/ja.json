@@ -623,5 +623,8 @@
   "Next ocean style": "次の海のスタイル",
   "Previous map style": "前の地図スタイル",
   "Next map style": "次の地図スタイル",
-  "Style unavailable": "スタイルを利用できません"
+  "Style unavailable": "スタイルを利用できません",
+  "Style collection": "スタイルコレクション",
+  "Illustrated": "イラスト",
+  "Natural": "自然"
 }

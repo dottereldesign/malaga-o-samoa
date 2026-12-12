@@ -33,5 +33,8 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   else if (file.startsWith("assets/watercolour/") && !["shore/overview.webp", "ocean/lagoon.webp", "ocean/facets.webp"].some(end => file.endsWith("/" + end))) group = "water";
   groups[group].push(file);
 }
+// Cache the small gallery previews before the optional full-resolution
+// maps. The active look can still be fetched directly during preparation.
+groups.studio.sort((a,b) => Number(b.includes("/thumbs/")) - Number(a.includes("/thumbs/")));
 const manifest = {release:hash.digest("hex").slice(0, 16), files, sizes, groups};
 await writeFile(path.join(dist, "sw.js"), template.replace("/* BUILD_MANIFEST */ null", () => JSON.stringify(manifest)));

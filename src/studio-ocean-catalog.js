@@ -12,9 +12,24 @@ export const STUDIO_OCEANS = [
   ["drift", "Drift lines", "#1c525c"],
   ["cloud", "Cloud sea", "#2287bc"],
   ["stars", "Star atlas", "#222136"],
-].map(([key, name, color, light]) => ({
-  id: "sea-" + key, name, color, ink: light ? "#062f36" : "#fff8e9",
-  url: directory + key + ".webp", thumb: directory + "thumbs/" + key + ".webp",
-}));
+].map(entry => ocean(entry, false)).concat([
+  ["pacific", "Open Pacific", "#064776"],
+  ["lagoon", "Sand lagoon", "#74dacf", true],
+  ["reef", "Reef shelf", "#03658a"],
+  ["trades", "Trade winds", "#0c5869"],
+  ["azure", "Clearwater", "#038cca"],
+  ["mist", "Silver dawn", "#a7c8d1", true],
+  ["emerald", "Rain squall", "#144e53"],
+  ["copper", "Copper dusk", "#573e41"],
+  ["twilight", "Afterglow", "#655881"],
+  ["midnight", "Moon passage", "#081d3f"],
+].map(entry => ocean(entry, true)));
+
+function ocean([key, name, color, light], natural) {
+  return {
+    id: "sea-" + key, name, color, ink: light ? "#062f36" : "#fff8e9", natural,
+    url: directory + key + ".webp", thumb: directory + "thumbs/" + key + ".webp",
+  };
+}
 
 export const highlightUrl = key => directory + "light-" + key + ".webp";

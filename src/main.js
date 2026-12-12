@@ -390,6 +390,8 @@ const creditGroups = () => [
     ["Map studio & Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
       "© OpenStreetMap contributors · ODbL 1.0"],
     ["Mapzen Terrain Tiles", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Elevation from USGS SRTM and GMTED2010, and NOAA ETOPO1."],
+    ["ESA WorldCover · 2021 land cover and Sentinel-2 composites", "https://esa-worldcover.org/en/data-access",
+      `© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`],
     ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "Visitor-service locations · Open Database License"],
     ["Geofabrik", "https://download.geofabrik.de/australia-oceania/samoa.html", "Samoa data extract"],
     ["Leaflet", "https://leafletjs.com/", "Interactive map · BSD-2-Clause"],

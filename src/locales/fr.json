@@ -623,5 +623,8 @@
   "Next ocean style": "Style d’océan suivant",
   "Previous map style": "Style de carte précédent",
   "Next map style": "Style de carte suivant",
-  "Style unavailable": "Style indisponible"
+  "Style unavailable": "Style indisponible",
+  "Style collection": "Collection de styles",
+  "Illustrated": "Illustré",
+  "Natural": "Naturel"
 }

@@ -24,12 +24,23 @@ const looks = [
   ["Navigator", "drift", "cloth", "mariner"],
   ["Island quest", "cloud", "voxel", "arcade"],
   ["Lava coast", "stars", "ember", "transit"],
+  ["Pacific canopy", "pacific", "rainforest", "habitat"],
+  ["Shell beach", "lagoon", "reef", "nacre"],
+  ["Reef trail", "reef", "savanna", "teak"],
+  ["Windward", "trades", "ridges", "glass"],
+  ["Volcanic coast", "azure", "canopyview", "lava"],
+  ["Morning mist", "mist", "mist", "frond"],
+  ["Passing rain", "emerald", "shadow", "brass"],
+  ["Golden shore", "copper", "sunrise", "snapshot"],
+  ["Dusk peaks", "twilight", "summits", "clay"],
+  ["Night sail", "midnight", "twilight", "rope"],
 ].map(([name,ocean,land,pins]) => ({
   name, ocean:STUDIO_OCEANS.find(o => o.id === "sea-" + ocean),
   land:STUDIO_LANDS.find(l => l.id === "land-" + land),
   pins:STUDIO_MARKERS.find(p => p.id === "pin-" + pins),
 }));
 const categories = [{key:"looks",title:"Looks",items:looks}, ...layers];
+const collectionSize = 10;
 const preference = key => "malaga-studio-" + key;
 const number = i => String(i+1).padStart(2,"0");
 
@@ -62,9 +73,10 @@ export function setupStudio(settings, onChange) {
   const summary = settings.querySelector(".studio-summary");
   const dialog = document.getElementById("studio-template").content.firstElementChild;
   const tabs = dialog.querySelector(".studio-tabs");
+  const collections = dialog.querySelector(".studio-collections");
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
-  let category, hideName;
+  let category, collection, hideName;
   for (const {key,items} of layers) {
     const saved = readPreference(preference(key));
     chosen[key] = items.find(item => item.id === saved) ?? items[0];
@@ -99,12 +111,16 @@ export function setupStudio(settings, onChange) {
     announce(item.name);
   }
 
-  function show(categoryIndex) {
-    category = categories[categoryIndex];
+  function showCollection(index) {
+    collection = index;
+    for (const [i,button] of [...collections.children].entries()) button.setAttribute("aria-pressed",i === index);
     const {key,items} = category;
-    for (const [i,tab] of [...tabs.children].entries()) tab.setAttribute("aria-pressed",i === categoryIndex);
     grid.dataset.layer = key;
-    grid.innerHTML = items.map((entry,i) => {
+    // Build only the visible collection, keeping the other thumbnails and
+    // marker illustrations out of memory while comparing finishes.
+    const start = index * collectionSize;
+    grid.innerHTML = items.slice(start, start + collectionSize).map((entry,offset) => {
+      const i = start + offset;
       const combination = key === "looks" ? entry : {...chosen,[key]:entry};
       const current = layers.every(layer => chosen[layer.key] === combination[layer.key]);
       return `<button type="button" data-index="${i}" aria-pressed="${current}" translate="no">
@@ -113,18 +129,32 @@ export function setupStudio(settings, onChange) {
         ${current ? `<span class="studio-check">${icon("check",15)}</span>` : ""}
       </button>`;
     }).join("");
-    if (!dialog.open) {
-      document.body.append(dialog);
-      dialog.showModal();
-    }
-    tabs.children[categoryIndex].focus({preventScroll:true});
     grid.scrollTop = 0;
     const active = grid.querySelector('[aria-pressed="true"]');
     if (active) active.scrollIntoView({block:"nearest"});
   }
 
+  function show(categoryIndex, trigger) {
+    category = categories[categoryIndex];
+    for (const [i,tab] of [...tabs.children].entries()) tab.setAttribute("aria-pressed",i === categoryIndex);
+    if (!dialog.open) {
+      // Open the gallery at the current style. Once open, keep the same
+      // collection across tabs even when the traveller has mixed styles.
+      const relevant = category.key === "looks" ? layers : [category];
+      collection = relevant.some(({key,items}) => items.indexOf(chosen[key]) >= collectionSize) ? 1 : 0;
+      document.body.append(dialog);
+      // WebKit does not focus a button on tap. Give the native dialog a
+      // return target for both the toolbar and the nested Settings view.
+      trigger.focus({preventScroll:true});
+      dialog.showModal();
+    }
+    showCollection(collection);
+    tabs.children[categoryIndex].focus({preventScroll:true});
+  }
+
   tabs.innerHTML = categories.map(({title}) => `<button type="button">${title}</button>`).join("");
   for (const [i,button] of [...tabs.children].entries()) button.onclick = () => show(i);
+  for (const [i,button] of [...collections.children].entries()) button.onclick = () => showCollection(i);
   const close = dialog.querySelector(".round");
   close.innerHTML = icon("close",18);
   close.onclick = () => dialog.close();
@@ -140,7 +170,7 @@ export function setupStudio(settings, onChange) {
     dialog.remove();
     grid.replaceChildren();
   };
-  summary.onclick = launcher.onclick = () => show(0);
+  summary.onclick = launcher.onclick = event => show(0,event.currentTarget);
   launcher.innerHTML = icon("layers",19) + "<span>Looks</span>";
   summary.insertAdjacentHTML("beforeend",icon("chevronRight",18));
 
@@ -157,7 +187,7 @@ export function setupStudio(settings, onChange) {
     const shift = step => select(key, items[(items.indexOf(chosen[key])+step+items.length) % items.length]);
     row.firstElementChild.onclick = () => shift(-1);
     row.lastElementChild.onclick = () => shift(1);
-    row.querySelector(".studio-current").onclick = () => show(i+1);
+    row.querySelector(".studio-current").onclick = event => show(i+1,event.currentTarget);
     toolbar.append(row);
   }
 

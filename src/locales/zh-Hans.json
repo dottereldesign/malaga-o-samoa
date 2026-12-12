@@ -623,5 +623,8 @@
   "Next ocean style": "下一种海洋样式",
   "Previous map style": "上一种地图样式",
   "Next map style": "下一种地图样式",
-  "Style unavailable": "此样式不可用"
+  "Style unavailable": "此样式不可用",
+  "Style collection": "风格系列",
+  "Illustrated": "插画",
+  "Natural": "自然"
 }

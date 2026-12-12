@@ -6,74 +6,80 @@ import { chromium } from "playwright";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const cache = join(tmpdir(), "malaga-watercolour-sources");
 const out = "public/assets/map-studio/land";
 const styles = ["canopy","paper","prism","etching","neon","grove","voxel","porcelain","ember","cloth"];
-const selected = process.argv.slice(2);
-if (selected.some(id => !styles.includes(id))) throw Error("Choose from "+styles.join(", "));
-await mkdir(cache,{recursive:true});
-await mkdir(join(out,"thumbs"),{recursive:true});
-async function source(file, url) {
-  const path = join(cache,file);
-  try { return await readFile(path); }
-  catch (e) { if (e.code !== "ENOENT") throw e; }
-  const response = await fetch(url);
-  if (!response.ok) throw Error(url + " " + response.status);
-  const data = Buffer.from(await response.arrayBuffer());
-  await writeFile(path,data);
-  return data;
-}
-const geo = await source("gbOpen-8ce2700.geojson",
-  "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0/geoBoundaries-WSM-ADM0.geojson");
-const world = 256 * 2**12;
-const project = (lon,lat) => [world*(lon+180)/360, world*(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2];
-const [[s,w],[n,e]] = JSON.parse(await readFile("src/bounds.json"));
-const [x0,y0] = project(w,n).map(Math.round);
-const [x1,y1] = project(e,s).map(Math.round);
-const rings = JSON.parse(geo).features[0].geometry.coordinates.flat().map(ring => ring.map(([lon,lat]) => {
-  const [x,y] = project(lon,lat);
-  return [x-x0,y-y0];
-}));
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage();
-  const tiles = await page.evaluate(({x0,y0,x1,y1,rings}) => {
-    const mask = new OffscreenCanvas(x1-x0,y1-y0);
-    const ctx = mask.getContext("2d",{willReadFrequently:true});
-    const path = new Path2D();
-    for (const points of rings) {
-      path.moveTo(...points[0]);
-      for (const point of points.slice(1)) path.lineTo(...point);
-      path.closePath();
-    }
-    ctx.fill(path,"evenodd");
-    const tiles = [];
-    for (let ty=Math.floor(y0/256); ty<y1/256; ty++) {
-      for (let tx=Math.floor(x0/256); tx<x1/256; tx++) {
-        const x = tx*256-x0, y = ty*256-y0;
-        const data = ctx.getImageData(x,y,256,256).data;
-        if (new Uint32Array(data.buffer).some(v=>v)) tiles.push({tx,ty,x,y});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await renderLands(styles);
+
+export async function renderLands(styles, customize) {
+  const selected = process.argv.slice(2);
+  if (selected.some(id => !styles.includes(id))) throw Error("Choose from "+styles.join(", "));
+  await mkdir(cache,{recursive:true});
+  await mkdir(join(out,"thumbs"),{recursive:true});
+  async function source(file, url) {
+    const path = join(cache,file);
+    try { return await readFile(path); }
+    catch (e) { if (e.code !== "ENOENT") throw e; }
+    const response = await fetch(url);
+    if (!response.ok) throw Error(url + " " + response.status);
+    const data = Buffer.from(await response.arrayBuffer());
+    await writeFile(path,data);
+    return data;
+  }
+  const geo = await source("gbOpen-8ce2700.geojson",
+    "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0/geoBoundaries-WSM-ADM0.geojson");
+  const world = 256 * 2**12;
+  const project = (lon,lat) => [world*(lon+180)/360, world*(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2];
+  const [[s,w],[n,e]] = JSON.parse(await readFile("src/bounds.json"));
+  const [x0,y0] = project(w,n).map(Math.round);
+  const [x1,y1] = project(e,s).map(Math.round);
+  const rings = JSON.parse(geo).features[0].geometry.coordinates.flat().map(ring => ring.map(([lon,lat]) => {
+    const [x,y] = project(lon,lat);
+    return [x-x0,y-y0];
+  }));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const tiles = await page.evaluate(({x0,y0,x1,y1,rings}) => {
+      const mask = new OffscreenCanvas(x1-x0,y1-y0);
+      const ctx = mask.getContext("2d",{willReadFrequently:true});
+      const path = new Path2D();
+      for (const points of rings) {
+        path.moveTo(...points[0]);
+        for (const point of points.slice(1)) path.lineTo(...point);
+        path.closePath();
       }
+      ctx.fill(path,"evenodd");
+      const tiles = [];
+      for (let ty=Math.floor(y0/256); ty<y1/256; ty++) {
+        for (let tx=Math.floor(x0/256); tx<x1/256; tx++) {
+          const x = tx*256-x0, y = ty*256-y0;
+          const data = ctx.getImageData(x,y,256,256).data;
+          if (new Uint32Array(data.buffer).some(v=>v)) tiles.push({tx,ty,x,y});
+        }
+      }
+      return tiles;
+    },{x0,y0,x1,y1,rings});
+    for (let i=0; i<tiles.length; i+=5) {
+      await Promise.all(tiles.slice(i,i+5).map(async tile => {
+        const {tx,ty} = tile;
+        tile.data = (await source("12-"+tx+"-"+ty+".png",
+          "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/"+tx+"/"+ty+".png")).toString("base64");
+      }));
     }
-    return tiles;
-  },{x0,y0,x1,y1,rings});
-  for (let i=0; i<tiles.length; i+=5) {
-    await Promise.all(tiles.slice(i,i+5).map(async tile => {
-      const {tx,ty} = tile;
-      tile.data = (await source("12-"+tx+"-"+ty+".png",
-        "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/"+tx+"/"+ty+".png")).toString("base64");
-    }));
-  }
-  await page.evaluate(prepareAtlas,{width:x1-x0,height:y1-y0,rings,tiles});
-  for (const key of (selected.length ? selected : styles)) {
-    const [result,thumb] = await page.evaluate(key => window.paint(key), key);
-    const bytes = Buffer.from(result.split(",")[1],"base64");
-    await writeFile(join(out,key+".webp"), bytes);
-    await writeFile(join(out,"thumbs",key+".webp"), Buffer.from(thumb.split(",")[1],"base64"));
-    console.log(key,bytes.length);
-  }
-} finally { await browser.close(); }
+    await page.evaluate(prepareAtlas,{width:x1-x0,height:y1-y0,rings,tiles});
+    if (customize) await customize(page,{world,x0,y0,x1,y1});
+    for (const key of (selected.length ? selected : styles)) {
+      const [result,thumb] = await page.evaluate(key => window.paint(key), key);
+      const bytes = Buffer.from(result.split(",")[1],"base64");
+      await writeFile(join(out,key+".webp"), bytes);
+      await writeFile(join(out,"thumbs",key+".webp"), Buffer.from(thumb.split(",")[1],"base64"));
+      console.log(key,bytes.length);
+    }
+  } finally { await browser.close(); }
+}
 
 async function prepareAtlas({width,height,rings,tiles}) {
   const {min,max,sqrt,pow,abs,round,floor,sin,PI,exp,tanh,hypot} = Math;
@@ -169,6 +175,7 @@ async function prepareAtlas({width,height,rings,tiles}) {
     return dst;
   }
   const h=blur(z,2), mid=blur(h,9), broad=blur(mid,30);
+  window.terrain={W,H,size,z,d,h,mid,broad,blur,clamp,blend,mix,paint,hash,noise};
   const sun=new Float32Array(size), grain=new Float32Array(size), wash=new Float32Array(size);
   const light=(f,i,r)=>.5*(f[i-r]-f[i+r]+f[i+W*r]-f[i-W*r])/r;
   for (let i=0;i<size;i++) {
@@ -465,7 +472,7 @@ async function prepareAtlas({width,height,rings,tiles}) {
     }
     line(shore,"#113770",19);line(shore,"#efe5c5",13);line(shore,"#cf8e35",8);
   }
-  window.paint=key=>{
+  window.paint=(key,quality=.85)=>{
     const frame=ctx.createImageData(W,H);
     const pixels=frame.data;
     for(let y=0;y<H;y++){
@@ -473,7 +480,8 @@ async function prepareAtlas({width,height,rings,tiles}) {
         const i=y*W+x;
         if(d[i]<-84)continue;
         let c,alpha=1;
-        if (d[i]>=0) c=land(key,x,y,i);
+        if (window.naturalLand) [c,alpha]=window.naturalLand(key,x,y,i);
+        else if (d[i]>=0) c=land(key,x,y,i);
         else [c,alpha]=water(key,i,x,y,-d[i]);
         pixels[i*4]=c[0];pixels[i*4+1]=c[1];pixels[i*4+2]=c[2];pixels[i*4+3]=alpha>=1 ? 255 : 8*round(alpha*31.875);
       }
@@ -491,6 +499,6 @@ async function prepareAtlas({width,height,rings,tiles}) {
     const pen=thumb.getContext("2d");
     pen.imageSmoothingQuality="high";
     pen.drawImage(canvas,0,0,420,251);
-    return [canvas.toDataURL("image/webp",.85),thumb.toDataURL("image/webp",.89)];
+    return [canvas.toDataURL("image/webp",quality),thumb.toDataURL("image/webp",.89)];
   };
 }
