@@ -1,6 +1,7 @@
 import {expect, test} from "@playwright/test";
 import {stat} from "node:fs/promises";
 import {goldenStudies, studies} from "../src/character-studies.js";
+import {glowStudies} from "../src/character-glow.js";
 
 test("published timings preserve the existing sheet and add ten Golden Edge loops", async () => {
   const atlases = studies.filter(study => study.frames);
@@ -28,8 +29,9 @@ test("Golden Edge videos scrub, wrap and switch back to the original sheets", as
   await page.getByRole("button", {name:"Character sheet", exact:true}).click();
   const sheet = page.locator("#character-sheet");
   const cards = sheet.locator("[data-study]");
-  await expect(cards.first()).toContainText("201");
+  await expect(cards.first()).toContainText("211");
   await sheet.getByLabel("Collection").selectOption({label:"Golden Edge"});
+  await expect(cards.first()).toContainText("201");
   await expect(cards).toHaveCount(10);
   const preview = cards.first().locator("video");
   await expect(preview).toHaveJSProperty("videoWidth",352);
@@ -55,6 +57,66 @@ test("Golden Edge videos scrub, wrap and switch back to the original sheets", as
   await expect(sheet.locator(".cs-current video")).toHaveCount(0);
   await expect(sheet.locator("[data-frame]")).toHaveText("Drawing 1 / 9");
   await expect(sheet.getByRole("link",{name:"Atlas"})).toHaveAttribute("href",/linelight\.webp$/);
+});
+
+test("all 50 light studies animate around fixed black lenses and can be compared", async ({page}) => {
+  test.setTimeout(90000);
+  expect(glowStudies).toHaveLength(50);
+  expect(new Set(glowStudies.map(s=>s.title)).size).toBe(50);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await page.getByRole("button",{name:"Character sheet",exact:true}).click();
+  const sheet=page.locator("#character-sheet");
+  const cards=sheet.locator("[data-study]");
+  await expect(cards).toHaveCount(260);
+  await sheet.getByLabel("Collection").selectOption({label:"Glow studies"});
+  await expect(cards).toHaveCount(50);
+  await expect(cards.last()).toContainText("260");
+  await expect(cards.first().locator("canvas")).toBeVisible();
+  await expect(cards.last().locator("canvas")).toHaveCount(0);
+  await cards.first().click();
+  const frame=sheet.locator(".cs-current canvas");
+  const next=sheet.getByRole("button",{name:"Next glow"});
+  const scrub=sheet.locator(".cs-scrub input");
+  for (const study of glowStudies) {
+    await expect(sheet.locator("h3")).toHaveText(study.title);
+    await expect(scrub).toHaveAttribute("max",String(study.frameCount));
+    await expect(frame).toBeVisible();
+    const unique = await frame.evaluate(canvas=>{
+      const c=canvas.getContext("2d");
+      const slider=document.querySelector(".cs-scrub input");
+      const frames=new Set();
+      for (const fraction of [.04,.34,.59,.88]) {
+        slider.value=1+Math.floor(fraction*slider.max);
+        slider.dispatchEvent(new Event("input"));
+        const data=c.getImageData(0,0,800,800).data;
+        for(const [x,y] of [[451,357],[596,325]]) {
+          const i=(y*800+x)*4;
+          if(data[i+3]!==255 || data[i]+data[i+1]+data[i+2]>0) throw new Error("Lens moved or lit up");
+        }
+        let hash=0;
+        for(let j=0;j<data.length;j+=124) hash=(hash*31+data[j])|0;
+        frames.add(hash);
+      }
+      return frames.size;
+    });
+    expect(unique,study.title).toBeGreaterThan(1);
+    await next.click();
+  }
+  await expect(sheet.locator("h3")).toHaveText(glowStudies[0].title);
+  await sheet.getByRole("button",{name:"Previous glow"}).click();
+  await expect(sheet.locator("h3")).toHaveText(glowStudies.at(-1).title);
+  await sheet.getByLabel("Overlay previous").check();
+  await expect(sheet.locator(".cs-ghost canvas")).toBeVisible();
+  await sheet.getByRole("button",{name:"Play study"}).click();
+  await expect.poll(()=>scrub.inputValue()).not.toBe("1");
+  await page.keyboard.press("Escape");
+  await expect(cards.last()).toBeInViewport();
+  await sheet.getByLabel("Animation timing").selectOption({label:"60 fps"});
+  await sheet.getByLabel("Collection").selectOption({label:"All studies"});
+  await expect(cards).toHaveCount(60);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".logo-start video, .logo-start canvas")).toHaveCount(0);
 });
 
 test("character sheet opens from the welcome portrait and returns to the same step", async ({page}) => {

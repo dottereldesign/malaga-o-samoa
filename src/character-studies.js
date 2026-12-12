@@ -1,3 +1,5 @@
+import {glowStudies} from "./character-glow.js";
+
 // Atlas order is always left to right, then down. The same acting study is
 // exposed four ways so timing can be compared without changing the drawing.
 export const collections = [
@@ -66,4 +68,4 @@ export const goldenStudies = [
   movie: "gold-" + id + ".mp4",
 }));
 
-export const studies = [...atlasStudies, ...goldenStudies];
+export const studies = [...atlasStudies, ...goldenStudies, ...glowStudies];
