@@ -11,6 +11,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   const dir = await mkdtemp(path.join(tmpdir(), "malaga-offline-test-"));
   const cloud = "assets/atmosphere/bank.webp";
   const study = "assets/character/breeze.webp";
+  const film = "assets/character/previews/gold-smile.mp4";
   const portrait = "assets/character/master.svg";
   const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
@@ -37,6 +38,8 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     await writeFile(path.join(dir,cloud), "cloud");
     await mkdir(path.dirname(path.join(dir,study)),{recursive:true});
     await writeFile(path.join(dir,study), "breeze");
+    await mkdir(path.dirname(path.join(dir,film)),{recursive:true});
+    await writeFile(path.join(dir,film), "123456789");
     await writeFile(path.join(dir,portrait), "<svg/>");
     await writeFile(path.join(dir,studioChunk), "export {};");
     await release("one");
@@ -65,8 +68,17 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     assert.ok(requests.includes(portrait));
     assert.ok(!requests.includes(study));
     assert.ok(!requests.includes(studioChunk));
+    assert.ok(!requests.includes(film));
+    const readRange = range => page.evaluate(async ([url, range]) => {
+      const result = await fetch(url,{headers:{Range:range}});
+      return [result.status,result.headers.get("Content-Range"),await result.text()];
+    },[film,range]);
+    assert.deepEqual(await readRange("bytes=0-1"),[206,"bytes 0-1/9","12"]);
     assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
     await context.setOffline(true);
+    assert.deepEqual(await readRange("bytes=4-"),[206,"bytes 4-8/9","56789"]);
+    assert.deepEqual(await readRange("bytes=-3"),[206,"bytes 6-8/9","789"]);
+    assert.deepEqual(await readRange("bytes=20-"),[416,"bytes */9",""]);
     assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
     await context.setOffline(false);
     await page.evaluate(async () => {

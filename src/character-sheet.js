@@ -1,5 +1,6 @@
 import "./character-sheet.css";
-import {collections, cuts, studies} from "./character-studies.js";
+import {collections, cuts, goldenCollection, goldenTiming, studies} from "./character-studies.js";
+import {mountMovie} from "./character-movie.js";
 
 const directory = import.meta.env.BASE_URL + "assets/character/";
 const symbols = {
@@ -9,6 +10,8 @@ const symbols = {
 const glyph = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[name]}"/></svg>`;
 const options = labels => labels.map((name,i) => `<option value="${i}">${name}</option>`).join("");
 const spriteUrl = study => `${directory}${study.asset}.webp`;
+const categories = [...collections.map(([name]) => name), goldenCollection];
+const timings = [...cuts.map(cut => cut.name), goldenTiming];
 
 function prepare(sprite, study) {
   sprite.style.backgroundImage = `url("${spriteUrl(study)}")`;
@@ -32,8 +35,8 @@ export function openCharacterSheet(opener) {
     </header>
     <section class="cs-library">
       <div class="cs-tools">
-        <label><span class="visually-hidden">Collection</span><select data-collection><option value="">All studies</option>${options(collections.map(([name])=>name))}</select></label>
-        <label><span class="visually-hidden">Animation timing</span><select data-cut><option value="">All timings</option>${options(cuts.map(c=>c.name))}</select></label>
+        <label><span class="visually-hidden">Collection</span><select data-collection><option value="">All studies</option>${options(categories)}</select></label>
+        <label><span class="visually-hidden">Animation timing</span><select data-cut><option value="">All timings</option>${options(timings)}</select></label>
         <button class="cs-round" data-library-play></button>
       </div>
       <div class="cs-meta"><output data-count aria-live="polite"></output><a href="${directory}master.svg" download="Malaga-o-Samoa-head.svg">${glyph("download")}Head SVG</a></div>
@@ -53,7 +56,7 @@ export function openCharacterSheet(opener) {
       <label class="cs-scrub"><span class="visually-hidden">Drawing</span><input type="range" min="1" step="1" value="1"></label>
       <div class="cs-inspect">
         <label><input type="checkbox" data-overlay> Overlay previous</label>
-        <a data-sheet-download download>${glyph("download")}Atlas</a>
+        <a data-sheet-download download>${glyph("download")}<span>Atlas</span></a>
         <a data-alternate-download href="${directory}voyage.svg" download="Malaga-o-Samoa-voyage.svg" hidden>${glyph("download")}Alternate SVG</a>
       </div>
       <details class="cs-contact"><summary>Frame sheet</summary><img alt="Registered drawings in source order, read across each row"></details>
@@ -66,10 +69,32 @@ export function openCharacterSheet(opener) {
   let playing = !motion.matches, detailPlaying = playing, active = null, tick = 0, handle = 0;
   let elapsed = 0, galleryTime = 0, lastTime = 0, activeButton;
   const visible = new Map();
+  const movies = new Map();
+  let player, ghost;
+  function clearPreviews() {
+    observer.disconnect();
+    visible.clear();
+    for (const movie of movies.values()) movie.dispose();
+    movies.clear();
+  }
   const observer = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       const entry = studies[Number(target.dataset.study)], sprite = target.firstElementChild;
-      if (isIntersecting && target.isConnected && !active) {
+      const showing = isIntersecting && target.isConnected && !active;
+      if (entry.movie) {
+        if (showing && !movies.has(target)) {
+          sprite.classList.remove("cs-missing");
+          const movie = mountMovie(sprite,directory+"previews/"+entry.movie,entry,{
+            initialFrame: Math.floor(entry.frameCount*.43),
+            onError: () => sprite.classList.add("cs-missing"),
+          });
+          movie.play(playing && !document.hidden);
+          movies.set(target,movie);
+        } else if (!showing) {
+          movies.get(target)?.dispose();
+          movies.delete(target);
+        }
+      } else if (showing) {
         prepare(sprite, entry);
         const frame = entry.frames[Math.floor(elapsed * entry.fps / 1000) % entry.frames.length];
         draw(sprite, entry, frame);
@@ -119,57 +144,106 @@ export function openCharacterSheet(opener) {
     schedule();
   }
   function schedule() {
-    if (handle || !dialog.open || document.hidden) return;
+    if (handle || !dialog.open || document.hidden || active?.movie) return;
     if (active ? detailPlaying : playing && visible.size) handle = requestAnimationFrame(animate);
   }
   function halt() { cancelAnimationFrame(handle); handle = 0; lastTime = 0; }
-  function render() {
-    observer.disconnect(); visible.clear();
-    const category = $("[data-collection]").value, timing = $("[data-cut]").value;
-    const buttons = [];
+  const category = $("[data-collection]"), timing = $("[data-cut]");
+  function render(event) {
+    clearPreviews();
+    // The 60 fps films have their own timing. A new selection takes priority
+    // when the other filter was set to a different kind of animation.
+    if (category.value && timing.value &&
+        (categories[category.value] === goldenCollection) !== (timings[timing.value] === goldenTiming)) {
+      const other = event.target === category ? timing : category;
+      other.value = "";
+    }
+    const buttons = [], films = [];
     studies.forEach((study,index) => {
-      if (category !== "" && study.collection !== collections[category][0]) return;
-      if (timing !== "" && study.cut !== cuts[timing].name) return;
+      if (category.value && study.collection !== categories[category.value]) return;
+      if (timing.value && study.cut !== timings[timing.value]) return;
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.study = index;
-      button.innerHTML = `<span class="cs-cell cs-paper-${collections.findIndex(([name]) => name===study.collection)}"></span>
+      button.innerHTML = `<span class="cs-cell cs-paper-${categories.indexOf(study.collection)}"></span>
         <span class="cs-caption"><small>${String(index + 1).padStart(3,"0")} <i></i> ${study.fps} fps${study.cols === 6 ? " · 24 drawings" : ""}</small>
-        <strong>${study.title}</strong><span>${study.cut}</span></span>`;
-      buttons.push(button);
+        <strong>${study.title}</strong><span>${study.movie ? study.collection : study.cut}</span></span>`;
+      if (study.movie) films.push(button);
+      else buttons.push(button);
     });
-    grid.replaceChildren(...buttons);
-    for (const button of buttons) observer.observe(button);
-    $("[data-count]").textContent = `${buttons.length} loops`;
+    grid.replaceChildren(...films,...buttons);
+    for (const button of grid.children) observer.observe(button);
+    $("[data-count]").textContent = `${grid.childElementCount} loops`;
     library.scrollTop = 0;
+  }
+  function filmFrame(index) {
+    range.value = index + 1;
+    $("[data-frame]").textContent = `Frame ${index + 1} / ${range.max}`;
+  }
+  function openMovie() {
+    range.max = active.frameCount;
+    const url = directory + active.movie;
+    for (const sprite of detail.querySelectorAll(".cs-frame")) sprite.style.backgroundImage = "";
+    player = mountMovie($(".cs-current"),url,active,{
+      onFrame:filmFrame,
+      onError:() => { $(".cs-unavailable").hidden = false; },
+    });
+    filmFrame(0);
+    player.play(detailPlaying);
+    $("[data-sheet-download]").href = url;
+  }
+  function showPrevious() {
+    const total = active.frameCount;
+    const previous = (Number(range.value)-2+total) % total;
+    ghost ??= mountMovie($(".cs-ghost"),directory+active.movie,active);
+    ghost.seek(previous);
+  }
+  function closeMovie() {
+    player?.dispose();
+    ghost?.dispose();
+    player = ghost = null;
   }
   function openDetail(button) {
     halt(); galleryTime = elapsed; activeButton = button; active = studies[Number(button.dataset.study)];
+    for (const movie of movies.values()) movie.play(false);
     library.hidden = true; detail.hidden = false;
     detail.scrollTop = 0; detailPlaying = playing; tick = 0; elapsed = 0;
     overlay.checked = false; $(".cs-stage").classList.remove("overlay");
-    $(".cs-detail-meta").textContent = `${active.collection} · ${active.cut} · ${active.fps} fps`;
+    $(".cs-detail-meta").textContent = active.movie
+      ? `${active.collection} · ${active.fps} fps · ${active.frameCount} frames`
+      : `${active.collection} · ${active.cut} · ${active.fps} fps`;
     $(".cs-detail h3").textContent = active.title;
     $(".cs-stage").setAttribute("aria-label", active.title);
+    $(".cs-contact").open = false;
+    $(".cs-contact").hidden = !!active.movie;
+    $(".cs-unavailable").hidden = true;
+    $("[data-sheet-download] span").textContent = active.movie ? "MP4" : "Atlas";
+    $("[data-alternate-download]").hidden = active.id !== "wayfinder";
+    playIcon($("[data-detail-play]"),detailPlaying,"study");
+    $(".cs-return").focus();
+    if (active.movie) return openMovie();
     for (const sprite of detail.querySelectorAll(".cs-frame")) prepare(sprite,active);
     range.max = active.cols * active.rows;
-    $(".cs-contact").open = false;
-    $(".cs-unavailable").hidden = true;
     const contact = $(".cs-contact img");
     contact.onerror = () => { $(".cs-unavailable").hidden = false; };
     contact.onload = () => { $(".cs-unavailable").hidden = true; };
     contact.src = spriteUrl(active);
     $("[data-sheet-download]").href = spriteUrl(active);
-    $("[data-alternate-download]").hidden = active.id !== "wayfinder";
-    playIcon($("[data-detail-play]"),detailPlaying,"study");
-    expose(0); $(".cs-return").focus(); schedule();
+    expose(0); schedule();
   }
   function back() {
+    closeMovie();
     halt(); active = null; elapsed = galleryTime; detail.hidden = true; library.hidden = false;
-    activeButton.focus({preventScroll:true}); schedule();
+    activeButton.focus({preventScroll:true}); syncPlayback();
   }
   function scrub(frame) {
     halt(); detailPlaying = false; playIcon($("[data-detail-play]"),false,"study");
+    if (player) {
+      player.play(false);
+      player.seek((frame + active.frameCount) % active.frameCount);
+      if (overlay.checked) showPrevious();
+      return;
+    }
     const total = active.cols * active.rows;
     const drawing = (frame + total) % total;
     tick = Math.max(0, active.frames.indexOf(drawing));
@@ -179,30 +253,43 @@ export function openCharacterSheet(opener) {
   grid.onclick = event => { const button = event.target.closest("[data-study]"); if (button) openDetail(button); };
   $(".cs-return").onclick = back;
   $("[data-close-sheet]").onclick = () => dialog.close();
-  $("[data-collection]").onchange = $("[data-cut]").onchange = render;
+  category.onchange = timing.onchange = render;
   $("[data-library-play]").onclick = () => {
-    halt(); playing = !playing; playIcon($("[data-library-play]"),playing,"previews"); schedule();
+    playing = !playing; playIcon($("[data-library-play]"),playing,"previews"); syncPlayback();
   };
   $("[data-detail-play]").onclick = () => {
-    halt(); detailPlaying = !detailPlaying; playIcon($("[data-detail-play]"),detailPlaying,"study"); schedule();
+    detailPlaying = !detailPlaying;
+    if (player && detailPlaying) {
+      overlay.checked = false;
+      $(".cs-stage").classList.remove("overlay");
+    }
+    playIcon($("[data-detail-play]"),detailPlaying,"study"); syncPlayback();
   };
   range.oninput = () => scrub(Number(range.value)-1);
   for (const button of detail.querySelectorAll("[data-step]")) {
     button.onclick = () => scrub(Number(range.value)-1 + Number(button.dataset.step));
   }
-  overlay.onchange = () => $(".cs-stage").classList.toggle("overlay",overlay.checked);
-  const visibility = () => { halt(); schedule(); };
-  document.addEventListener("visibilitychange",visibility);
+  overlay.onchange = () => {
+    $(".cs-stage").classList.toggle("overlay",overlay.checked);
+    if (player && overlay.checked) scrub(Number(range.value)-1);
+  };
+  function syncPlayback() {
+    halt();
+    for (const movie of movies.values()) movie.play(!active && playing && !document.hidden);
+    player?.play(detailPlaying && !document.hidden);
+    schedule();
+  }
+  document.addEventListener("visibilitychange",syncPlayback);
   const reduceMotion = event => {
     if (!event.matches) return;
-    halt(); playing = false; detailPlaying = false;
+    playing = false; detailPlaying = false; syncPlayback();
     playIcon($("[data-library-play]"),false,"previews");
     playIcon($("[data-detail-play]"),false,"study");
   };
   motion.addEventListener("change",reduceMotion);
   dialog.oncancel = event => { if (active) {event.preventDefault(); back();} };
   dialog.onclose = () => {
-    halt(); observer.disconnect(); document.removeEventListener("visibilitychange",visibility);
+    halt(); clearPreviews(); closeMovie(); document.removeEventListener("visibilitychange",syncPlayback);
     motion.removeEventListener("change",reduceMotion);
     dialog.remove(); if (opener.isConnected) opener.focus({preventScroll:true});
   };

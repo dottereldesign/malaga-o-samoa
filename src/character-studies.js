@@ -38,7 +38,7 @@ export const cuts = [
   {name:"Soft settle", fps:24, frames:[0,0,0,0,1,1,2,2,3,4,5,6,7,7,8,8,8,8,8,7,7,6,6,5,5,4,4,3,3,2,2,1,1,0]},
 ];
 
-export const studies = cuts.flatMap((cut, take) => collections.flatMap(([collection, entries]) =>
+const atlasStudies = cuts.flatMap((cut, take) => collections.flatMap(([collection, entries]) =>
   entries.map(([id, title]) => {
     const inbetween = id === "breeze" && take === 3;
     return {id, title, collection, cut:cut.name, fps:cut.fps,
@@ -46,3 +46,24 @@ export const studies = cuts.flatMap((cut, take) => collections.flatMap(([collect
       frames:inbetween ? Array.from({length:24},(_,i) => i) : cut.frames};
   })
 ));
+
+// Keep the original sheet numbers stable, including #085, the lighting reference.
+export const goldenCollection = "Golden Edge";
+export const goldenTiming = "60 fps";
+export const goldenStudies = [
+  ["smile", "A knowing smile", 180],
+  ["sun", "Chin to the sun", 216],
+  ["brow", "Is that right?", 168],
+  ["nod", "A quiet yes", 174],
+  ["shades", "Over the rims", 192],
+  ["wind", "Through the quiff", 204],
+  ["listen", "I hear you", 210],
+  ["whistle", "Two soft notes", 180],
+  ["laugh", "Holding back a laugh", 198],
+  ["groove", "On the downbeat", 192],
+].map(([id, title, frameCount]) => ({
+  id: "gold-" + id, title, frameCount, fps: 60, collection: goldenCollection, cut: goldenTiming,
+  movie: "gold-" + id + ".mp4",
+}));
+
+export const studies = [...atlasStudies, ...goldenStudies];

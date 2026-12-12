@@ -45,6 +45,12 @@
 .cs-paper-1 { background-color: #e5edf0; }
 .cs-paper-2 { background-color: #ebe6de; }
 .cs-paper-3 { background-color: #e7eee7; }
+.cs-paper-4 { background: #ebe6de; }
+.cs-paper-4 + .cs-caption > span { color: #815620; }
+.cs-cell video, .cs-frame video { display: block; width: 100%; height: 100%; pointer-events: none; }
+.cs-cell.cs-missing { display: grid; place-items: center; }
+.cs-cell.cs-missing video { display: none; }
+.cs-cell.cs-missing::after { content: "Connect to load"; font: 500 .75rem var(--sans); }
 .cs-caption { display: grid; gap: 3px; padding: 9px 10px 11px; border-top: 1px solid var(--cs-rule); }
 .cs-caption small, #character-sheet .cs-detail-meta { font: 650 .64rem/1.5 var(--sans); color: #506057; letter-spacing: .055em; }
 .cs-caption i { display: inline-block; border-top: 1px solid #7c8479; width: 11px; margin: 0 3px 2px; }
@@ -59,6 +65,7 @@
 .cs-ghost { visibility: hidden; }
 .cs-stage.overlay .cs-current { opacity: .64; mix-blend-mode: multiply; }
 .cs-stage.overlay .cs-ghost { visibility: visible; filter: invert(.26) sepia(1) saturate(5) hue-rotate(128deg); opacity: .56; }
+.cs-stage.overlay:has(video) .cs-ghost { filter: sepia(.8) hue-rotate(135deg); opacity: .6; }
 .cs-transport, .cs-inspect { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
 .cs-transport output { margin-left: auto; font: 600 .77rem var(--sans); font-variant-numeric: tabular-nums; }
 .cs-scrub input { width: 100%; height: 30px; accent-color: #205b4e; }

@@ -122,6 +122,25 @@ self.addEventListener("message", event => {
   })().catch(() => event.ports[0]?.postMessage({state:"unavailable",coreReady:false,packs:{},release:manifest.release})));
 });
 
+// Media decoders probe the file header and seek to byte ranges. The cache
+// stores one verified copy of each film, including when the first request
+// is just for bytes 0–1.
+async function movieRange(response, range) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
+  if (!response.ok || !match || (!match[1] && !match[2])) return response;
+  const data = await response.blob();
+  const start = match[1] ? Number(match[1]) : Math.max(0, data.size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), data.size - 1) : data.size - 1;
+  if (start > end) {
+    return new Response(null, {status:416, headers:{"Content-Range":"bytes */" + data.size}});
+  }
+  return new Response(data.slice(start, end+1, "video/mp4"), {
+    status:206,
+    headers:{"Accept-Ranges":"bytes", "Content-Length":String(end+1-start),
+      "Content-Range":`bytes ${start}-${end}/${data.size}`},
+  });
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET" || !req.url.startsWith(scope)) return;
@@ -131,18 +150,20 @@ self.addEventListener("fetch", event => {
   if (nav && (file === "" || file === "index.html")) file = "index.html";
   if (!Object.hasOwn(manifest.files, file)) return;
   if (nav) event.waitUntil(recover());
+  const range = file.endsWith(".mp4") && req.headers.get("Range");
+  const serve = response => range ? movieRange(response,range) : response;
   event.respondWith((async () => {
     let cache;
     try {
       cache = await caches.open(name);
       const hit = await cache.match(key(file));
-      if (hit) return hit;
+      if (hit) return serve(hit);
       const older = await olderCaches();
       if (older.length) {
         const previous = await reusable(await caches.open(older.at(-1)), file);
         if (previous) {
           await cache.put(key(file), previous.clone()).catch(() => {});
-          return previous;
+          return serve(previous);
         }
       }
     } catch { /* A cache storage fault can still be served over the network. */ }
@@ -151,6 +172,6 @@ self.addEventListener("fetch", event => {
     if (response.ok && cache) {
       try { await cache.put(key(file), response.clone()); } catch { /* Storage pressure still permits online use. */ }
     }
-    return response;
+    return serve(response);
   })());
 });
