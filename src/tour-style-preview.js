@@ -9,6 +9,7 @@ export function setupStylePreview(controls, choices, key, apply) {
   }
   for (const button of controls.querySelectorAll("button")) {
     const step = Number(button.dataset.step);
+    button.disabled = choices.length === 1;
     button.innerHTML = icon(step < 0 ? "prev" : "next", 16);
     button.onclick = () => {
       index = (index + step + choices.length) % choices.length;

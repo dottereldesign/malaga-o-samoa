@@ -27,8 +27,14 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   const language = setupLanguage(byId("preferred-language"));
   const overview = byId("tour-navigation"), location = byId("tour-location");
   const headingFonts = ["Fraunces", "Alegreya", "Zilla Slab", "Newsreader", "Abril Fatface", "Spectral", "Cormorant Garamond", "Eczar", "Vollkorn", "IBM Plex Serif"];
-  setupStylePreview(overview.querySelector(".tour-styles"), headingFonts, "malaga-tour-heading-font",
-    font => overview.style.setProperty("--tour-heading-font", '"' + font + '"'));
+  const [fontControl, weightControl] = overview.querySelectorAll(".tour-styles");
+  const weights = {Bold: 700, Regular: 400, Semibold: 600};
+  setupStylePreview(fontControl, headingFonts, "malaga-tour-heading-font", font => {
+    overview.style.setProperty("--tour-heading-font", '"' + font + '"');
+    const choices = font === "Abril Fatface" ? ["Regular"] : Object.keys(weights);
+    setupStylePreview(weightControl, choices, "malaga-tour-heading-weight",
+      weight => overview.style.setProperty("--tour-heading-weight", weights[weight]));
+  });
   const progress = byId("tour-progress");
   setupMembership(byId("tour-membership"));
   const example = [-13.829, -171.752];
