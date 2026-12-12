@@ -1065,17 +1065,17 @@ test("language picker styles cycle independently of the selected language", asyn
   await startWelcome(page, false);
   const section = page.locator("#tour-language");
   const select = section.locator(".language-trigger");
-  const nextStyle = section.getByRole("button",{name:"Next dropdown style"});
+  const nextStyle = section.getByRole("button",{name:"Next dropdown animation"});
   const seen = new Set();
   for (let i = 0; i < 10; i++) {
-    seen.add(await section.getAttribute("data-picker-style"));
+    seen.add(await section.locator("output").innerText());
     await expect(select).toBeInViewport();
     await nextStyle.click();
   }
   expect(seen.size).toBe(10);
-  await expect(section).toHaveAttribute("data-picker-style","outline");
-  await section.getByRole("button",{name:"Previous dropdown style"}).press("Enter");
-  await expect(section).toHaveAttribute("data-picker-style","compact");
+  await expect(section.locator("output")).toHaveText("1/10 · Iris");
+  await section.getByRole("button",{name:"Previous dropdown animation"}).press("Enter");
+  await expect(section.locator("output")).toHaveText("10/10 · Zoom");
   await expect(select).toHaveText("English");
   await select.press("Space");
   await page.keyboard.press("ArrowDown");
@@ -1083,8 +1083,27 @@ test("language picker styles cycle independently of the selected language", asyn
   await expect(select).toHaveText("Gagana Samoa");
   await page.reload();
   await startWelcome(page,false);
-  await expect(section).toHaveAttribute("data-picker-style","compact");
+  await expect(section.locator("output")).toHaveText("10/10 · Zoom");
   await expect(select).toHaveText("Gagana Samoa");
+});
+
+test("the open language pill fits all ten choices on portrait phones", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await startWelcome(page,false);
+  const trigger = page.locator(".language-trigger");
+  await expect(trigger).toHaveCSS("background-color","rgb(255, 255, 255)");
+  await trigger.click();
+  const popup = page.locator(".language-popup");
+  for (const [width,height] of [[320,568],[375,667],[360,740],[390,844],[430,932]]) {
+    await page.setViewportSize({width,height});
+    await expect.poll(() => popup.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom <= innerHeight && rect.right <= innerWidth &&
+        el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+    })).toBe(true);
+    await expect(popup.getByRole("button").last()).toBeInViewport();
+  }
 });
 
 test("all ten language menus animate on opening and respect reduced motion", async ({page}) => {
@@ -1108,7 +1127,7 @@ test("all ten language menus animate on opening and respect reduced motion", asy
     expect(motion.frames).toBeGreaterThan(1);
     names.add(motion.name);
     await page.keyboard.press("Escape");
-    await page.getByRole("button",{name:"Next dropdown style"}).click();
+    await page.getByRole("button",{name:"Next dropdown animation"}).click();
   }
   expect(names.size).toBe(10);
 });

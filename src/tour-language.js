@@ -1,7 +1,7 @@
 import { setLanguage } from "./i18n.js";
 import { setupStylePreview } from "./tour-style-preview.js";
 
-const pickerStyles = ["Outline", "Underline", "Pill", "Inset", "Split", "Ink", "Editorial", "Lift", "Rail", "Compact"];
+const pickerMotions = ["Iris", "Curtain", "Line", "Pocket", "Diagonal", "Ripple", "Page", "Float", "Corner", "Zoom"];
 
 // Visitor-market proxy: Samoa Bureau of Statistics, 2025 annual arrivals, Table 3.
 // https://www.sbs.gov.ws/documents/social/International_Arrival_Statistics/2025/Annual_25.pdf#page=7
@@ -20,8 +20,8 @@ const languages = [
 
 export function setupLanguage(select) {
   const section = select.closest("#tour-language");
-  setupStylePreview(section.querySelector(".tour-styles"), pickerStyles, "malaga-language-picker-style",
-    style => section.dataset.pickerStyle = style.toLowerCase());
+  setupStylePreview(section.querySelector(".tour-styles"), pickerMotions, "malaga-language-picker-motion",
+    motion => section.style.setProperty("--picker-reveal", "picker-" + motion.toLowerCase()));
   const key = "malaga-preferred-language";
   const flag = select.parentElement.querySelector("img");
   function flagUrl(country) {
@@ -95,7 +95,12 @@ function setupLanguagePopover(select, flagUrl) {
     popup.style.top = rect.bottom + 4 + "px";
     popup.style.left = rect.left + "px";
     popup.style.width = rect.width + "px";
-    popup.style.maxHeight = Math.min(300, innerHeight - rect.bottom - 12) + "px";
+    const viewport = window.visualViewport;
+    const bottom = Math.min(document.getElementById("app").getBoundingClientRect().bottom,
+      viewport ? viewport.offsetTop + viewport.height : innerHeight);
+    const available = Math.max(0, bottom - rect.bottom - 12);
+    popup.style.maxHeight = available + "px";
+    popup.classList.toggle("two-columns", available < choices.length * 44 + 10);
   }
   popup.addEventListener("beforetoggle", event => {
     const open = event.newState === "open";
@@ -103,7 +108,11 @@ function setupLanguagePopover(select, flagUrl) {
     if (open) {
       place();
       window.addEventListener("resize", place);
-    } else window.removeEventListener("resize", place);
+      window.visualViewport?.addEventListener("resize", place);
+    } else {
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+    }
   });
   popup.addEventListener("toggle", () => {
     if (popup.matches(":popover-open")) choices[select.selectedIndex].focus();
@@ -113,8 +122,14 @@ function setupLanguagePopover(select, flagUrl) {
   });
   popup.addEventListener("keydown", event => {
     const index = choices.indexOf(document.activeElement);
-    const target = {ArrowDown: Math.min(index+1,choices.length-1), ArrowUp: Math.max(0,index-1),
-      Home: 0, End: choices.length-1}[event.key];
+    const across = popup.classList.contains("two-columns") ? Math.ceil(choices.length / 2) : 0;
+    const target = {
+      ArrowRight: across && index + across < choices.length ? index + across : undefined,
+      ArrowLeft: across && index >= across ? index - across : undefined,
+      ArrowDown: Math.min(index + 1, choices.length - 1),
+      ArrowUp: Math.max(0, index - 1),
+      Home: 0, End: choices.length - 1,
+    }[event.key];
     if (target === undefined) {
       if (event.key.length === 1 && event.key.trim() && !event.ctrlKey && !event.metaKey && !event.altKey) {
         const ordered = choices.slice(index + 1).concat(choices.slice(0, index + 1));
