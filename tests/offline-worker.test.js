@@ -10,9 +10,14 @@ import { chromium, webkit } from "playwright";
 test("offline core survives pack failure, repair, eviction and open-tab upgrades", {timeout:60000}, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "malaga-offline-test-"));
   const cloud = "assets/atmosphere/bank.webp";
+  const study = "assets/character/breeze.webp";
+  const portrait = "assets/character/master.svg";
+  const studioChunk = "assets/character-sheet-abc123.js";
+  const requests = [];
   let broken = cloud;
   const server = createServer(async (req, res) => {
     const relative = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
+    requests.push(relative);
     if (relative === broken) { res.writeHead(503); res.end(); return; }
     try {
       const data = await readFile(path.join(dir, relative));
@@ -30,6 +35,10 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   try {
     await mkdir(path.dirname(path.join(dir,cloud)),{recursive:true});
     await writeFile(path.join(dir,cloud), "cloud");
+    await mkdir(path.dirname(path.join(dir,study)),{recursive:true});
+    await writeFile(path.join(dir,study), "breeze");
+    await writeFile(path.join(dir,portrait), "<svg/>");
+    await writeFile(path.join(dir,studioChunk), "export {};");
     await release("one");
     await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
     const url = "http://127.0.0.1:" + server.address().port + "/";
@@ -53,6 +62,13 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     await context.setOffline(false);
     broken = null;
     assert.equal((await query(page, "offline-retry")).state,"ready");
+    assert.ok(requests.includes(portrait));
+    assert.ok(!requests.includes(study));
+    assert.ok(!requests.includes(studioChunk));
+    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
+    await context.setOffline(true);
+    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
+    await context.setOffline(false);
     await page.evaluate(async () => {
       const cache = await caches.open((await caches.keys())[0]);
       for (const key of await cache.keys()) if (key.url.includes("app.js?")) await cache.delete(key);

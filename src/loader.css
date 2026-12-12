@@ -19,6 +19,33 @@
   color: #000;
   font-family: var(--sans);
 }
+#open-character-sheet {
+  position: absolute;
+  top: max(5px, env(safe-area-inset-top));
+  right: 5px;
+  z-index: 5;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #555650;
+  cursor: pointer;
+}
+#open-character-sheet span {
+  border: 1px solid #cfcfc8;
+  border-radius: 6px;
+  padding: 3px 4px;
+  font: 650 10px/1.1 var(--sans);
+  letter-spacing: .04em;
+}
+#character-load-status {
+  position: absolute; z-index: 5; right: 16px; top: 50px; max-width: 230px;
+  margin: 0; padding: 8px; border-radius: 6px; background: #fff; color: #292b24; font: 500 .75rem/1.4 var(--sans);
+}
+.framing-flag #open-character-sheet { color: #f2efe7; }
 .loader-flag, .loader-letterbox {
   position: absolute;
   width: var(--flag-width);

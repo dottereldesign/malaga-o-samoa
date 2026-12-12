@@ -53,6 +53,7 @@
   <body>
     <main id="app" data-intro="waiting">
       <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
+        <button id="open-character-sheet" type="button" aria-label="Character sheet" aria-haspopup="dialog" title="Character sheet"><span aria-hidden="true">CS</span></button>
         <div class="loader-letterbox" aria-hidden="true"></div>
         <div class="loader-flag" aria-hidden="true" hidden>
           <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
@@ -73,7 +74,7 @@
               <path d="M322 862 Q343 841 379 840 Q403 841 409 850 C422 880 407 918 386 927 C361 941 338 921 329 897 Z M455 832 Q478 811 516 817 Q534 817 536 831 C541 864 528 892 510 897 C488 903 467 877 455 854 Z"/>
             </clipPath>
           </defs>
-          <image href="./assets/sunglasses-portrait.webp" x="0" y="615" width="627" height="639"/>
+          <image href="./assets/character/master.svg" x="0" y="615" width="627" height="639"/>
           <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"></g></g>
         </svg>
         <span class="logo-start-hint" aria-hidden="true">Tap to start</span>
@@ -82,7 +83,7 @@
       <header>
         <div class="mast">
           <button id="replay-welcome" type="button" aria-label="Replay welcome animation" title="Replay welcome animation">
-            <img class="header-portrait" src="./assets/sunglasses-portrait.webp" width="56" height="56" alt="" />
+            <img class="header-portrait" src="./assets/character/master.svg" width="56" height="56" alt="" />
           </button>
           <h1><img class="header-wordmark" src="./assets/malaga-wordmark.svg" width="232" height="52" alt="Malaga o Samoa — Journey of Samoa" /></h1>
         </div>

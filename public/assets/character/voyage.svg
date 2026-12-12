@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="voyage-title voyage-desc">
+  <title id="voyage-title">Voyage under the Southern Cross</title>
+  <desc id="voyage-desc">A scarlet sail rises above an outrigger canoe and a curling wake, beneath five stars in a midnight-blue sky.</desc>
+  <defs>
+    <path id="voyage-star" d="m0-5 1.39 3.08 3.37.38-2.51 2.28.68 3.33L0 2.32l-2.93 1.75.68-3.33-2.51-2.28 3.37-.38Z"/>
+  </defs>
+  <g id="voyage-sky" fill="#102842">
+    <path d="M28 151C18 100 46 48 95 31c48-18 104 4 128 49 12 22 16 47 12 70-6-40-29-70-62-84-22-10-47-12-70-5-39 10-67 44-75 90Z"/>
+    <path d="M117 49c25-8 53-4 75 9 23 14 38 37 43 62l-1 19c-10-33-29-56-56-70-20-10-41-14-66-13Z"/>
+  </g>
+  <g id="voyage-stars" fill="#fffbf2">
+    <use href="#voyage-star" transform="translate(108 35) scale(.89)"/>
+    <use href="#voyage-star" transform="translate(94 46) scale(.72)"/>
+    <use href="#voyage-star" transform="translate(124 41) scale(.7)"/>
+    <use href="#voyage-star" transform="translate(105 55) scale(.9)"/>
+    <use href="#voyage-star" transform="translate(115 47) scale(.45)"/>
+  </g>
+  <g id="voyage-sail">
+    <path fill="#be172e" d="M69 147c25-19 45-45 66-83l7-15c-1 27 1 61 15 97-24-9-53-8-88 1Z"/>
+    <path fill="#fff8e7" d="M86 138c23-21 39-45 49-64-9 27-21 45-40 62Z"/>
+    <path fill="#102842" d="M139 63c-1 31 4 65 17 95l4-2c-13-32-18-61-19-93Zm-71 87c29-9 60-12 84-5-24-2-51 0-81 9Z"/>
+  </g>
+  <g id="voyage-hull" fill="#102842">
+    <path d="M34 155c23 11 52 17 85 15 40-2 71-13 98-34-9 17-25 31-49 40-42 17-91 13-119-5-7-5-12-10-15-16Z"/>
+    <path d="m88 179 6-2 12 12-5 2Zm59-2 5-2 11 9-7 2Z"/>
+    <path d="M77 190c26 3 59 1 93-8l-4 5c-30 10-57 12-77 8Z"/>
+  </g>
+  <g id="voyage-wake" fill="#102842">
+    <path d="M27 173c12 25 38 46 73 54 38 10 86-1 114-31-29 23-72 30-106 21-32-8-58-25-81-44Z"/>
+    <path d="M95 201c29 5 59 1 88-10-25 16-54 22-78 17Z"/>
+    <path d="M183 182c13-5 26-13 36-21-4 9-15 19-29 25Z"/>
+  </g>
+</svg>

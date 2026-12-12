@@ -91,7 +91,7 @@ function recover(force = false) {
   lastAttempt = Date.now();
   filling = (async () => {
     const cache = await caches.open(name);
-    const missing = new Set(await missingFiles(cache, Object.keys(manifest.files)));
+    const missing = new Set(await missingFiles(cache, Object.values(manifest.groups).flat()));
     if (!missing.size) return;
     await fill(cache, manifest.groups.core.filter(file => missing.has(file)), true);
     const extras = [...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art];

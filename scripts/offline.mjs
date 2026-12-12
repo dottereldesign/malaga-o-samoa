@@ -20,6 +20,10 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   sizes[file] = bytes.length;
   files[file] = "sha256-" + createHash("sha256").update(bytes).digest("base64");
   hash.update(file).update(files[file]);
+  // Studio sheets remain in the integrity manifest so the worker can cache
+  // them on first use. Only the welcome portrait belongs to the guide pack.
+  if ((file.startsWith("assets/character/") && file !== "assets/character/master.svg") ||
+      /^assets\/character-sheet-[\w-]+\.(?:css|js)(?:\.map)?$/.test(file)) continue;
   let group = "core";
   if (file.startsWith("assets/atmosphere/")) group = "atmosphere";
   else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";
