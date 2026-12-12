@@ -1,0 +1,47 @@
+.language-hover-preview {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  margin-bottom: 12px; color: #4a4945; font: 550 .78rem var(--sans);
+}
+.language-hover-preview select {
+  max-width: 75%; min-height: 32px; padding-inline: 8px; border: 1px solid #d3d2ce;
+  border-radius: 8px; color: inherit; background-color: white; font: inherit; cursor: pointer;
+}
+.language-popup[data-palette="lagoon"] { --hover-ink: #00664d; --hover-tint: #e3f3ec; }
+.language-popup[data-palette="basalt"] { --hover-ink: #383838; --hover-tint: #ededeb; }
+.language-popup[data-palette="pacific"] { --hover-ink: #194b88; --hover-tint: #e7f0fa; }
+.language-popup[data-palette="hibiscus"] { --hover-ink: #933459; --hover-tint: #fae9ef; }
+.language-popup[data-palette="ochre"] { --hover-ink: #774913; --hover-tint: #f8efdc; }
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  .language-popup[data-treatment] button.mouse-over { color: var(--hover-ink); }
+  .language-popup[data-treatment="tint"] button.mouse-over { background: var(--hover-tint); }
+  .language-popup[data-treatment="side-rail"] button.mouse-over {
+    background: var(--hover-tint); box-shadow: inset 3px 0 var(--hover-ink);
+  }
+  .language-popup[data-treatment="inset-frame"] button.mouse-over { box-shadow: inset 0 0 0 1.5px var(--hover-ink); }
+  .language-popup[data-treatment="underline"] button.mouse-over span {
+    text-decoration: underline 2px; text-underline-offset: 4px;
+  }
+  .language-popup[data-treatment="flag-halo"] button.mouse-over img {
+    border-radius: 50%; box-shadow: 0 0 0 2px white, 0 0 0 4px var(--hover-ink);
+  }
+  .language-popup[data-treatment="marker"] button.mouse-over span {
+    box-shadow: inset 0 -.6em var(--hover-tint), 3px 0 var(--hover-tint), -3px 0 var(--hover-tint);
+  }
+  .language-popup[data-treatment="sweep"] button {
+    background-image: linear-gradient(100deg, var(--hover-tint) 45%, transparent);
+    background-size: 0% 100%; background-repeat: no-repeat;
+  }
+  .language-popup[data-treatment="sweep"] button.mouse-over { background-size: 100% 100%; }
+  .language-popup[data-treatment="bookends"] button.mouse-over {
+    box-shadow: inset 2px 0 var(--hover-ink), inset -2px 0 var(--hover-ink);
+  }
+  .language-popup[data-treatment="dotted-rule"] button.mouse-over {
+    background-image: radial-gradient(circle, var(--hover-ink) 1px, transparent 1.5px);
+    background-size: 7px 3px; background-repeat: repeat-x; background-position: bottom;
+  }
+  .language-popup[data-treatment="reverse"] button.mouse-over { background: var(--hover-ink); color: white; }
+}
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .language-popup[data-treatment] button { transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, background-size 320ms ease; }
+}

@@ -1116,6 +1116,30 @@ test("the open language pill fits all ten choices on portrait phones", async ({p
   }
 });
 
+test("language rows preview fifty mouse hovers independently of selection", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await startWelcome(page,false);
+  const styles = page.getByLabel("Language row hover style");
+  const values = await styles.locator("option").evaluateAll(options => options.map(o => o.value));
+  expect(new Set(values).size).toBe(50);
+  const popup = page.locator(".language-popup");
+  for (const value of values) {
+    await styles.selectOption(value);
+    await page.locator(".language-trigger").click();
+    const row = popup.getByRole("button",{name:"Gagana Samoa"});
+    await row.hover();
+    await expect(row).toHaveClass(/mouse-over/);
+    await expect(row).toHaveAttribute("aria-pressed","false");
+    expect(await row.evaluate(el => getComputedStyle(el).color)).not.toBe("rgb(41, 40, 38)");
+    await page.keyboard.press("Escape");
+  }
+  await page.reload();
+  await startWelcome(page,false);
+  await expect(styles).toHaveValue(values.at(-1));
+  await expect(page.locator("#preferred-language")).toHaveValue("en");
+});
+
 test("circle flags load offline and the language list opens immediately", async ({page,context}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");

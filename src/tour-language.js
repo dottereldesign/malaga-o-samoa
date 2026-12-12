@@ -1,5 +1,6 @@
 import { setLanguage } from "./i18n.js";
 import { setupStylePreview } from "./tour-style-preview.js";
+import {setupLanguageHover} from "./language-hover.js";
 
 const flagSizes = ["28px", "32px", "36px", "40px", "44px"];
 const flagUrl = country => import.meta.env.BASE_URL + "assets/language-flags/circle-flags/" + country + ".svg";
@@ -77,7 +78,9 @@ function setupLanguagePopover(select) {
     const img = new Image();
     img.src = flagUrl(flag);
     img.alt = "";
-    choice.append(img,name);
+    const label = document.createElement("span");
+    label.textContent = name;
+    choice.append(img,label);
     choice.onclick = () => {
       select.selectedIndex = index;
       select.dispatchEvent(new Event("change",{bubbles:true}));
@@ -87,6 +90,7 @@ function setupLanguagePopover(select) {
     popup.append(choice);
     return choice;
   });
+  setupLanguageHover(select.closest("#tour-language"), popup);
   function place() {
     const rect = trigger.getBoundingClientRect();
     popup.style.top = rect.bottom + 4 + "px";
