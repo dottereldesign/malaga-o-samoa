@@ -179,8 +179,8 @@ export function setupRadio(player, enabled) {
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
           if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
-          // Give the song a lead-in beyond its fade, measured in playback time.
-          if (releaseIntro && progress.currentPosition >= 3200) {
+          // Cue the bars near the end of the fade, using playback time.
+          if (releaseIntro && progress.currentPosition >= 2200) {
             clearTimeout(timeout);
             record("radio","audio-progress");
             playback();
