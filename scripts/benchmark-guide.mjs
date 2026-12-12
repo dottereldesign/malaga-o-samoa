@@ -50,7 +50,7 @@ try {
       await context.close();
     }
   }
-  const styles=["kingdom","watercolour","golden-hour"];
+  const styles=["studio","kingdom","watercolour","golden-hour"];
   const contexts=new Map();
   for(const mode of modes){
     const env=await setup(mode);
@@ -67,7 +67,8 @@ try {
         await session.send('Page.setWebLifecycleState',{state:'active'});
         await page.bringToFront();
         await page.getByRole("button",{name:"Settings"}).click();
-        await page.locator('[name="map-appearance"][value="'+style+'"]').check();
+        await page.locator('[data-collection="'+(style === "studio" ? "studio" : "original")+'"]').click();
+        if (style !== "studio") await page.locator('[name="map-appearance"][value="'+style+'"]').check();
         await page.getByRole("button",{name:"Close",exact:true}).click();
         await page.waitForTimeout(500);
         const samples=result.runs[mode].crossings[style]??=[];

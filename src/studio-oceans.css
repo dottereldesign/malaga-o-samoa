@@ -1,0 +1,24 @@
+.leaflet-container .studio-surface img.leaflet-tile {
+  /* Keep a one-pixel overlap at fractional zoom levels. */
+  mix-blend-mode: normal;
+  width: 1025px !important;
+  height: 1025px !important;
+}
+.studio-glints {
+  overflow: hidden;
+  pointer-events: none;
+}
+.studio-glints i {
+  position: absolute;
+  inset: -6px;
+  background-position: 6px 6px;
+  background-size: 512px 512px;
+  opacity: calc(var(--peak) * .64);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-glints i { animation-name: studio-light; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+}
+@keyframes studio-light {
+  0%,100% { transform: translate(0,0); opacity: calc(var(--peak) * .27); }
+  50% { transform: var(--drift); opacity: var(--peak); }
+}

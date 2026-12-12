@@ -1,0 +1,179 @@
+import {icon} from "./icons.js";
+import {readPreference, writePreference} from "./preferences.js";
+import {STUDIO_LANDS} from "./studio-lands.js";
+import {STUDIO_MARKERS} from "./studio-marker-catalog.js";
+import {STUDIO_OCEANS} from "./studio-ocean-catalog.js";
+import {studioMarker} from "./studio-markers.js";
+import "./map-studio.css";
+
+const layers = [
+  {key:"ocean", title:"Ocean", items:STUDIO_OCEANS},
+  {key:"land", title:"Map", items:STUDIO_LANDS},
+  {key:"pins", title:"Icons", items:STUDIO_MARKERS},
+];
+// Each collection uses every finish once. Store the individual IDs so
+// rearranging a gallery later won't change a traveller's custom map.
+const looks = [
+  ["First light", "sunwake", "canopy", "ivory"],
+  ["Coral garden", "pearl", "grove", "blossom"],
+  ["Night dive", "bloom", "neon", "signal"],
+  ["Pacific print", "woodblock", "porcelain", "pennant"],
+  ["Postal atlas", "chart", "etching", "stamp"],
+  ["Holiday club", "guava", "paper", "sticker"],
+  ["Sea glass", "glass", "prism", "prism"],
+  ["Navigator", "drift", "cloth", "mariner"],
+  ["Island quest", "cloud", "voxel", "arcade"],
+  ["Lava coast", "stars", "ember", "transit"],
+].map(([name,ocean,land,pins]) => ({
+  name, ocean:STUDIO_OCEANS.find(o => o.id === "sea-" + ocean),
+  land:STUDIO_LANDS.find(l => l.id === "land-" + land),
+  pins:STUDIO_MARKERS.find(p => p.id === "pin-" + pins),
+}));
+const categories = [{key:"looks",title:"Looks",items:looks}, ...layers];
+const preference = key => "malaga-studio-" + key;
+const number = i => String(i+1).padStart(2,"0");
+
+// A few passing silhouettes on the open sea. The wings flex around the
+// breast, leaving the tail and body steady during the longer glide.
+const gull = `<svg width="18" height="23" viewBox="0 0 18 23" fill="currentColor" aria-hidden="true">
+  <path d="M2 11.5 5 10.3Q7.4 9.2 10 10.6L16.5 10 14 11.5 16.5 13 10 12.4Q7.4 13.8 5 12.7Z"/>
+  <path class="wing" d="M9 11.5Q4 8 6 5L12 0 8 5Q7 7 11 11.5Z"/>
+  <path class="wing" d="M9 11.5Q4 15 6 18L12 23 8 18Q7 16 11 11.5Z"/>
+</svg>`;
+
+function sample({ocean,land,pins}, key) {
+  const face = type => `<span class="placepin"><span class="pin-face">${studioMarker(type,pins.id)}</span></span>`;
+  const detail = key === "pins" ? face("Beach") + face("Freshwater pool") : key === "looks" ? face("Beach") : "";
+  return `<span class="studio-sample" aria-hidden="true" style="background-color:${ocean.color};background-image:url('${ocean.thumb}')">
+    ${key !== "ocean" ? `<img src="${land.thumb}" alt="" decoding="async">` : ""}
+    ${detail ? `<span class="marker-preview" data-pins="${pins.id}">${detail}</span>` : ""}
+  </span>`;
+}
+
+export function setupStudio(settings, onChange) {
+  const toolbar = document.querySelector(".studio-toolbar");
+  const feedback = document.querySelector(".studio-feedback");
+  const launcher = document.querySelector(".studio-looks");
+  const sky = document.createElement("div");
+  sky.className = "studio-sky";
+  sky.setAttribute("aria-hidden","true");
+  sky.innerHTML = `<div>${gull.repeat(3)}</div>`;
+  toolbar.before(sky);
+  const summary = settings.querySelector(".studio-summary");
+  const dialog = document.getElementById("studio-template").content.firstElementChild;
+  const tabs = dialog.querySelector(".studio-tabs");
+  const grid = dialog.querySelector(".studio-grid");
+  const chosen = {};
+  let category, hideName;
+  for (const {key,items} of layers) {
+    const saved = readPreference(preference(key));
+    chosen[key] = items.find(item => item.id === saved) ?? items[0];
+  }
+
+  function announce(name, duration = 1600) {
+    clearTimeout(hideName);
+    feedback.textContent = name;
+    feedback.classList.add("is-shown");
+    hideName = setTimeout(() => feedback.classList.remove("is-shown"),duration);
+  }
+  // Leave the saved mix alone if a pack was interrupted. Leaflet supplies
+  // a core fallback for each missing file. Keep the tour in sync with it.
+  document.getElementById("app").addEventListener("error", ({target}) => {
+    if (!(target instanceof HTMLImageElement)) return;
+    if (target.matches(".tour-map-camera img") && target.getAttribute("src") === chosen.land.url &&
+        chosen.land !== STUDIO_LANDS[0]) target.src = STUDIO_LANDS[0].url;
+    if (target.matches(".studio-surface img, #map .leaflet-image-layer") &&
+        [chosen.land.url,chosen.ocean.url].includes(target.getAttribute("src"))) {
+      announce("Style unavailable",3000);
+    }
+  },true);
+
+  function select(key, item) {
+    for (const layer of layers) {
+      const next = key === "looks" ? item[layer.key] : layer.key === key ? item : null;
+      if (!next || chosen[layer.key] === next) continue;
+      chosen[layer.key] = next;
+      writePreference(preference(layer.key),next.id);
+    }
+    onChange();
+    announce(item.name);
+  }
+
+  function show(categoryIndex) {
+    category = categories[categoryIndex];
+    const {key,items} = category;
+    for (const [i,tab] of [...tabs.children].entries()) tab.setAttribute("aria-pressed",i === categoryIndex);
+    grid.dataset.layer = key;
+    grid.innerHTML = items.map((entry,i) => {
+      const combination = key === "looks" ? entry : {...chosen,[key]:entry};
+      const current = layers.every(layer => chosen[layer.key] === combination[layer.key]);
+      return `<button type="button" data-index="${i}" aria-pressed="${current}" translate="no">
+        ${sample(combination,key)}
+        <span class="studio-caption"><small>${number(i)}</small>${entry.name}</span>
+        ${current ? `<span class="studio-check">${icon("check",15)}</span>` : ""}
+      </button>`;
+    }).join("");
+    if (!dialog.open) {
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+    tabs.children[categoryIndex].focus({preventScroll:true});
+    grid.scrollTop = 0;
+    const active = grid.querySelector('[aria-pressed="true"]');
+    if (active) active.scrollIntoView({block:"nearest"});
+  }
+
+  tabs.innerHTML = categories.map(({title}) => `<button type="button">${title}</button>`).join("");
+  for (const [i,button] of [...tabs.children].entries()) button.onclick = () => show(i);
+  const close = dialog.querySelector(".round");
+  close.innerHTML = icon("close",18);
+  close.onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  grid.onclick = event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    select(category.key, category.items[Number(button.dataset.index)]);
+    dialog.close();
+  };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    dialog.remove();
+    grid.replaceChildren();
+  };
+  summary.onclick = launcher.onclick = () => show(0);
+  launcher.innerHTML = icon("layers",19) + "<span>Looks</span>";
+  summary.insertAdjacentHTML("beforeend",icon("chevronRight",18));
+
+  for (const [i,{key,title,items}] of layers.entries()) {
+    const row = document.createElement("div");
+    row.className = "studio-pager";
+    row.dataset.layer = key;
+    row.setAttribute("role","group");
+    row.setAttribute("aria-label",title);
+    const label = key === "pins" ? "icon" : title.toLowerCase();
+    row.innerHTML = `<button type="button" aria-label="Previous ${label} style">${icon("chevronLeft",18)}</button>
+      <button class="studio-current" type="button" aria-haspopup="dialog"><strong>${title}</strong><span translate="no"></span></button>
+      <button type="button" aria-label="Next ${label} style">${icon("chevronRight",18)}</button>`;
+    const shift = step => select(key, items[(items.indexOf(chosen[key])+step+items.length) % items.length]);
+    row.firstElementChild.onclick = () => shift(-1);
+    row.lastElementChild.onclick = () => shift(1);
+    row.querySelector(".studio-current").onclick = () => show(i+1);
+    toolbar.append(row);
+  }
+
+  function render(enabled) {
+    toolbar.hidden = launcher.hidden = summary.hidden = !enabled;
+    if (!enabled) {
+      feedback.classList.remove("is-shown");
+      return;
+    }
+    for (const [i,{key,items}] of layers.entries()) {
+      const button = toolbar.children[i].querySelector(".studio-current");
+      button.title = chosen[key].name;
+      button.querySelector("span").textContent = number(items.indexOf(chosen[key])) + " / " + items.length;
+    }
+    summary.querySelector("small").textContent = layers.map(({key}) => chosen[key].name).join(" · ");
+    summary.querySelector(".studio-sample").outerHTML = sample(chosen,"land");
+  }
+  return {chosen,render};
+}

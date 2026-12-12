@@ -10,7 +10,8 @@ await writeFile(path.join(dist, "guide-release.json"), JSON.stringify({commit}))
 const hash = createHash("sha256").update(template);
 const files = {};
 const sizes = {};
-const groups = {core: [], art: [], water: [], atmosphere: [], radio: []};
+const groups = {core: [], art: [], water: [], atmosphere: [], radio: [], studio: []};
+const firstLook = new Set(["land/canopy.webp", "ocean/sunwake.webp", "ocean/light-sparkle.webp"]);
 for (const name of (await readdir(dist, {recursive: true})).sort()) {
   const file = name.replaceAll("\\", "/");
   if (file === "sw.js") continue;
@@ -25,7 +26,8 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   if ((file.startsWith("assets/character/") && file !== "assets/character/master.svg") ||
       /^assets\/character-sheet-[\w-]+\.(?:css|js)(?:\.map)?$/.test(file)) continue;
   let group = "core";
-  if (file.startsWith("assets/radio/")) group = "radio";
+  if (file.startsWith("assets/map-studio/") && !firstLook.has(file.slice("assets/map-studio/".length))) group = "studio";
+  else if (file.startsWith("assets/radio/")) group = "radio";
   else if (file.startsWith("assets/atmosphere/")) group = "atmosphere";
   else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";
   else if (file.startsWith("assets/watercolour/") && !["shore/overview.webp", "ocean/lagoon.webp", "ocean/facets.webp"].some(end => file.endsWith("/" + end))) group = "water";

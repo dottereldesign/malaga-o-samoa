@@ -62,6 +62,7 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   expect(errors).toEqual([]);
 });
 test("map appearance preserves the current place and loads detailed relief offline", async ({page, context}) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
   await page.goto("./");
   await enterGuide(page);
   await findPlace(page, "Lalomanu");
@@ -84,6 +85,11 @@ test("map appearance preserves the current place and loads detailed relief offli
   expect(await landmark.boundingBox()).toEqual(position);
   expect(await base.evaluate(el => el.offsetWidth)).toBe(width);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.evaluate(() => new Promise(resolve => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    navigator.serviceWorker.controller.postMessage({type:"offline-prepare"},[channel.port2]);
+  }));
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src", /watercolour\/shore\/overview.webp$/);
@@ -136,6 +142,7 @@ test("overview crossings keep the island artwork on both relief maps", async ({p
   });
   for (const style of ["Watercolour Relief", "Golden Hour"]) {
     await page.getByRole("button", {name:"Settings"}).click();
+    await page.getByRole("button", {name:"Original maps"}).click();
     await page.getByRole("radio", {name:style}).check();
     await page.getByRole("button", {name:"Close", exact:true}).click();
     await page.emulateMedia({reducedMotion:"no-preference"});
@@ -153,6 +160,7 @@ test("overview crossings keep the island artwork on both relief maps", async ({p
 test.describe("relief artwork fallback", () => {
   test.use({serviceWorkers:"block"});
   test("an unavailable close-up keeps the overview visible", async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
     let blocked = 0;
     await page.route(/\/watercolour\/shore\/\d+-\d+\.webp$/, route => {
       blocked++;
@@ -614,6 +622,7 @@ test("activity filters change pins and the place card; guide topics retain their
 });
 
 test("red tabs follow the selected island even with an older saved style", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-map-collection","original"));
   await page.addInitScript(() => localStorage.setItem("malaga-island-toggle-style", "Classic"));
   await page.addInitScript(() => localStorage.setItem("malaga-map-appearance", "kingdom"));
   await page.goto("./");
@@ -664,7 +673,7 @@ test("a numbered group opens into centered, separately selectable place pins", a
   await expect(pair).toBeVisible();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
   await expect(page.locator("#card")).toBeVisible();
-  await page.getByRole("button", {name:"Next water style"}).click();
+  await page.getByRole("button", {name:"Next ocean style"}).click();
   await expect(page.locator("#card")).toBeVisible();
   await page.locator("#map").click({position: {x: 20, y: 78}});
   await expect(page.locator("#card")).toBeHidden();
@@ -1492,7 +1501,8 @@ test("a desktop mouse wheel zooms the map around the pointer in both directions"
   await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeLessThan(closer.width);
 });
 
-test("island names always use Gazette lettering", async ({ page }) => {
+test("original island names always use Gazette lettering", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
   await page.addInitScript(() => localStorage.setItem("malaga-island-label", "Compass"));
   await page.goto("./");
   await enterGuide(page);
@@ -1677,6 +1687,7 @@ test("guide translations cover stories, handbook content and localized search of
 });
 
 test("map icon pairs cycle together and persist on reopening", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-map-collection","original"));
   await page.goto("./");
   await enterGuide(page);
   const picker = page.locator("#map-icon-picker");

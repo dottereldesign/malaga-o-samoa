@@ -66,6 +66,7 @@ test("denied storage leaves the guide and appearance preferences usable", async 
   await page.getByRole("button", {name:"Continue without music"}).click();
   await enterGuide(page);
   await page.locator("#settings").click();
+  await page.getByRole("button", {name:"Original maps"}).click();
   await page.getByRole("radio", {name:"Kingdom Hexes"}).check();
   await expect(page.locator("#app")).toHaveAttribute("data-map-style", "kingdom");
 });

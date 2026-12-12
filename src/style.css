@@ -1051,17 +1051,17 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   .saved-list .sortable-chosen .saved-line { animation: saved-lift .42s ease-in-out infinite alternate; }
 }
 @keyframes saved-lift { from { transform: rotate(-.35deg); } to { transform: rotate(.35deg); } }
-#app:is([data-map-style="watercolour"], [data-map-style="golden-hour"]) :is(#atlas, #map, .tour-atlas) {
+#app[data-map-style]:not([data-map-style="kingdom"]) :is(#atlas, #map, .tour-atlas) {
   background-color: var(--ocean-colour);
 }
-#app:is([data-map-style="watercolour"], [data-map-style="golden-hour"]) .tour-map-camera { isolation: isolate; }
-#app:is([data-map-style="watercolour"], [data-map-style="golden-hour"]) .tour-map-camera::before {
+#app[data-map-style]:not([data-map-style="kingdom"]) .tour-map-camera { isolation: isolate; }
+#app[data-map-style]:not([data-map-style="kingdom"]) .tour-map-camera::before {
   content: ""; position: absolute; z-index: -1; inset: -100cqh -100cqw; pointer-events: none;
   background-image: var(--ocean-texture);
   background-size: min(185cqw, 310cqh);
   background-position: center;
 }
-#app:is([data-map-style="watercolour"], [data-map-style="golden-hour"]) :is(.island-name, .tour-island) {
+#app[data-map-style]:not([data-map-style="kingdom"]) :is(.island-name, .tour-island) {
   color: var(--island-ink);
   text-shadow: 0 1px 3px var(--island-halo);
 }

@@ -1,3 +1,7 @@
+import { icon } from "./icons.js";
+import { studioMarker } from "./studio-markers.js";
+import { readPreference, writePreference } from "./preferences.js";
+
 // Each pair is drawn on the same 32-unit grid as the illustrated navigation.
 const sets = [
   // Field atlas: folded enamel and a faceted bearing arrow.
@@ -52,12 +56,18 @@ function draw(set, action) {
 
 export function setupMapIcons(picker) {
   const key = "malaga-map-icon-style";
-  let index = 0;
-  try { index = Number(localStorage.getItem(key)); } catch {}
+  let index = Number(readPreference(key));
   if (!Number.isInteger(index) || !sets[index]) index = 0;
   const controls = document.querySelectorAll("[data-map-icon]");
+  for (const button of picker.querySelectorAll("button")) {
+    button.innerHTML = icon(button.dataset.cycle === "-1" ? "prev" : "next", 16);
+  }
+  let family;
   function render() {
-    for (const control of controls) control.innerHTML = draw(sets[index], control.dataset.mapIcon);
+    for (const control of controls) {
+      const action = control.dataset.mapIcon;
+      control.innerHTML = family ? studioMarker("studio-" + action, family) : draw(sets[index], action);
+    }
     picker.querySelector("output").textContent = (index + 1) + " / " + sets.length;
   }
   picker.addEventListener("click", event => {
@@ -65,7 +75,12 @@ export function setupMapIcons(picker) {
     if (!button) return;
     index = (index + Number(button.dataset.cycle) + sets.length) % sets.length;
     render();
-    try { localStorage.setItem(key, String(index)); } catch {}
+    writePreference(key, String(index));
   });
-  render();
+  return id => {
+    if (family === id) return;
+    family = id;
+    picker.hidden = !!id;
+    render();
+  };
 }

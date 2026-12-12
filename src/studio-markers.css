@@ -1,0 +1,258 @@
+/* The artwork is independent of the Leaflet element, which owns the map
+   transform, and of the pin face, which owns cluster scatter. */
+[data-pins^="pin-"] .placepin > .pin-face {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  position: relative;
+}
+[data-pins^="pin-"] .placepin .studio-symbol {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px #051b2c87) drop-shadow(0 3px 3px #00142d54);
+}
+[data-pins^="pin-"] .map-cluster > .cluster-face {
+  position: relative;
+  isolation: isolate;
+  width: 35px;
+  height: 35px;
+  border: 2px solid var(--edge);
+  background: var(--disc);
+  color: var(--number);
+  font: 750 16px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  box-shadow: 0 1px 2px #051c2780, 0 3px 6px #051c274d;
+}
+[data-pins^="pin-"] .cluster-face::before,
+[data-pins^="pin-"] .cluster-face::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-pins="pin-ivory"] {
+  --disc: linear-gradient(145deg, #116753, #07372f 72%);
+  --edge: #ffedc1;
+  --number: #fff4d7;
+  --pin-ring: #653c13;
+}
+[data-pins="pin-ivory"] .map-cluster > .cluster-face {
+  font: bold 19px/1 var(--serif);
+  padding-bottom: 2px;
+  box-shadow: 0 0 0 1px #133732, inset 0 0 0 1px #d89d52, 0 3px 6px #041a235c;
+}
+[data-pins="pin-pennant"] {
+  --disc: #122e6e;
+  --edge: #fff7e5;
+  --number: #fff;
+  --pin-ring: #142d66;
+  --pin-round: 13px 13px 48% 48%;
+}
+[data-pins="pin-pennant"] .map-cluster > .cluster-face {
+  border-radius: 11px 11px 42% 42%;
+  border-bottom-width: 3px;
+}
+[data-pins="pin-pennant"] .cluster-face::before {
+  content: "";
+  background: #d51738;
+  clip-path: polygon(0 60%, 50% 92%, 100% 60%, 100% 100%, 0 100%);
+}
+[data-pins="pin-sticker"] {
+  --disc: #1262a3;
+  --edge: white;
+  --number: white;
+  --pin-ring: #e74720;
+}
+[data-pins="pin-sticker"] .map-cluster > .cluster-face {
+  width: 32px;
+  height: 31px;
+  border-radius: 11px;
+  border-width: 2.5px;
+  rotate: -6deg;
+  box-shadow: 2px 2px #ffac34, 3px 3px white, 4px 5px #236c50, 5px 6px white, 3px 6px 5px #0c26377a;
+}
+[data-pins="pin-prism"] {
+  --disc: linear-gradient(115deg,#b3fffc,#45ffed);
+  --edge: #e4ffff;
+  --number: #163453;
+  --pin-ring: #086092;
+  --pin-round: 34%;
+}
+[data-pins="pin-prism"] .map-cluster > .cluster-face {
+  border-radius: 9px;
+  width: 31px;
+  height: 31px;
+  border: none;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #0522379c);
+}
+[data-pins="pin-prism"] .cluster-face::before {
+  content:"";
+  rotate: 45deg;
+  border: 1.5px solid var(--edge);
+  background: var(--disc);
+  box-shadow: inset 3px 2px #e4ffff, inset -4px -4px #078ebc;
+}
+[data-pins="pin-mariner"] {
+  --disc: #162b42;
+  --edge: #ffdc89;
+  --number: #ffd990;
+  --pin-ring: #603810;
+}
+[data-pins="pin-mariner"] .map-cluster > .cluster-face {
+  width: 37px;
+  height: 37px;
+  border: 1px solid #ffe091;
+  background: radial-gradient(closest-side, var(--disc) 77%, transparent 80%),
+    repeating-conic-gradient(#ffdf96 0 5deg, #193849 5deg 22.5deg);
+  font: bold 18px/1 var(--serif);
+  padding-bottom: 2px;
+  box-shadow: 0 0 0 1px #4c3312, 0 3px 5px #09202b99, inset 0 0 0 1px #9c621c;
+}
+[data-pins="pin-transit"] {
+  --disc: #121e29;
+  --edge: #fff;
+  --number: #fff;
+  --pin-ring: #0d192e;
+  --pin-round: 10px;
+}
+[data-pins="pin-transit"] .map-cluster > .cluster-face {
+  border-radius: 6px;
+  border-color: #101b29;
+  background: #fff;
+  color: var(--disc);
+  height: 31px;
+  font-weight: 850;
+  padding-bottom: 4px;
+}
+[data-pins="pin-transit"] .cluster-face::before {
+  content:"";
+  background: repeating-linear-gradient(120deg, #101b29 0 3px,#ffee61 3px 6px);
+  inset: auto 0 0;
+  height: 6px;
+  border-radius: 0;
+}
+[data-pins="pin-stamp"] {
+  --disc: #933415;
+  --edge: #fff2d0;
+  --number: #fff5d7;
+  --pin-ring: #913a10;
+  --pin-round: 3px;
+}
+[data-pins="pin-stamp"] .map-cluster > .cluster-face {
+  width: 33px;
+  height: 33px;
+  border: 3px dotted var(--edge);
+  background: var(--disc) padding-box;
+  outline: 1.5px solid var(--edge);
+  outline-offset: -4px;
+  rotate: 6deg;
+  font: bold 17px/1 var(--serif);
+  padding-bottom: 2px;
+}
+[data-pins="pin-stamp"] .placepin .studio-symbol,
+[data-pins="pin-stamp"] .placepin.chosen .pin-face::after { rotate: -7deg; }
+[data-pins="pin-arcade"] {
+  --disc: #191432;
+  --edge: #ffea7b;
+  --number: #fff397;
+  --pin-ring: #131634;
+  --pin-round: 0;
+}
+[data-pins="pin-arcade"] .map-cluster > .cluster-face {
+  width: 27px;
+  height: 27px;
+  border: 0;
+  border-radius: 0;
+  font: 900 17px/1 monospace;
+  text-shadow: 1.5px 1.5px #b83928;
+  box-shadow: 3px 0 var(--edge), -3px 0 var(--edge), 0 -3px var(--edge), 0 3px var(--edge),
+    0 0 0 3px #51223f, 0 0 0 5px #171728, 0 4px 0 4px #15162d;
+}
+[data-pins="pin-arcade"] .placepin .studio-symbol { filter: drop-shadow(0 2px #16152f) drop-shadow(0 2px 2px #ffe36fa8); }
+[data-pins="pin-signal"] {
+  --disc: #021927;
+  --edge: #61faec;
+  --number: #a1fff6;
+  --pin-ring: #09241d;
+}
+[data-pins="pin-signal"] .map-cluster > .cluster-face {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border-width: 1.5px;
+  box-shadow: 0 0 0 3px #001a28d1, inset 0 0 6px #26e4ca57, 0 0 7px #74fffb;
+}
+[data-pins="pin-signal"] .cluster-face::before {
+  content: "";
+  inset: -5px;
+  border: 1.5px solid var(--edge);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+[data-pins="pin-blossom"] {
+  --disc: #942c3f;
+  --edge: #ffebbd;
+  --number: #fff0ce;
+  --pin-ring: #941939;
+}
+[data-pins="pin-blossom"] .map-cluster > .cluster-face {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  font: bold 17px/1 var(--serif);
+  padding-bottom: 2px;
+  box-shadow: 0 -6px 0 -2px #ffc341, 6px -2px 0 -2px #ffc341, 4px 5px 0 -2px #ffc341,
+    -4px 5px 0 -2px #ffc341, -6px -2px 0 -2px #ffc341, 0 3px 4px 4px #48222b66;
+}
+[data-pins^="pin-"] .chosen .pin-face {
+  --porcelain: #ffd774;
+  --red: #982354;
+  --ice: #fff692;
+  --dial: #673426;
+  --tile: #ffe166;
+  --stock: #ffda78;
+  --scope: #2c2150;
+  --petal: #ff9a80;
+}
+[data-pins^="pin-"] .chosen .pin-face::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: var(--pin-round,50%);
+  border: 2px solid var(--edge);
+  box-shadow: 0 0 0 1.5px var(--pin-ring), 0 2px 7px #061b2f7a;
+}
+[data-pins^="pin-"] .map-cluster.chosen > .cluster-face::after {
+  inset: -6px;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-pins^="pin-"] .pin-face {
+    transition: scale .22s ease-out, translate .22s ease-out;
+  }
+  [data-pins^="pin-"] :is(.placepin, .map-cluster):focus-visible .pin-face {
+    scale: 1.07;
+    translate: 0 -2px;
+  }
+  [data-pins^="pin-"] .chosen .pin-face::after { animation: marker-lock 440ms ease-out; }
+  [data-pins="pin-arcade"] .chosen .studio-symbol { animation: marker-hop 400ms steps(5); }
+  [data-pins="pin-stamp"] .chosen .studio-symbol { animation: marker-stamp 310ms ease-out; }
+  [data-pins="pin-signal"] .chosen .pin-face::after { animation: marker-ping 660ms ease-out; }
+  [data-pins="pin-blossom"] .chosen .studio-symbol { animation: marker-bloom 600ms ease-in-out; }
+  @media (hover:hover) and (pointer:fine) {
+    [data-pins^="pin-"] :is(.placepin, .map-cluster):hover .pin-face {
+      scale: 1.07;
+      translate: 0 -2px;
+    }
+  }
+}
+@keyframes marker-lock { from { scale: 1.35; opacity: 0; } 65% { scale: .94; } }
+@keyframes marker-hop { 45% { translate: 0 -4px; } }
+@keyframes marker-stamp { from { scale: 1.4; rotate: 9deg; } 70% { scale: .9; } }
+@keyframes marker-ping { from { scale: .5; opacity: 0; } 70% { scale: 1.25; } }
+@keyframes marker-bloom { from { rotate: -14deg; scale: .8; } 60% { rotate: 6deg; scale: 1.08; } }

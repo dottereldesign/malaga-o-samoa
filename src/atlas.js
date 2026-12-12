@@ -7,6 +7,9 @@ import { places } from "./content.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 import { oceanLayer } from "./ocean.js";
+import { studioOceanLayer } from "./studio-oceans.js";
+import { studioMarker } from "./studio-markers.js";
+import { STUDIO_LANDS } from "./studio-lands.js";
 
 export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   const map = L.map("map", {
@@ -62,7 +65,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   });
   // GridLayer rounds the zoom to request tiles but prunes them at the actual
   // minZoom. At 9.5 this produced a load event followed by an empty tile pane.
-  let reliefEnabled = !!appearance.ocean;
+  let reliefEnabled, pinFamily = appearance.pins;
   let detailTimer, detailFailed = false;
   function showOverview() {
     clearTimeout(detailTimer);
@@ -112,13 +115,14 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     incomingSea?.remove();
     incomingSea = null;
     waterId = id;
+    const layer = id?.startsWith("sea-") ? studioOceanLayer : oceanLayer;
     if (!id || !sea) {
       sea?.remove();
-      sea = id ? oceanLayer(id).addTo(map) : null;
+      sea = id ? layer(id).addTo(map) : null;
       return;
     }
     // Leave the last surface visible while Leaflet loads and fades in its replacement.
-    const next = oceanLayer(id, () => {
+    const next = layer(id, () => {
       if (incomingSea !== next) return;
       seaFade = setTimeout(() => {
         sea.remove();
@@ -130,9 +134,16 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     next.addTo(map);
   }
   function setAppearance(next) {
-    if (base.getElement()?.src !== next.artwork) base.setUrl(next.artwork);
+    // Optional styles may still be downloading when a traveller goes offline.
+    // The first land and sea are part of the verified core installation.
+    base.options.errorOverlayUrl = next.style === "studio" ? STUDIO_LANDS[0].url : "";
+    if (base.getElement()?.getAttribute("src") !== next.artwork) base.setUrl(next.artwork);
     if (next.ocean !== waterId) changeWater(next.ocean);
-    reliefEnabled = !!next.ocean;
+    if (pinFamily !== next.pins) {
+      pinFamily = next.pins;
+      restyleMarkers();
+    }
+    reliefEnabled = next.style === "watercolour" || next.style === "golden-hour";
     syncDetail();
     sky.hidden = next.style !== "golden-hour";
     sizeSky();
@@ -207,12 +218,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   const markers = new Map();
+  const services = new Map();
   const clusters = mapClusters(map, waypoint, visibleSize, cameraCenter);
   let guideServiceIcon = "";
   function pinIcon(glyph, extraClass = "") {
     return L.divIcon({
       className: ("placepin " + extraClass).trim(),
-      html: `<span class="pin-face">${mapGlyph(glyph)}</span>`,
+      html: `<span class="pin-face">${pinFamily ? studioMarker(glyph, pinFamily) : mapGlyph(glyph)}</span>`,
       iconSize: [36, 36],
       iconAnchor: [18, 18],
     });
@@ -412,6 +424,14 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     fit(island);
   }
   let lastSelection, lastGlyph = "";
+  function restyleMarkers() {
+    // Keep Leaflet's marker objects, expanded groups, tooltips and open
+    // visitor popups intact. Only the artwork inside the pins changes.
+    for (const place of places) {
+      markers.get(place.id).setIcon(pinIcon(guideServiceIcon || place.type, place === lastSelection ? "chosen" : ""));
+    }
+    for (const [marker,category] of services) marker.setIcon(pinIcon(category, "service-pin"));
+  }
   function select(p) {
     const changed = lastGlyph !== guideServiceIcon ? places
       : lastSelection === p ? [] : [lastSelection, p].filter(Boolean);
@@ -452,6 +472,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
+    services.clear();
     const filtered = places.filter(matches).map(place => markers.get(place.id));
     for (const [id, category, name, lat, lon, stay] of points) {
       const popup = () => {
@@ -472,6 +493,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
         title: name, alt: name,
         icon: pinIcon(category, "service-pin"),
       }).bindPopup(popup);
+      services.set(marker,category);
       filtered.push(marker);
     }
     clusters.setMarkers(filtered);

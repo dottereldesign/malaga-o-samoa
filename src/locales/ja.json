@@ -611,5 +611,17 @@
   "Amber glitter": "琥珀のきらめき",
   "Moonlit Pacific": "月明かりの太平洋",
   "Close other guide tabs and retry to finish updating device storage.": "ガイドの他のタブを閉じ、もう一度試して端末内のデータ更新を完了してください。",
-  "This trip was updated in another guide tab. Reopen the guide to continue.": "この旅行は別のタブで更新されました。ガイドを開き直して続けてください。"
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "この旅行は別のタブで更新されました。ガイドを開き直して続けてください。",
+  "Map studio": "地図スタジオ",
+  "Map styles": "地図のスタイル",
+  "Original maps": "従来の地図",
+  "Current look": "現在のスタイル",
+  "Looks": "テーマ",
+  "Ocean": "海",
+  "Icons": "アイコン",
+  "Previous ocean style": "前の海のスタイル",
+  "Next ocean style": "次の海のスタイル",
+  "Previous map style": "前の地図スタイル",
+  "Next map style": "次の地図スタイル",
+  "Style unavailable": "スタイルを利用できません"
 }

@@ -611,5 +611,17 @@
   "Amber glitter": "Reflets d’ambre",
   "Moonlit Pacific": "Pacifique au clair de lune",
   "Close other guide tabs and retry to finish updating device storage.": "Fermez les autres onglets du guide et réessayez pour terminer la mise à jour du stockage local.",
-  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ce voyage a été mis à jour dans un autre onglet. Rouvrez le guide pour continuer."
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ce voyage a été mis à jour dans un autre onglet. Rouvrez le guide pour continuer.",
+  "Map studio": "Atelier de cartes",
+  "Map styles": "Styles de carte",
+  "Original maps": "Cartes originales",
+  "Current look": "Style actuel",
+  "Looks": "Styles",
+  "Ocean": "Océan",
+  "Icons": "Icônes",
+  "Previous ocean style": "Style d’océan précédent",
+  "Next ocean style": "Style d’océan suivant",
+  "Previous map style": "Style de carte précédent",
+  "Next map style": "Style de carte suivant",
+  "Style unavailable": "Style indisponible"
 }

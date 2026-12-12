@@ -611,5 +611,17 @@
   "Amber glitter": "호박빛 윤슬",
   "Moonlit Pacific": "달빛 아래 태평양",
   "Close other guide tabs and retry to finish updating device storage.": "가이드의 다른 탭을 닫고 다시 시도해 기기 저장소 업데이트를 완료하세요.",
-  "This trip was updated in another guide tab. Reopen the guide to continue.": "다른 탭에서 여행 정보가 업데이트되었습니다. 가이드를 다시 열어 계속하세요."
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "다른 탭에서 여행 정보가 업데이트되었습니다. 가이드를 다시 열어 계속하세요.",
+  "Map studio": "지도 스튜디오",
+  "Map styles": "지도 스타일",
+  "Original maps": "기존 지도",
+  "Current look": "현재 스타일",
+  "Looks": "테마",
+  "Ocean": "바다",
+  "Icons": "아이콘",
+  "Previous ocean style": "이전 바다 스타일",
+  "Next ocean style": "다음 바다 스타일",
+  "Previous map style": "이전 지도 스타일",
+  "Next map style": "다음 지도 스타일",
+  "Style unavailable": "사용할 수 없는 스타일"
 }

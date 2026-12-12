@@ -611,5 +611,17 @@
   "Amber glitter": "琥珀波光",
   "Moonlit Pacific": "月下太平洋",
   "Close other guide tabs and retry to finish updating device storage.": "请关闭指南的其他标签页并重试，以完成设备存储更新。",
-  "This trip was updated in another guide tab. Reopen the guide to continue.": "此行程已在其他标签页中更新。请重新打开指南以继续。"
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "此行程已在其他标签页中更新。请重新打开指南以继续。",
+  "Map studio": "地图工作室",
+  "Map styles": "地图样式",
+  "Original maps": "原版地图",
+  "Current look": "当前样式",
+  "Looks": "主题",
+  "Ocean": "海洋",
+  "Icons": "图标",
+  "Previous ocean style": "上一种海洋样式",
+  "Next ocean style": "下一种海洋样式",
+  "Previous map style": "上一种地图样式",
+  "Next map style": "下一种地图样式",
+  "Style unavailable": "此样式不可用"
 }

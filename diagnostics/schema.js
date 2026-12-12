@@ -3,7 +3,7 @@ export const actions = "boot open input transition render frame error resource s
 const options = {
   screen: screens, action: actions,
   result: "ok failed cancelled denied timeout offline dropped unavailable stale".split(" "),
-  style: ["kingdom","watercolour","golden-hour"],
+  style: ["kingdom","watercolour","golden-hour","studio"],
   metric: "duration frame_p95 lcp inp cls count queue_age".split(" "),
   engine: ["chromium","webkit","gecko","other"], motion: ["full","reduced"],
   fault: "runtime promise asset storage quota network worker audio audio-start audio-provider unknown".split(" "),

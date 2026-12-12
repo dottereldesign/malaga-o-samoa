@@ -611,5 +611,17 @@
   "Amber glitter": "Sunehri chamak",
   "Moonlit Pacific": "Chaandni me Pacific",
   "Close other guide tabs and retry to finish updating device storage.": "Guide ke baaki tab band karo aur device ke storage update khatam kare ke liye phir kosis karo.",
-  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ii trip dusra tab me update hois hai. Aage badhe ke liye guide phir se kholo."
+  "This trip was updated in another guide tab. Reopen the guide to continue.": "Ii trip dusra tab me update hois hai. Aage badhe ke liye guide phir se kholo.",
+  "Map studio": "Naksa studio",
+  "Map styles": "Naksa ke roop",
+  "Original maps": "Puraana naksa",
+  "Current look": "Abhi ke roop",
+  "Looks": "Roop",
+  "Ocean": "Samundar",
+  "Icons": "Nishaan",
+  "Previous ocean style": "Samundar ke pichhla roop",
+  "Next ocean style": "Samundar ke agla roop",
+  "Previous map style": "Naksa ke pichhla roop",
+  "Next map style": "Naksa ke agla roop",
+  "Style unavailable": "Ii roop abhi nai mile hai"
 }

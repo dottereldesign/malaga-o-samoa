@@ -1,5 +1,4 @@
 import {localDiagnostics, record, span} from "./diagnostics.js";
-import { setupMapIcons } from "./map-action-icons.js";
 import { setupMapAppearance } from "./map-appearance.js";
 import "./atmosphere.css";
 import { t } from "./i18n.js";
@@ -108,11 +107,6 @@ let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
 const matchesActivity = p => !activity || (activity === "Tours & activities"
   ? tours.has(p.id) : activityTypes[activity]?.includes(p.type));
-const mapIconPicker = $("#map-icon-picker");
-for (const button of mapIconPicker.querySelectorAll("button")) {
-  button.innerHTML = icon(button.dataset.cycle === "-1" ? "prev" : "next", 16);
-}
-setupMapIcons(mapIconPicker);
 const filterButton = $("#activity-filter");
 const islandButtons = document.querySelectorAll("#islands [data-island]");
 let visibleIsland = selected.island;
@@ -174,7 +168,7 @@ const byId = (id) => places.find((p) => p.id === id);
 function setCardOpen(open) {
   if (explore.hasAttribute("data-card-open") === open) return;
   record("map",open ? "card-open" : "card-close");
-  const controls = [...explore.querySelectorAll(".island-controls, .map-actions")];
+  const controls = [...explore.querySelectorAll(".island-controls, .map-actions, .studio-looks")];
   const before = controls.map(el => el.getBoundingClientRect().top);
   explore.toggleAttribute("data-card-open", open);
   $("#card").inert = !open;
@@ -393,7 +387,7 @@ function results() {
 const creditGroups = () => [
   ["Map & visitor services", [
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
-    ["Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
+    ["Map studio & Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
       "© OpenStreetMap contributors · ODbL 1.0"],
     ["Mapzen Terrain Tiles", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "Elevation from USGS SRTM and GMTED2010, and NOAA ETOPO1."],
     ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright", "Visitor-service locations · Open Database License"],

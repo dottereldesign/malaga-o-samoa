@@ -69,6 +69,10 @@ export function guideIcon(name) {
 export function animateGuideIcon(button) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const detail = button.querySelector(".guide-icon-detail");
+  if (!detail) {
+    button.querySelector("svg")?.animate([{scale:1}, {scale:.85}, {scale:1}], {duration:350, easing:"ease-out"});
+    return;
+  }
   detail.getAnimations().forEach(animation => animation.cancel());
   detail.animate([{ transform: "none" }, { transform: "var(--detail-motion)", offset: .4 }, { transform: "none" }],
     { duration: 650, easing: "ease-in-out" });
