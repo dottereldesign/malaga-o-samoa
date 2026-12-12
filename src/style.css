@@ -241,6 +241,8 @@ header {
   text-shadow: 0 1px 3px #102c51;
   white-space: nowrap;
 }
+/* WebKit's synthetic small caps can lose U+02BB when Georgia lacks it. */
+.island-mark { font: inherit; font-variant: normal; font-family: var(--sans); }
 #card,
 dialog,
 #page {

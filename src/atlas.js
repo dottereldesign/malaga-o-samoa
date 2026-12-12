@@ -156,7 +156,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       keyboard: false,
       icon: L.divIcon({
         className: "island-name",
-        html: `<span>${name}</span>`,
+        html: `<span>${name.replace("ʻ", '<b class="island-mark">ʻ</b>')}</span>`,
         iconSize: [150, 26],
         iconAnchor: [75, 26],
       }),
