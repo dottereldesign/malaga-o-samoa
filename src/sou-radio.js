@@ -179,10 +179,8 @@ export function setupRadio(player, enabled) {
       if (releaseIntro) {
         widget.bind(Widget.Events.PLAY_PROGRESS, progress => {
           if (token !== generation || normalVolume === undefined || !(progress.currentPosition > 0)) return;
-          // The first progress tick is nearly silent during the 2.4s fade.
-          // Cue the bars at half volume using playback time, so buffering
-          // before this point cannot start the visual sequence early.
-          if (releaseIntro && progress.currentPosition >= 1200) {
+          // Give the song a lead-in beyond its fade, measured in playback time.
+          if (releaseIntro && progress.currentPosition >= 3200) {
             clearTimeout(timeout);
             record("radio","audio-progress");
             playback();
@@ -191,7 +189,7 @@ export function setupRadio(player, enabled) {
           const fraction = Math.min(1, progress.currentPosition / 2400);
           const gain = fraction * fraction * (3 - 2 * fraction);
           widget.setVolume(normalVolume * gain);
-          if (fraction === 1) widget.unbind(Widget.Events.PLAY_PROGRESS);
+          if (fraction === 1 && !releaseIntro) widget.unbind(Widget.Events.PLAY_PROGRESS);
         });
       }
       widget.bind(Widget.Events.ERROR, () => fail("failed", "audio-provider"));
