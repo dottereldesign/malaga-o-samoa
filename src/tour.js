@@ -126,7 +126,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     byId("tour-count").textContent = `Step ${index + 2} of ${steps.length + 1}`;
     updateControlLabels();
     steps[index].parentElement.scrollTop = 0;
-    (steps[index].querySelector("h2[tabindex], #preferred-language") || steps[index]).focus({ preventScroll: true });
+    (steps[index].querySelector("h2[tabindex], #preferred-language:not([hidden]), .language-trigger") || steps[index]).focus({ preventScroll: true });
   }
 
   function updateControlLabels() {

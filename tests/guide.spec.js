@@ -1,4 +1,4 @@
-import { enterGuide, findPlace, startWelcome } from "./support/guide.js";
+import { chooseLanguage, enterGuide, findPlace, startWelcome } from "./support/guide.js";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
@@ -565,7 +565,7 @@ test("the header logo restarts onboarding even during a step transition", async 
   await page.mouse.click(wordmark.x + wordmark.width / 2, wordmark.y + wordmark.height / 2);
   await expect(page.locator("#portrait-loader")).toBeVisible();
   await startWelcome(page, false);
-  await expect(page.locator("#preferred-language")).toBeVisible();
+  await expect(page.locator(".language-trigger")).toBeVisible();
   await page.locator("#replay-welcome").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#portrait-loader")).toBeVisible();
@@ -1046,8 +1046,8 @@ test("language selection follows the flag and persists across reloads", async ({
   const language = page.locator("#preferred-language");
   await expect(language).toHaveValue("en");
   await expect(language.locator("option")).toHaveCount(10);
-  await expect(page.locator(".language-field img")).toHaveAttribute("src", /nz\.svg$/);
-  await language.selectOption("sm");
+  await expect(page.locator(".language-flag")).toHaveAttribute("src", /nz\.svg$/);
+  await chooseLanguage(page,"sm");
   await page.getByRole("button", {name: "Sosoo"}).click();
   await expect(page.locator("#tour-navigation")).toBeVisible();
   await page.getByRole("button", {name: "Toe foʻi"}).click();
@@ -1055,7 +1055,7 @@ test("language selection follows the flag and persists across reloads", async ({
   await page.reload();
   await startWelcome(page, false);
   await expect(language).toHaveValue("sm");
-  await expect(page.locator(".language-field img")).toHaveAttribute("src", /ws\.svg$/);
+  await expect(page.locator(".language-flag")).toHaveAttribute("src", /ws\.svg$/);
 });
 
 test("language picker styles cycle independently of the selected language", async ({page}) => {
@@ -1064,7 +1064,7 @@ test("language picker styles cycle independently of the selected language", asyn
   await page.goto("./");
   await startWelcome(page, false);
   const section = page.locator("#tour-language");
-  const select = section.getByRole("combobox");
+  const select = section.locator(".language-trigger");
   const nextStyle = section.getByRole("button",{name:"Next dropdown style"});
   const seen = new Set();
   for (let i = 0; i < 10; i++) {
@@ -1076,15 +1076,41 @@ test("language picker styles cycle independently of the selected language", asyn
   await expect(section).toHaveAttribute("data-picker-style","outline");
   await section.getByRole("button",{name:"Previous dropdown style"}).press("Enter");
   await expect(section).toHaveAttribute("data-picker-style","compact");
-  await expect(select).toHaveValue("en");
+  await expect(select).toHaveText("English");
   await select.press("Space");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(select).toHaveValue("sm");
+  await expect(select).toHaveText("Gagana Samoa");
   await page.reload();
   await startWelcome(page,false);
   await expect(section).toHaveAttribute("data-picker-style","compact");
-  await expect(select).toHaveValue("sm");
+  await expect(select).toHaveText("Gagana Samoa");
+});
+
+test("all ten language menus animate on opening and respect reduced motion", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await startWelcome(page,false);
+  const trigger = page.locator(".language-trigger");
+  const popup = page.locator(".language-popup");
+  await trigger.click();
+  await expect(popup).toHaveCSS("animation-name","none");
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const names = new Set();
+  for (let i = 0; i < 10; i++) {
+    await trigger.click();
+    await expect(popup).toBeVisible();
+    const motion = await popup.evaluate(el => {
+      const animation = el.getAnimations()[0];
+      return {name:animation.animationName, frames:animation.effect.getKeyframes().length};
+    });
+    expect(motion.frames).toBeGreaterThan(1);
+    names.add(motion.name);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button",{name:"Next dropdown style"}).click();
+  }
+  expect(names.size).toBe(10);
 });
 
 test("six-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
@@ -1620,11 +1646,11 @@ test("guide translations cover stories, handbook content and localized search of
   await startWelcome(page, false);
   const picker = page.locator("#preferred-language");
   for (const code of await picker.locator("option").evaluateAll(options => options.map(option => option.value))) {
-    await picker.selectOption(code);
+    await chooseLanguage(page,code);
     await expect(page.locator("html")).toHaveAttribute("lang", code);
     await expect(page.locator("#tour-navigation h2").first()).toHaveText(code === "en" ? "Map" : readCatalog(code).Map);
   }
-  await picker.selectOption("fr");
+  await chooseLanguage(page,"fr");
   await page.locator("#intro-next").click();
   await page.locator("#intro-next").click();
   await page.locator("#tour-locate").click();

@@ -57,12 +57,15 @@ export function setupLanguage(select) {
   try { preferred = localStorage.getItem(key); } catch {}
   select.value = languages.some(item => item.code === preferred) ? preferred : "en";
   const selected = () => languages[select.selectedIndex];
+  const updateTrigger = "showPopover" in HTMLElement.prototype
+    ? setupLanguagePopover(select, flagUrl) : null;
   function render() {
     const words = selected();
     setLanguage(words.code);
     flag.src = flagUrl(words.flag);
     select.setAttribute("aria-label", words.title);
     select.lang = words.code;
+    updateTrigger?.(words);
   }
   select.addEventListener("change", () => {
     render();
@@ -70,4 +73,82 @@ export function setupLanguage(select) {
   });
   render();
   return selected;
+}
+
+function setupLanguagePopover(select, flagUrl) {
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "language-trigger";
+  trigger.setAttribute("translate", "no");
+  const popup = document.createElement("div");
+  popup.id = "language-options";
+  popup.className = "language-popup";
+  popup.popover = "auto";
+  popup.setAttribute("role", "group");
+  popup.setAttribute("translate", "no");
+  select.after(trigger);
+  select.parentElement.append(popup);
+  select.hidden = true;
+  trigger.popoverTargetElement = popup;
+  trigger.setAttribute("aria-controls", popup.id);
+  trigger.setAttribute("aria-expanded", "false");
+  const choices = languages.map(({name, code, flag}, index) => {
+    const choice = document.createElement("button");
+    choice.type = "button";
+    choice.lang = code;
+    const img = new Image(30,20);
+    img.src = flagUrl(flag);
+    img.alt = "";
+    choice.append(img,name);
+    choice.onclick = () => {
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+      popup.hidePopover();
+      trigger.focus({preventScroll:true});
+    };
+    popup.append(choice);
+    return choice;
+  });
+  function place() {
+    const rect = trigger.getBoundingClientRect();
+    popup.style.top = rect.bottom + 4 + "px";
+    popup.style.left = rect.left + "px";
+    popup.style.width = rect.width + "px";
+    popup.style.maxHeight = Math.min(300, innerHeight - rect.bottom - 12) + "px";
+  }
+  popup.addEventListener("beforetoggle", event => {
+    const open = event.newState === "open";
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open) {
+      place();
+      window.addEventListener("resize", place);
+    } else window.removeEventListener("resize", place);
+  });
+  popup.addEventListener("toggle", () => {
+    if (popup.matches(":popover-open")) choices[select.selectedIndex].focus();
+  });
+  popup.addEventListener("focusout", event => {
+    if (event.relatedTarget && event.relatedTarget !== trigger && !popup.contains(event.relatedTarget)) popup.hidePopover();
+  });
+  popup.addEventListener("keydown", event => {
+    const index = choices.indexOf(document.activeElement);
+    const target = {ArrowDown: Math.min(index+1,choices.length-1), ArrowUp: Math.max(0,index-1),
+      Home: 0, End: choices.length-1}[event.key];
+    if (target === undefined) {
+      if (event.key.length === 1 && event.key.trim() && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const ordered = choices.slice(index + 1).concat(choices.slice(0, index + 1));
+        ordered.find(choice => choice.textContent.toLowerCase().startsWith(event.key.toLowerCase()))?.focus();
+      }
+      return;
+    }
+    event.preventDefault();
+    choices[target].focus();
+  });
+  return words => {
+    trigger.textContent = words.name;
+    trigger.lang = words.code;
+    trigger.setAttribute("aria-label", words.title + " · " + words.name);
+    popup.setAttribute("aria-label", words.title);
+    choices.forEach((choice,index) => choice.setAttribute("aria-pressed",String(index === select.selectedIndex)));
+  };
 }

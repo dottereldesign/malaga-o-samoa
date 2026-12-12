@@ -4,7 +4,7 @@ import {readFile, writeFile} from "node:fs/promises";
 import {createServer} from "node:http";
 import {join} from "node:path";
 import {chromium, expect} from "@playwright/test";
-import {enterGuide, findPlace} from "../tests/support/guide.js";
+import {chooseLanguage, enterGuide, findPlace} from "../tests/support/guide.js";
 
 const scope = "/malaga-o-samoa/";
 const published = "https://dottereldesign.github.io" + scope;
@@ -163,7 +163,7 @@ try {
   const other = await context.newPage();
   await other.goto(url);
   await other.locator("#intro-next").click();
-  await other.locator("#preferred-language").selectOption("sm");
+  await chooseLanguage(other,"sm");
   const trip = await snapshot(page);
   assert.equal(trip.language,"sm");
   assert.deepEqual(trip.saved,["tosua","lalomanu"]);

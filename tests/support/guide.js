@@ -19,3 +19,13 @@ export async function findPlace(page, name) {
   await page.getByRole("searchbox").fill(name);
   await page.locator("#results [data-place]").first().click();
 }
+
+export async function chooseLanguage(page, code) {
+  const trigger = page.locator(".language-trigger");
+  if (await trigger.isVisible()) {
+    await trigger.click();
+    await page.locator(`.language-popup button[lang="${code}"]`).click();
+  } else {
+    await page.locator("#preferred-language").selectOption(code);
+  }
+}
