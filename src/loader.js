@@ -104,7 +104,11 @@ export function startLoader(radioStarted) {
     app.prepend(loader);
     begin(alreadyPainted);
   }
-  replay.onclick = () => reopen(false);
+  replay.onclick = () => {
+    // A fresh welcome also resets the audio gate and any in-flight tour animations.
+    if (app.hasAttribute("data-intro")) location.reload();
+    else reopen(false);
+  };
   app.addEventListener("welcome-back", () => reopen(true));
   begin();
   return guideReady;

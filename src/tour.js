@@ -204,7 +204,6 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
     delete app.dataset.intro;
     explore.inert = nav.inert = false;
-    byId("replay-welcome").disabled = false;
     nav.querySelector("[aria-current]").focus({preventScroll:true});
   }
 
@@ -264,7 +263,6 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     byId("tour-position").textContent = "";
     app.dataset.intro = "assembling";
     nav.inert = explore.inert = true;
-    byId("replay-welcome").disabled = true;
     await revealTitle();
     rows.forEach((row, i) => {
       row.dataset.reveal = "pending";

@@ -557,6 +557,21 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
 });
 
+test("the header logo restarts onboarding even during a step transition", async ({page}) => {
+  await page.goto("./");
+  await startWelcome(page, false);
+  await page.locator("#intro-next").click();
+  const wordmark = await page.locator(".header-wordmark").boundingBox();
+  await page.mouse.click(wordmark.x + wordmark.width / 2, wordmark.y + wordmark.height / 2);
+  await expect(page.locator("#portrait-loader")).toBeVisible();
+  await startWelcome(page, false);
+  await expect(page.locator("#preferred-language")).toBeVisible();
+  await page.locator("#replay-welcome").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#portrait-loader")).toBeVisible();
+  await expect(page.locator("#app")).toHaveAttribute("data-intro","waiting");
+});
+
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);

@@ -738,7 +738,14 @@ input {
 #app[data-intro] header { border-color: transparent; }
 #app[data-intro] #nav [aria-current]::before { opacity: 0; }
 #app[data-intro] #nav { border-color: transparent; }
-#app[data-intro] #replay-welcome:disabled { opacity: 1; }
+#app[data-intro] .mast { position: relative; }
+#app[data-intro] #replay-welcome::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
 #app[data-intro="assembling"] .nav-footer { visibility: hidden; }
 #app[data-intro="waiting"] #explore, #app[data-intro="assembling"] #explore, #app[data-intro="docking"] #explore,
 #app[data-intro="tour"] #explore { display: none; }
