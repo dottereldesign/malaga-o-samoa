@@ -1,4 +1,5 @@
 import {record, span} from "./diagnostics.js";
+import { setupStylePreview } from "./tour-style-preview.js";
 import { setupLanguage } from "./tour-language.js";
 import { setupMembership } from "./membership.js";
 import bounds from "./bounds.json";
@@ -25,6 +26,9 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   const steps = [...tour.querySelectorAll(".tour-step")];
   const language = setupLanguage(byId("preferred-language"));
   const overview = byId("tour-navigation"), location = byId("tour-location");
+  const headingFonts = ["Fraunces", "Alegreya", "Zilla Slab", "Newsreader", "Abril Fatface", "Spectral", "Cormorant Garamond", "Eczar", "Vollkorn", "IBM Plex Serif"];
+  setupStylePreview(overview.querySelector(".tour-styles"), headingFonts, "malaga-tour-heading-font",
+    font => overview.style.setProperty("--tour-heading-font", '"' + font + '"'));
   const progress = byId("tour-progress");
   setupMembership(byId("tour-membership"));
   const example = [-13.829, -171.752];

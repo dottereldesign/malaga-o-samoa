@@ -1,28 +1,7 @@
 import { setLanguage } from "./i18n.js";
-import { icon } from "./icons.js";
-import { readPreference, writePreference } from "./preferences.js";
+import { setupStylePreview } from "./tour-style-preview.js";
 
 const pickerStyles = ["Outline", "Underline", "Pill", "Inset", "Split", "Ink", "Editorial", "Lift", "Rail", "Compact"];
-
-function setupStylePreview(section) {
-  const key = "malaga-language-picker-style";
-  const controls = section.querySelector(".language-styles");
-  let index = Math.max(0, pickerStyles.indexOf(readPreference(key)));
-  function render() {
-    section.dataset.pickerStyle = pickerStyles[index].toLowerCase();
-    controls.querySelector("output").textContent = `${index + 1}/${pickerStyles.length} · ${pickerStyles[index]}`;
-  }
-  for (const button of controls.querySelectorAll("button")) {
-    const step = Number(button.dataset.step);
-    button.innerHTML = icon(step < 0 ? "prev" : "next", 16);
-    button.onclick = () => {
-      index = (index + step + pickerStyles.length) % pickerStyles.length;
-      writePreference(key, pickerStyles[index]);
-      render();
-    };
-  }
-  render();
-}
 
 // Visitor-market proxy: Samoa Bureau of Statistics, 2025 annual arrivals, Table 3.
 // https://www.sbs.gov.ws/documents/social/International_Arrival_Statistics/2025/Annual_25.pdf#page=7
@@ -40,7 +19,9 @@ const languages = [
 ].map(([code, name, flag, title, next, back, finish]) => ({code, name, flag, title, next, back, finish}));
 
 export function setupLanguage(select) {
-  setupStylePreview(select.closest("#tour-language"));
+  const section = select.closest("#tour-language");
+  setupStylePreview(section.querySelector(".tour-styles"), pickerStyles, "malaga-language-picker-style",
+    style => section.dataset.pickerStyle = style.toLowerCase());
   const key = "malaga-preferred-language";
   const flag = select.parentElement.querySelector("img");
   function flagUrl(country) {

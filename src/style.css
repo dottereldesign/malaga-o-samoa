@@ -802,6 +802,16 @@ input {
 .tour-step[tabindex="-1"]:focus,
 .tour-step h2:focus { outline: none; }
 .tour-step p { margin: 0; font: 400 14px/1.5 var(--sans); color: #52594b; }
+@font-face { font-family: "Fraunces"; src: url("/fonts/tour/fraunces.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Alegreya"; src: url("/fonts/tour/alegreya.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Zilla Slab"; src: url("/fonts/tour/zilla-slab.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("/fonts/tour/newsreader.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Abril Fatface"; src: url("/fonts/tour/abril-fatface.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Spectral"; src: url("/fonts/tour/spectral.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("/fonts/tour/cormorant-garamond.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Eczar"; src: url("/fonts/tour/eczar.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Vollkorn"; src: url("/fonts/tour/vollkorn.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Serif"; src: url("/fonts/tour/ibm-plex-serif.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 .tour-rows { list-style: none; margin: 0; padding: 0; }
 .tour-rows li { position: relative; display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 18px; padding: clamp(9px, 1.8vh, 18px) 0; }
 .tour-divider { position: absolute; inset: auto 0 0; height: 1px; background: #e1e5db; transform-origin: left; }
@@ -811,7 +821,7 @@ input {
 .tour-rows li:not(:is([data-reveal="divider"], [data-reveal="ready"])) .tour-divider { opacity: 0; }
 .tour-art > * { display: block; width: 54px; height: 54px; }
 .tour-art .saved-bloom { overflow: visible; }
-.tour-rows h2 { margin: 0 0 3px; font: 650 17px/1.25 var(--serif); }
+.tour-rows h2 { font-synthesis: none; margin: 0 0 3px; font: 600 17px/1.25 var(--tour-heading-font), var(--serif); }
 #tour-navigation:focus { outline: none; }
 @media (max-height: 690px) {
   .tour-rows li { grid-template-columns: 44px 1fr; gap: 12px; padding-block: 6px; }
@@ -824,11 +834,13 @@ input {
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .tour-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
-  .tour-rows li { grid-template-columns: 30px 1fr; gap: 6px; padding-block: 4px; }
+  .tour-rows li { grid-template-columns: 30px 1fr; gap: 6px; padding-block: 2px; }
   .tour-art > * { width: 30px; height: 30px; }
   .tour-rows p { font-size: 12px; }
   .tour-rows h2 { font-size: 15px; }
   #tour-navigation { padding-block: 0; }
+  #tour-navigation .tour-styles { margin-top: 0; }
+  #tour .tour-pane:has(> #tour-navigation) { padding-top: 2px; }
 }
 #app #tour { padding-inline: 0; padding-top: 0; }
 #tour .tour-bottom { margin-inline: var(--tour-inset); }
@@ -999,10 +1011,10 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   }
   .language-field option::checkmark { order: 1; margin-inline-start: auto; }
 }
-.language-styles { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px auto 0; color: #43584d; }
-.language-styles button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
-.language-styles button:is(:hover,:focus-visible) { background: #eff4f1; }
-.language-styles output { min-width: 9em; text-align: center; font: 550 .78rem var(--sans); font-variant-numeric: tabular-nums; }
+.tour-styles { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 12px auto 0; color: #43584d; }
+.tour-styles button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; }
+.tour-styles button:is(:hover,:focus-visible) { background: #eff4f1; }
+.tour-styles output { min-width: 9em; text-align: center; font: 550 .78rem var(--sans); font-variant-numeric: tabular-nums; }
 [data-picker-style="underline"] .language-field { --field-radius: 0px; }
 [data-picker-style="underline"] :is(select, .language-trigger) { border-width: 0 0 1.5px; }
 [data-picker-style="pill"] .language-field { --field-radius: 100px; --field-bg: #f6faf7; }
