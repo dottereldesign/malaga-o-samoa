@@ -125,12 +125,17 @@
           <div class="tour-pane">
             <section class="tour-step" id="tour-language">
               <label class="language-field">
-                <img width="32" height="22" alt="">
+                <span class="language-badge"><img width="32" height="22" alt=""></span>
                 <select id="preferred-language" aria-label="Choose your language"></select>
                 <svg class="language-chevron" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
                   <path d="m9 12 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </label>
+              <div class="language-styles" role="group" aria-label="Language picker style">
+                <button type="button" data-step="-1" aria-label="Previous dropdown style"></button>
+                <output aria-live="polite"></output>
+                <button type="button" data-step="1" aria-label="Next dropdown style"></button>
+              </div>
             </section>
           </div>
           <div class="tour-pane">

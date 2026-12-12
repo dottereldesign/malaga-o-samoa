@@ -1058,6 +1058,35 @@ test("language selection follows the flag and persists across reloads", async ({
   await expect(page.locator(".language-field img")).toHaveAttribute("src", /ws\.svg$/);
 });
 
+test("language picker styles cycle independently of the selected language", async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await startWelcome(page, false);
+  const section = page.locator("#tour-language");
+  const select = section.getByRole("combobox");
+  const nextStyle = section.getByRole("button",{name:"Next dropdown style"});
+  const seen = new Set();
+  for (let i = 0; i < 10; i++) {
+    seen.add(await section.getAttribute("data-picker-style"));
+    await expect(select).toBeInViewport();
+    await nextStyle.click();
+  }
+  expect(seen.size).toBe(10);
+  await expect(section).toHaveAttribute("data-picker-style","outline");
+  await section.getByRole("button",{name:"Previous dropdown style"}).press("Enter");
+  await expect(section).toHaveAttribute("data-picker-style","compact");
+  await expect(select).toHaveValue("en");
+  await select.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(select).toHaveValue("sm");
+  await page.reload();
+  await startWelcome(page,false);
+  await expect(section).toHaveAttribute("data-picker-style","compact");
+  await expect(select).toHaveValue("sm");
+});
+
 test("six-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {
   test.setTimeout(60000);
   await page.addInitScript(() => localStorage.setItem("malaga-wordmark-style", "1"));
