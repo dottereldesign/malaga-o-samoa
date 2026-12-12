@@ -12,6 +12,8 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   const cloud = "assets/atmosphere/bank.webp";
   const study = "assets/character/breeze.webp";
   const film = "assets/character/previews/gold-smile.mp4";
+  const song = "assets/radio/song.m4a";
+  const anthem = "assets/radio/anthem.mp3";
   const portrait = "assets/character/master.svg";
   const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
@@ -40,6 +42,9 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     await writeFile(path.join(dir,study), "breeze");
     await mkdir(path.dirname(path.join(dir,film)),{recursive:true});
     await writeFile(path.join(dir,film), "123456789");
+    await mkdir(path.dirname(path.join(dir,song)),{recursive:true});
+    await writeFile(path.join(dir,song), "abcdefghij");
+    await writeFile(path.join(dir,anthem), "0123456789");
     await writeFile(path.join(dir,portrait), "<svg/>");
     await writeFile(path.join(dir,studioChunk), "export {};");
     await release("one");
@@ -59,6 +64,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     assert.equal(partial.coreReady,true);
     assert.equal(partial.state,"partial");
     assert.deepEqual(partial.packs.atmosphere,{cached:0,total:1,bytes:5,cachedBytes:0});
+    assert.deepEqual(partial.packs.radio,{cached:2,total:2,bytes:20,cachedBytes:20});
     await context.setOffline(true);
     await page.reload();
     assert.equal(await page.title(),"one");
@@ -79,6 +85,11 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     assert.deepEqual(await readRange("bytes=4-"),[206,"bytes 4-8/9","56789"]);
     assert.deepEqual(await readRange("bytes=-3"),[206,"bytes 6-8/9","789"]);
     assert.deepEqual(await readRange("bytes=20-"),[416,"bytes */9",""]);
+    const audioRanges = await page.evaluate(files => Promise.all(files.map(async file => {
+      const res = await fetch(file,{headers:{Range:"bytes=2-5"}});
+      return [res.status,res.headers.get("Content-Type"),res.headers.get("Content-Range"),await res.text()];
+    })),[song,anthem]);
+    assert.deepEqual(audioRanges,[[206,"audio/mp4","bytes 2-5/10","cdef"],[206,"audio/mpeg","bytes 2-5/10","2345"]]);
     assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
     await context.setOffline(false);
     await page.evaluate(async () => {

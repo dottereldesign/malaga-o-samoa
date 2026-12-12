@@ -407,8 +407,8 @@ const creditGroups = () => [
   ["Samoan language", phraseSources],
   ["Sou Radio", [[
     "Sāmoa Tūlaʻi · Sauni Iiga Kuresa", "https://commons.wikimedia.org/wiki/File:Samoa_Tula%CA%BBi.ogg",
-    `nationalanthems.info · Wikimedia Commons · ${link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0")}`,
-  ], ...vocalTracks.map(track => [track.title + " · " + track.artist, track.url, "Precise Samoa · SoundCloud"])]],
+    `nationalanthems.info · Wikimedia Commons MP3 · ${link("https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 3.0")}`,
+  ], ...vocalTracks.map(track => [track.title + " · " + track.artist, null, "Precise Samoa"])]],
   ["Travel & trip tools", [...tripSources, ...featuredStays.map(stay => [stay.name, stay.booking])]],
   ["Guide place illustrations", Object.entries(artSources).map(([id, art]) => [
     byId(id).name, art.source, `${art.title} · ${art.author}. Reference photograph for this ImageGen sketch. Original and adaptation: ${link(art.licenseUrl, art.license)}`,

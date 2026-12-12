@@ -59,7 +59,7 @@ test("denied storage leaves the guide and appearance preferences usable", async 
       get() { throw new DOMException("test denial", "SecurityError"); },
     });
   });
-  await page.route("https://w.soundcloud.com/player/api.js", route => route.abort());
+  await page.route("**/assets/radio/o-au-na-ou-taoto.m4a", route => route.abort());
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("./");
   await page.locator(".logo-start").click();

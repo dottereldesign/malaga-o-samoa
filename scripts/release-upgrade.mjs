@@ -50,7 +50,8 @@ const failPath = next.groups.core.find(file => next.files[file] !== old.files[fi
 assert.ok(failPath, "The candidate needs a changed core resource to interrupt");
 let phase, servingCandidate = false, disconnect = false, blockCore = false;
 function startPhase(label) {
-  phase = report.phases[label] = {responseBodyBytes:0,bodyBytesByPack:{core:0,art:0,water:0,atmosphere:0,worker:0},responses:0,interrupted:0};
+  const bodyBytesByPack = Object.fromEntries(Object.keys(next.groups).map(pack => [pack,0]));
+  phase = report.phases[label] = {responseBodyBytes:0,bodyBytesByPack:{...bodyBytesByPack,worker:0},responses:0,interrupted:0};
 }
 startPhase("install");
 const server = createServer(async (req,res) => {
@@ -66,13 +67,13 @@ const server = createServer(async (req,res) => {
       : oldFiles.get(file);
     if (!bytes) { res.writeHead(404).end(); return; }
     const ext = file.split(".").pop();
-    const mime = {html:"text/html",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",webp:"image/webp",woff2:"font/woff2"};
+    const mime = {html:"text/html",js:"text/javascript",css:"text/css",json:"application/json",svg:"image/svg+xml",webp:"image/webp",woff2:"font/woff2",m4a:"audio/mp4",mp3:"audio/mpeg"};
     res.setHeader("Content-Type",mime[ext] || "application/octet-stream");
     res.setHeader("Cache-Control","no-store");
-    const pack = file === "sw.js" ? "worker" : (servingCandidate ? candidateGroups : previousGroups).get(file);
+    const pack = file === "sw.js" ? "worker" : (servingCandidate ? candidateGroups : previousGroups).get(file) ?? "onDemand";
     res.once("finish",() => {
       tally.responseBodyBytes += bytes.length;
-      tally.bodyBytesByPack[pack] += bytes.length;
+      tally.bodyBytesByPack[pack] = (tally.bodyBytesByPack[pack] ?? 0) + bytes.length;
       tally.responses++;
     });
     res.end(bytes);

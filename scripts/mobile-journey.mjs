@@ -112,7 +112,7 @@ try {
       panes:document.querySelectorAll(".leaflet-pane").length,
       markers:document.querySelectorAll(".leaflet-marker-icon").length,
       activeAnimations:document.getAnimations().filter(a=>a.playState==="running").length,
-      mediaPlayers:document.querySelectorAll("audio, iframe.radio-stream").length
+      mediaPlayers:document.querySelectorAll("audio").length
     })));
     if(session){
       const {metrics}=await session.send("Performance.getMetrics");

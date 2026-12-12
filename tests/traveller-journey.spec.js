@@ -47,21 +47,24 @@ test("keyboard traveller can search, save, reorder and return to a place at larg
   expect(await page.locator("#nav").ariaSnapshot()).toContain('button "Handbook"');
 });
 
-test("a malformed radio provider script can be retried and timed out without trapping onboarding",async({page})=>{
+test("a failed radio track can be retried and timed out without trapping onboarding",async({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
-  let loads=0;
-  await page.route("https://w.soundcloud.com/player/api.js",route=>route.fulfill({
-    contentType:"application/javascript",body:++loads===1?"window.SC = {};":
-      "window.SC = {Widget: Object.assign(() => ({bind(){},pause(){}}),{Events:{READY:'ready',ERROR:'error'}})};"
-  }));
-  await page.route("https://w.soundcloud.com/player/?**",route=>route.fulfill({body:""}));
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    window.radioPlays = 0;
+    HTMLMediaElement.prototype.play = function() {
+      if (!this.matches(".sou-audio")) return play.call(this);
+      if (++window.radioPlays === 1) return Promise.reject(new DOMException("Invalid audio","NotSupportedError"));
+      return new Promise(() => {});
+    };
+  });
   await page.clock.install();
   await page.goto("./");
   await page.locator(".logo-start").click();
   await page.getByRole("button",{name:"Retry"}).click();
-  await expect.poll(()=>loads).toBe(2);
-  await page.clock.fastForward(21000);
-  await expect(page.locator(".radio-stream")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.radioPlays)).toBe(2);
+  await page.clock.fastForward(13000);
+  await expect(page.locator(".sou-audio")).toHaveJSProperty("paused",true);
   await page.getByRole("button",{name:"Continue without music"}).click();
   await expect(page.locator("#intro-next")).toBeVisible();
 });

@@ -94,7 +94,7 @@ function recover(force = false) {
     const missing = new Set(await missingFiles(cache, Object.values(manifest.groups).flat()));
     if (!missing.size) return;
     await fill(cache, manifest.groups.core.filter(file => missing.has(file)), true);
-    const extras = [...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art];
+    const extras = [...manifest.groups.radio, ...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art];
     await fill(cache, extras.filter(file => missing.has(file)), false);
   })().catch(() => {}).finally(() => { filling = undefined; });
   return filling;
@@ -123,9 +123,9 @@ self.addEventListener("message", event => {
 });
 
 // Media decoders probe the file header and seek to byte ranges. The cache
-// stores one verified copy of each film, including when the first request
+// stores one verified copy of each track or film, even when the first request
 // is just for bytes 0–1.
-async function movieRange(response, range) {
+async function mediaRange(response, range, type) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
   if (!response.ok || !match || (!match[1] && !match[2])) return response;
   const data = await response.blob();
@@ -134,7 +134,7 @@ async function movieRange(response, range) {
   if (start > end) {
     return new Response(null, {status:416, headers:{"Content-Range":"bytes */" + data.size}});
   }
-  return new Response(data.slice(start, end+1, "video/mp4"), {
+  return new Response(data.slice(start, end+1, type), {
     status:206,
     headers:{"Accept-Ranges":"bytes", "Content-Length":String(end+1-start),
       "Content-Range":`bytes ${start}-${end}/${data.size}`},
@@ -150,8 +150,10 @@ self.addEventListener("fetch", event => {
   if (nav && (file === "" || file === "index.html")) file = "index.html";
   if (!Object.hasOwn(manifest.files, file)) return;
   if (nav) event.waitUntil(recover());
-  const range = file.endsWith(".mp4") && req.headers.get("Range");
-  const serve = response => range ? movieRange(response,range) : response;
+  const type = file.endsWith(".m4a") ? "audio/mp4" : file.endsWith(".mp3") ? "audio/mpeg" :
+    file.endsWith(".mp4") ? "video/mp4" : null;
+  const range = type && req.headers.get("Range");
+  const serve = response => range ? mediaRange(response,range,type) : response;
   event.respondWith((async () => {
     let cache;
     try {
