@@ -415,6 +415,7 @@ const creditGroups = () => [
   ])],
   ["Currency", [["ExchangeRate-API", "https://www.exchangerate-api.com", "Daily exchange rates"]]],
   ["Artwork & icons", [
+    ["Language flag packs", import.meta.env.BASE_URL + "assets/language-flags/credits.txt", "Artists, sources and licences"],
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],

@@ -1065,7 +1065,7 @@ test("language picker styles cycle independently of the selected language", asyn
   await startWelcome(page, false);
   const section = page.locator("#tour-language");
   const select = section.locator(".language-trigger");
-  const nextStyle = section.getByRole("button",{name:"Next dropdown animation"});
+  const nextStyle = section.getByRole("button",{name:"Next flag pack"});
   const seen = new Set();
   for (let i = 0; i < 10; i++) {
     seen.add(await section.locator("output").innerText());
@@ -1073,9 +1073,9 @@ test("language picker styles cycle independently of the selected language", asyn
     await nextStyle.click();
   }
   expect(seen.size).toBe(10);
-  await expect(section.locator("output")).toHaveText("1/10 · Iris");
-  await section.getByRole("button",{name:"Previous dropdown animation"}).press("Enter");
-  await expect(section.locator("output")).toHaveText("10/10 · Zoom");
+  await expect(section.locator("output")).toHaveText("1/10 · Flagpack");
+  await section.getByRole("button",{name:"Previous flag pack"}).press("Enter");
+  await expect(section.locator("output")).toHaveText("10/10 · Noto Waved");
   await expect(select).toHaveText("English");
   await select.press("Space");
   await page.keyboard.press("ArrowDown");
@@ -1083,7 +1083,7 @@ test("language picker styles cycle independently of the selected language", asyn
   await expect(select).toHaveText("Gagana Samoa");
   await page.reload();
   await startWelcome(page,false);
-  await expect(section.locator("output")).toHaveText("10/10 · Zoom");
+  await expect(section.locator("output")).toHaveText("10/10 · Noto Waved");
   await expect(select).toHaveText("Gagana Samoa");
 });
 
@@ -1106,30 +1106,30 @@ test("the open language pill fits all ten choices on portrait phones", async ({p
   }
 });
 
-test("all ten language menus animate on opening and respect reduced motion", async ({page}) => {
+test("all ten flag packs load offline and the language list opens immediately", async ({page,context}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await startWelcome(page,false);
-  const trigger = page.locator(".language-trigger");
-  const popup = page.locator(".language-popup");
-  await trigger.click();
-  await expect(popup).toHaveCSS("animation-name","none");
-  await page.keyboard.press("Escape");
+  await context.setOffline(true);
   await page.emulateMedia({reducedMotion:"no-preference"});
-  const names = new Set();
+  const section = page.locator("#tour-language");
+  const packs = new Set();
   for (let i = 0; i < 10; i++) {
-    await trigger.click();
-    await expect(popup).toBeVisible();
-    const motion = await popup.evaluate(el => {
-      const animation = el.getAnimations()[0];
-      return {name:animation.animationName, frames:animation.effect.getKeyframes().length};
+    await section.locator(".language-trigger").click();
+    const popup = section.locator(".language-popup");
+    await expect(popup).toHaveCSS("animation-name","none");
+    const urls = await popup.locator("img").evaluateAll(async images => {
+      await Promise.all(images.map(img => img.decode()));
+      return images.map(img => img.src);
     });
-    expect(motion.frames).toBeGreaterThan(1);
-    names.add(motion.name);
+    expect(new Set(urls).size).toBe(9);
+    expect(await section.locator(".language-flag").evaluate(img => img.src)).toBe(urls[0]);
+    packs.add(urls[0]);
     await page.keyboard.press("Escape");
-    await page.getByRole("button",{name:"Next dropdown animation"}).click();
+    await section.getByRole("button",{name:"Next flag pack"}).click();
   }
-  expect(names.size).toBe(10);
+  expect(packs.size).toBe(10);
 });
 
 test("six-step onboarding docks the icons and opens the demo location in the guide", async ({ page }) => {

@@ -1010,9 +1010,6 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   border-radius: 50%; background: #efeeec; color: #3b3936; pointer-events: none;
 }
 .language-field select:open + .language-chevron { rotate: 180deg; }
-@media (prefers-reduced-motion: no-preference) {
-  .language-chevron { transition: rotate 180ms ease; }
-}
 @supports (appearance: base-select) {
   .language-field select, .language-field select::picker(select) { appearance: base-select; }
   .language-field select { align-items: center; }
@@ -1038,56 +1035,6 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .heading-previews .tour-styles { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 0; margin-inline: 0; }
 .heading-previews output { min-width: 0; line-height: 1.2; }
 .heading-previews button { width: clamp(28px, 8cqw, 44px); }
-@media (prefers-reduced-motion: no-preference) {
-  .language-popup:popover-open {
-    transform-origin: center top;
-    animation: var(--picker-reveal, picker-iris) 760ms cubic-bezier(.36,0,.2,1) backwards;
-  }
-}
-@keyframes picker-curtain {
-  from { clip-path: inset(0 0 100% round 12px); }
-  to { clip-path: inset(-24px round 12px); }
-}
-@keyframes picker-line {
-  0% { clip-path: inset(0 50% 99%); }
-  30% { clip-path: inset(0 0 98%); }
-  100% { clip-path: inset(-24px); }
-}
-@keyframes picker-iris {
-  from { clip-path: ellipse(12% 3% at 50% 0); }
-  to { clip-path: ellipse(150% 160% at 50% 0); }
-}
-@keyframes picker-pocket {
-  from { translate: 0 -8px; clip-path: inset(8px 5% 94% round 8px); opacity: .4; }
-  to { translate: 0; clip-path: inset(-24px round 8px); opacity: 1; }
-}
-@keyframes picker-diagonal {
-  from { clip-path: polygon(100% 0,100% 0,100% 0,100% 0); }
-  50% { clip-path: polygon(0 0,100% 0,100% 80%,0 18%); }
-  to { clip-path: polygon(-10% -12%,110% -12%,110% 112%,-10% 112%); }
-}
-@keyframes picker-ripple {
-  from { clip-path: circle(4px at calc(100% - 28px) 0); }
-  to { clip-path: circle(180% at calc(100% - 28px) 0); }
-}
-@keyframes picker-page {
-  from { transform: perspective(700px) rotateX(-20deg); opacity: 0; }
-  to { transform: perspective(700px) rotateX(0); opacity: 1; }
-}
-@keyframes picker-float {
-  from { translate: 0 -12px; opacity: 0; }
-  72% { translate: 0 2px; opacity: 1; }
-  to { translate: 0; }
-}
-@keyframes picker-corner {
-  from { clip-path: inset(0 98% 100% 0); }
-  42% { clip-path: inset(0 96% 0 0); }
-  to { clip-path: inset(-24px); }
-}
-@keyframes picker-zoom {
-  from { transform: scale(.92,.85); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
 .language-popup {
   position: fixed; inset: auto; margin: 0; padding: 4px; overflow-y: auto;
   border: 1px solid var(--field-edge); border-radius: clamp(6px,var(--field-radius),18px);

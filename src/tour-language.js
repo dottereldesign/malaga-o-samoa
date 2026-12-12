@@ -1,7 +1,11 @@
 import { setLanguage } from "./i18n.js";
 import { setupStylePreview } from "./tour-style-preview.js";
 
-const pickerMotions = ["Iris", "Curtain", "Line", "Pocket", "Diagonal", "Ripple", "Page", "Float", "Corner", "Zoom"];
+const flagPacks = {
+  Flagpack: "flagpack", "Flag Icons": "flag", "Circle Flags": "circle-flags",
+  "CoreUI Flags": "cif", Twemoji: "twemoji", OpenMoji: "openmoji",
+  "Emoji Two": "emojione", "Emoji One Classic": "emojione-v1", Flagpedia: "flagpedia", "Noto Waved": "noto",
+};
 
 // Visitor-market proxy: Samoa Bureau of Statistics, 2025 annual arrivals, Table 3.
 // https://www.sbs.gov.ws/documents/social/International_Arrival_Statistics/2025/Annual_25.pdf#page=7
@@ -20,18 +24,13 @@ const languages = [
 
 export function setupLanguage(select) {
   const section = select.closest("#tour-language");
-  setupStylePreview(section.querySelector(".tour-styles"), pickerMotions, "malaga-language-picker-motion",
-    motion => section.style.setProperty("--picker-reveal", "picker-" + motion.toLowerCase()));
   const key = "malaga-preferred-language";
   const flag = select.parentElement.querySelector("img");
-  function flagUrl(country) {
-    const directory = ["nz", "ws"].includes(country) ? "currency" : "languages";
-    return import.meta.env.BASE_URL + "assets/" + directory + "/" + country + ".svg";
-  }
-  for (const {code, name, flag} of languages) {
+  let pack;
+  const flagUrl = country => import.meta.env.BASE_URL + "assets/language-flags/" + pack + "/" + country + ".svg";
+  for (const {code, name} of languages) {
     const option = new Option(name, code);
     option.lang = code;
-    option.style.setProperty("--flag", `url("${flagUrl(flag)}")`);
     select.add(option);
   }
   let preferred;
@@ -39,7 +38,13 @@ export function setupLanguage(select) {
   select.value = languages.some(item => item.code === preferred) ? preferred : "en";
   const selected = () => languages[select.selectedIndex];
   const updateTrigger = "showPopover" in HTMLElement.prototype
-    ? setupLanguagePopover(select, flagUrl) : null;
+    ? setupLanguagePopover(select) : null;
+  setupStylePreview(section.querySelector(".tour-styles"), Object.keys(flagPacks), "malaga-language-flag-pack", name => {
+    pack = flagPacks[name];
+    for (const img of section.querySelectorAll("img[data-country]")) img.src = flagUrl(img.dataset.country);
+    languages.forEach(({flag}, index) => select.options[index].style.setProperty("--flag", `url("${flagUrl(flag)}")`));
+    flag.src = flagUrl(selected().flag);
+  });
   function render() {
     const words = selected();
     setLanguage(words.code);
@@ -56,7 +61,7 @@ export function setupLanguage(select) {
   return selected;
 }
 
-function setupLanguagePopover(select, flagUrl) {
+function setupLanguagePopover(select) {
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.className = "language-trigger";
@@ -78,7 +83,7 @@ function setupLanguagePopover(select, flagUrl) {
     choice.type = "button";
     choice.lang = code;
     const img = new Image(30,20);
-    img.src = flagUrl(flag);
+    img.dataset.country = flag;
     img.alt = "";
     choice.append(img,name);
     choice.onclick = () => {
