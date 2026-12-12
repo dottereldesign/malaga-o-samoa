@@ -40,11 +40,55 @@
   --disc: url("./signs/market.svg");
   --sign-space: 21% 23% 26%;
 }
+/* Timber uses one small transparent print per style, including the
+   mounting hardware. The vector ink stays sharp over the wood. */
+[data-pins="pin-sign-ironwood"] {
+  --disc: url("./signs/timber/ironwood.webp");
+  --sign-space: 12% 23% 24% 13%;
+}
+[data-pins="pin-sign-moss"] {
+  --disc: url("./signs/timber/moss.webp");
+  --sign-space: 13% 15% 17%;
+}
+[data-pins="pin-sign-sunbleached"] {
+  --disc: url("./signs/timber/sunbleached.webp");
+  --sign-space: 23% 22% 25% 26%;
+}
+[data-pins="pin-sign-rings"] {
+  --disc: url("./signs/timber/rings.webp");
+  --sign-space: 12% 16% 20%;
+}
+[data-pins="pin-sign-outrigger"] {
+  --disc: url("./signs/timber/outrigger.webp");
+  --sign-space: 18% 18% 18%;
+}
+[data-pins="pin-sign-koa"] {
+  --disc: url("./signs/timber/koa.webp");
+  --sign-space: 24% 16% 9%;
+}
+[data-pins="pin-sign-split"] {
+  --disc: url("./signs/timber/split.webp");
+  --sign-space: 12% 16% 20%;
+}
+[data-pins="pin-sign-charcoal"] {
+  --disc: url("./signs/timber/charcoal.webp");
+  --sign-space: 14% 16% 18%;
+}
+[data-pins="pin-sign-sennit"] {
+  --disc: url("./signs/timber/sennit.webp");
+  --sign-space: 29% 18% 6%;
+}
+[data-pins="pin-sign-canopy"] {
+  --disc: url("./signs/timber/canopy.webp");
+  --sign-space: 24% 18% 14%;
+}
 [data-pins^="pin-sign-"] {
   --edge: #fff9df;
   --pin-ring: #4e260f;
   --pin-round: 12px;
 }
+[data-pins="pin-sign-rings"] { --pin-round: 50%; }
+[data-pins="pin-sign-outrigger"] { --pin-round: 40%; }
 [data-pins^="pin-sign-"] :is(.placepin, .map-cluster) > .pin-face {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;

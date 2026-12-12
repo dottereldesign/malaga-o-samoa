@@ -34,7 +34,7 @@ test("Map studio starts with Reef shelf, Cloud forest and Teak signs and respect
   await enterGuide(page);
   await waitForMap(page);
   expect(await selection(page)).toEqual(["Reef shelf","Cloud forest","Teak signs"]);
-  await expect(page.locator(".studio-current span")).toHaveText(["13 / 20","16 / 20","13 / 30"]);
+  await expect(page.locator(".studio-current span")).toHaveText(["13 / 20","16 / 20","13 / 40"]);
   await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/reef\.webp$/);
   await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/mist\.webp$/);
   await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-teak");
@@ -65,7 +65,7 @@ test("Map studio cycles three independent layers, preserving a selected place an
   for (const [i,key] of ["ocean","land","pins"].entries()) {
     const items = new Set();
     const arrows = controls(page,key);
-    const total = key === "pins" ? 30 : 20;
+    const total = key === "pins" ? 40 : 20;
     for (let step = 0; step < total; step++) {
       await arrows.last().click();
       const selected = await selection(page);
@@ -84,7 +84,7 @@ test("Map studio cycles three independent layers, preserving a selected place an
     await expect(arrows.nth(1)).toContainText(total + " / " + total);
     await arrows.last().click();
   }
-  expect([pins.size,actions.size,clusters.size]).toEqual([30,30,30]);
+  expect([pins.size,actions.size,clusters.size]).toEqual([40,40,40]);
   await waitForMap(page);
   expect(await pin.boundingBox()).toEqual(position);
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
@@ -249,7 +249,7 @@ test("Map studio previews and combines all twenty looks offline and restores the
         await image.decode();
       });
       await expect(page.locator(".studio-glints")).toHaveCount(0);
-      await expect(page.locator(".studio-current span")).toHaveText([20,20,30].map(total => (i+1) + " / " + total));
+      await expect(page.locator(".studio-current span")).toHaveText([20,20,40].map(total => (i+1) + " / " + total));
       await expect(page.locator("#map .leaflet-image-layer")).not.toHaveAttribute("src",/canopy.webp$/);
       await expect(page.locator(".studio-natural img")).not.toHaveAttribute("src",/sunwake.webp$/);
     }
@@ -269,15 +269,23 @@ test("Map studio previews and combines all twenty looks offline and restores the
   await expect(collection(page,2)).toHaveAttribute("aria-pressed","true");
   await expect(cards.last()).toHaveAttribute("aria-pressed","true");
   const previews = gallery.locator(".marker-preview .sign-symbol");
-  await expect(previews).toHaveCount(20);
-  await previews.evaluateAll(async images => {
-    await Promise.all(images.map(async image => {
-      await image.decode();
-      const board = new Image();
-      board.src = getComputedStyle(image.parentElement).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
-      await board.decode();
-    }));
-  });
+  for (const index of [2,3]) {
+    await collection(page,index).click();
+    await expect(previews).toHaveCount(20);
+    await previews.evaluateAll(async images => {
+      await Promise.all(images.map(async image => {
+        await image.decode();
+        const board = new Image();
+        board.src = getComputedStyle(image.parentElement).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
+        await board.decode();
+      }));
+    });
+  }
+  await cards.last().click();
+  expect(await selection(page)).toEqual(["Moon passage","Last light","Canopy lodge"]);
+  await controls(page,"pins").nth(1).click();
+  await expect(collection(page,3)).toHaveAttribute("aria-pressed","true");
+  await expect(cards.last()).toHaveAttribute("aria-pressed","true");
   await gallery.locator(".round").click();
   for (const layer of ["land","pins","ocean"]) {
     await controls(page,layer).nth(1).click();
@@ -322,13 +330,17 @@ test("Map studio keeps preview captions and navigation reachable on a small phon
   await collection(page,2).click();
   await expect(captions.first()).toContainText("Trail arrow");
   await expect(captions.last()).toContainText("Night market");
+  await collection(page,3).click();
+  await expect(captions.first()).toContainText("Ironwood");
+  await expect(captions.last()).toContainText("Canopy lodge");
   await captions.last().scrollIntoViewIfNeeded();
   await expect(captions.last()).toBeInViewport({ratio:.95});
   await gallery.locator(".studio-tabs button").first().click();
   await expect(collection(page,2)).toBeHidden();
+  await expect(collection(page,3)).toBeHidden();
   await expect(captions.first()).toContainText("Pacific canopy");
   await gallery.locator(".studio-tabs button").last().click();
-  await expect(collection(page,2)).toHaveAttribute("aria-pressed","true");
+  await expect(collection(page,3)).toHaveAttribute("aria-pressed","true");
   await gallery.locator(".studio-tabs button").first().click();
   await expect(captions).toHaveCount(10);
   expect(await captions.evaluateAll(entries => entries.every(entry =>

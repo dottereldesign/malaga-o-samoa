@@ -41,7 +41,7 @@ const looks = [
 }));
 const categories = [{key:"looks",title:"Looks",items:looks}, ...layers];
 const collectionSize = 10;
-const signsIndex = looks.length / collectionSize;
+const sharedCollections = looks.length / collectionSize;
 const preference = key => "malaga-studio-" + key;
 const number = i => String(i+1).padStart(2,"0");
 
@@ -77,7 +77,7 @@ export function setupStudio(settings, onChange) {
   const collections = dialog.querySelector(".studio-collections");
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
-  let category, hideName, sharedCollection, showSigns;
+  let category, hideName, sharedCollection, iconCollection;
   for (const {key,items,defaultId} of layers) {
     const saved = readPreference(preference(key));
     chosen[key] = items.find(item => item.id === saved) ?? items.find(item => item.id === defaultId);
@@ -114,10 +114,10 @@ export function setupStudio(settings, onChange) {
 
   function showCollection(index) {
     const {key,items} = category;
-    // Signs belong only to Icons. Remember which shared collection to
-    // return to when switching back to the other tabs.
-    if (index !== signsIndex) sharedCollection = index;
-    if (key === "pins") showSigns = index === signsIndex;
+    // Remember icon-only pages separately so the other tabs stay on
+    // the last shared collection while comparing signs and timber.
+    if (index < sharedCollections) sharedCollection = index;
+    if (key === "pins") iconCollection = index >= sharedCollections ? index : null;
     for (const [i,button] of [...collections.children].entries()) {
       button.hidden = i * collectionSize >= items.length;
       button.setAttribute("aria-pressed",i === index);
@@ -138,7 +138,11 @@ export function setupStudio(settings, onChange) {
     }).join("");
     grid.scrollTop = 0;
     const active = grid.querySelector('[aria-pressed="true"]');
-    if (active) active.scrollIntoView({block:"nearest"});
+    // Translated tab labels can add a line above the grid. Wait until
+    // they have settled before revealing the saved choice on short screens.
+    if (active) requestAnimationFrame(() => {
+      if (dialog.open && active.isConnected) active.scrollIntoView({block:"nearest"});
+    });
   }
 
   function show(categoryIndex, trigger) {
@@ -147,8 +151,9 @@ export function setupStudio(settings, onChange) {
     if (!dialog.open) {
       // Open the gallery at the current style. Once open, keep the same
       // collection across tabs even when the traveller has mixed styles.
-      showSigns = !!chosen.pins.sign;
-      const useMix = category.key === "looks" || (category.key === "pins" && showSigns);
+      const pinsIndex = Math.floor(STUDIO_MARKERS.indexOf(chosen.pins) / collectionSize);
+      iconCollection = pinsIndex >= sharedCollections ? pinsIndex : null;
+      const useMix = category.key === "looks" || (category.key === "pins" && iconCollection !== null);
       sharedCollection = (useMix ? layers : [category]).some(({key,items}) => {
         const index = items.indexOf(chosen[key]);
         return index >= collectionSize && index < looks.length;
@@ -159,7 +164,7 @@ export function setupStudio(settings, onChange) {
       trigger.focus({preventScroll:true});
       dialog.showModal();
     }
-    showCollection(category.key === "pins" && showSigns ? signsIndex : sharedCollection);
+    showCollection(category.key === "pins" ? iconCollection ?? sharedCollection : sharedCollection);
     tabs.children[categoryIndex].focus({preventScroll:true});
   }
 

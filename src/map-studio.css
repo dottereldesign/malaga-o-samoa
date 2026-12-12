@@ -260,6 +260,8 @@
 .studio-collections small { font-variant-numeric: tabular-nums; font-weight: 500; }
 .studio-collections:has(button:nth-child(3):not([hidden])) button {
   flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   overflow-wrap: break-word;
   font-size: 12px;
 }
