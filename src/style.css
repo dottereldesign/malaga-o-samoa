@@ -955,10 +955,19 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .stay-list input { box-sizing: border-box; width: 100%; margin-bottom: .75rem; padding: .75rem; border: 1px solid #aba99f; border-radius: .5rem; font: inherit; }
 .language-field { position: relative; display: block; }
 .language-field img { position: absolute; top: 50%; left: 16px; transform: translateY(-50%); object-fit: contain; pointer-events: none; z-index: 1; }
-.language-field select { width: 100%; min-height: 56px; border: 1px solid #9caea3; border-radius: 12px; padding: 12px 18px 12px 60px; color: var(--ink); background-color: white; font: 600 1rem var(--sans); }
+.language-field select { appearance: none; width: 100%; min-height: 56px; border: 1px solid #9caea3; border-radius: 12px; padding: 12px 52px 12px 60px; color: var(--ink); background-color: white; font: 600 1rem var(--sans); }
+.language-chevron {
+  position: absolute; inset-inline-end: 14px; top: 50%; translate: 0 -50%;
+  border-radius: 50%; background: #edf4f0; color: #24483b; pointer-events: none;
+}
+.language-field select:open + .language-chevron { rotate: 180deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .language-chevron { transition: rotate 180ms ease; }
+}
 @supports (appearance: base-select) {
   .language-field select, .language-field select::picker(select) { appearance: base-select; }
   .language-field select { align-items: center; }
+  .language-field select::picker-icon { display: none; }
   .language-field select::picker(select) { max-height: min(42dvh, 300px); border: 1px solid #9caea3; border-radius: 12px; padding: 4px; }
   .language-field option { padding: 9px; gap: 10px; font: 500 1rem var(--sans); }
   .language-field option::before { content: ""; width: 25px; height: 18px; background: var(--flag) center / contain no-repeat; }
