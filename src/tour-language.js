@@ -82,7 +82,7 @@ function setupLanguagePopover(select) {
     const choice = document.createElement("button");
     choice.type = "button";
     choice.lang = code;
-    const img = new Image(30,20);
+    const img = new Image(52,36);
     img.dataset.country = flag;
     img.alt = "";
     choice.append(img,name);

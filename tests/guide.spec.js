@@ -1088,6 +1088,7 @@ test("language picker styles cycle independently of the selected language", asyn
 });
 
 test("the open language pill fits all ten choices on portrait phones", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("malaga-language-flag-pack","Circle Flags"));
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
   await startWelcome(page,false);
@@ -1095,12 +1096,15 @@ test("the open language pill fits all ten choices on portrait phones", async ({p
   await expect(trigger).toHaveCSS("background-color","rgb(255, 255, 255)");
   await trigger.click();
   const popup = page.locator(".language-popup");
+  await expect(page.locator(".language-flag")).toHaveCSS("height","46px");
+  await expect(popup.locator("img").first()).toHaveCSS("height","36px");
   for (const [width,height] of [[320,568],[375,667],[360,740],[390,844],[430,932]]) {
     await page.setViewportSize({width,height});
     await expect.poll(() => popup.evaluate(el => {
       const rect = el.getBoundingClientRect();
       return rect.bottom <= innerHeight && rect.right <= innerWidth &&
-        el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+        el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1 &&
+        [...el.querySelectorAll("button")].every(row => row.scrollWidth <= row.clientWidth + 1);
     })).toBe(true);
     await expect(popup.getByRole("button").last()).toBeInViewport();
   }
