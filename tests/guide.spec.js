@@ -1431,6 +1431,50 @@ test("the membership comparison fits short screens and finishes the tour", async
   await expect(page.getByRole("button", {name:"Show location · demo in Apia"})).toBeVisible();
 });
 
+test("onboarding tones match their previews and choosing a language plays one tick", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.addInitScript(() => {
+    window.pitches = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.pitches.push(this.frequency.value);
+      return start.apply(this,args);
+    };
+  });
+  await page.goto("./");
+  async function pitches(button) {
+    await page.evaluate(() => { window.pitches = []; });
+    await button.click();
+    await expect.poll(() => page.evaluate(() => window.pitches.length)).toBeGreaterThan(0);
+    return page.evaluate(() => window.pitches.slice());
+  }
+  const next = page.locator("#intro-next");
+  const welcome = await pitches(next);
+  const panel = page.locator("#tour-language [data-tone-picker]");
+  await panel.locator("summary").click();
+  await expect(panel.locator("option")).toHaveCount(10);
+  expect(await pitches(panel.locator("[data-audition=welcome]"))).toEqual(welcome);
+  await panel.getByLabel("Sound set").selectOption("Thumb piano");
+  const forward = await pitches(panel.locator("[data-audition=next]"));
+  const backward = await pitches(panel.locator("[data-audition=tour-back]"));
+  const finish = await pitches(panel.locator("[data-audition=finish]"));
+  expect(backward).not.toEqual(forward);
+  expect(finish.length).toBeGreaterThan(forward.length);
+  await page.locator(".language-trigger").click();
+  expect(await pitches(page.locator(".language-popup button[lang=en]"))).toHaveLength(1);
+  expect(await pitches(next)).toEqual(forward);
+  expect(await pitches(page.locator("#tour-back"))).toEqual(backward);
+  await next.click();
+  await next.click();
+  await page.locator("#tour-locate").click();
+  await next.click();
+  await next.click();
+  expect(await pitches(next)).toEqual(finish);
+  await page.getByRole("button",{name:"Settings"}).click();
+  await page.locator("#dialog [data-tone-picker] summary").click();
+  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Thumb piano");
+});
+
 test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {
   await page.addInitScript(() => {
     window.clickCount = 0;

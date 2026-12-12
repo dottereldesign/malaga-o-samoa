@@ -1,3 +1,6 @@
+import {playTourTone, tourTones} from "./tour-tones.js";
+import {readPreference, writePreference} from "./preferences.js";
+
 // A short pitched body and a soft, filtered tap give each control the same tactile character.
 // Frequencies are in Hz, duration in seconds, and level is linear peak gain.
 const clicks = {
@@ -8,8 +11,17 @@ const clicks = {
 };
 
 function clickFor(control) {
+  if (control.dataset.audition) return control.dataset.audition;
+  if (control.id === "intro-next") {
+    if (document.querySelector("#app").dataset.intro === "waiting") return "welcome";
+    if (!document.querySelector("#tour-location").hidden && document.querySelector("#tour-dot").hidden) return "step";
+    return document.querySelector("#tour-membership").hidden ? "next" : "finish";
+  }
+  if (control.id === "tour-back") return "tour-back";
+  // A language choice dispatches a select change, which plays the selection tick.
+  if (control.closest(".language-popup")) return null;
   if (control.matches("[data-save]")) return control.getAttribute("aria-pressed") === "true" ? "back" : "save";
-  if (control.matches("#tour-back, [data-close], .leaflet-popup-close-button, [aria-expanded='true'], [data-page='-1'], [data-searchpage='-1'], details[open] > summary")) return "back";
+  if (control.matches("[data-close], .leaflet-popup-close-button, [aria-expanded='true'], [data-page='-1'], [data-searchpage='-1'], details[open] > summary")) return "back";
   if (control.matches(".island-controls button, [data-filter], [data-section], .leaflet-marker-icon")) return "step";
   return "press";
 }
@@ -19,10 +31,27 @@ export function setupNavSounds(toggle) {
   const Context = window.AudioContext || window.webkitAudioContext;
   let context, tap, output;
   let sequence = 0, lastClick = -Infinity, lastControl;
+  const toneKey = "malaga-onboarding-tone";
+  const savedTone = readPreference(toneKey);
+  let tone = Object.hasOwn(tourTones, savedTone) ? savedTone : "Felt keys";
+  const pickers = [document.querySelector("#tour-language [data-tone-picker]"),
+    toggle.closest(".settings-content").querySelector("[data-tone-picker]")];
+  for (const picker of pickers) {
+    picker.append(document.querySelector("#tone-controls").content.cloneNode(true));
+    const select = picker.querySelector("select");
+    Object.keys(tourTones).forEach((name,i) => select.add(new Option(`${i + 1}/10 · ${name}`,name)));
+    select.value = tone;
+    select.onchange = () => {
+      tone = select.value;
+      writePreference(toneKey,tone);
+      for (const other of pickers) other.querySelector("select").value = tone;
+      void play("next",select);
+    };
+  }
   try { toggle.checked = localStorage.getItem(key) !== "off"; } catch {}
 
   async function play(kind, control) {
-    if (!toggle.checked || !Context) return;
+    if (!kind || !toggle.checked || !Context) return;
     const request = ++sequence;
     try {
       if (!context) {
@@ -44,6 +73,10 @@ export function setupNavSounds(toggle) {
       if (!toggle.checked || request !== sequence || (control === lastControl && now - lastClick < .055)) return;
       lastClick = now;
       lastControl = control;
+      if (["welcome","next","tour-back","finish"].includes(kind)) {
+        playTourTone(context, output, tone, kind === "tour-back" ? "back" : kind);
+        return;
+      }
       const { from, to, duration, level } = clicks[kind];
       const body = context.createOscillator();
       const noise = context.createBufferSource();
@@ -76,6 +109,7 @@ export function setupNavSounds(toggle) {
     if (event.key === "Enter" || (customSpace && event.key === " ")) void play("step", event.target);
   }, true);
   document.addEventListener("change", event => {
+    if (event.target.closest("[data-tone-picker]")) return;
     if (event.target === toggle) {
       sequence++;
       if (output) output.gain.value = toggle.checked ? 1 : 0;

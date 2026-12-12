@@ -139,6 +139,7 @@
               <label class="language-hover-preview" hidden>Row hover
                 <select aria-label="Language row hover style" translate="no"></select>
               </label>
+              <div data-tone-picker></div>
             </section>
           </div>
           <div class="tour-pane">
@@ -212,6 +213,18 @@
         </section>
         <nav aria-label="Main navigation" id="nav" inert></nav>
       </footer>
+      <template id="tone-controls">
+        <details class="tone-controls">
+          <summary>Onboarding sounds</summary>
+          <label>Sound set <select translate="no"></select></label>
+          <div class="tone-samples" role="group" aria-label="Preview button sounds">
+            <button type="button" data-audition="welcome" aria-label="Preview Get Started sound">Get Started</button>
+            <button type="button" data-audition="next" aria-label="Preview Next sound">Next</button>
+            <button type="button" data-audition="tour-back" aria-label="Preview Back sound">Back</button>
+            <button type="button" data-audition="finish" aria-label="Preview Finished sound">Finished</button>
+          </div>
+        </details>
+      </template>
       <template id="settings-template">
         <section class="settings-panel">
           <div class="settings-heading">
@@ -244,6 +257,7 @@
               <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
               <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
             </label>
+            <div data-tone-picker></div>
             <div data-device-backup></div>
             <button type="button" class="secondary" data-command-centre hidden>Command centre</button>
             <h3>Credits &amp; sources</h3>

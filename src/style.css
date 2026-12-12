@@ -1028,6 +1028,12 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   .language-popup.two-columns button[aria-pressed="true"]::after { position: absolute; top: 8px; right: 6px; }
 }
 .language-trigger[aria-expanded="true"] ~ .language-chevron { rotate: 180deg; }
+.tone-controls { margin: 8px auto; max-width: 340px; color: #464542; font: 500 .83rem/1.4 var(--sans); }
+.tone-controls summary { padding: 10px 0; cursor: pointer; }
+.tone-controls label { display: flex; gap: 8px; align-items: center; }
+.tone-controls select { flex: 1; min-height: 40px; border: 1px solid #d3d2ce; border-radius: 8px; padding-inline: 8px; background: white; }
+.tone-samples { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.tone-samples button { min-height: 42px; border: 1px solid #d3d2ce; border-radius: 9px; padding-inline: 10px; color: inherit; }
 .saved-list { list-style: none; padding: 0; margin: 0; }
 .saved-list li { border-bottom: 1px solid var(--line); user-select: none; -webkit-touch-callout: none; }
 .saved-line { display: flex; align-items: center; background: var(--paper); }

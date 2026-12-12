@@ -451,7 +451,7 @@ function openSettings(mapCredits = false) {
   populateCredits();
   body.replaceChildren(settingsPanel);
   void import("./device-backup.js").then(({mountDeviceBackup}) => mountDeviceBackup(settingsPanel.querySelector("[data-device-backup]")));
-  const groups = settingsPanel.querySelectorAll("details");
+  const groups = settingsPanel.querySelectorAll(".settings-credits details");
   groups.forEach((group, i) => { group.open = mapCredits && i === 0; });
   if (!dialog.open) dialog.showModal();
   settingsPanel.querySelector(".settings-content").scrollTop = 0;
