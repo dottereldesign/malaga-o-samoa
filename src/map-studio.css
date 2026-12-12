@@ -235,11 +235,13 @@
 }
 .studio-heading h2 { font: 700 27px/1.1 var(--serif); margin: 0; }
 .studio-tabs { margin: 0 14px 2px; }
+/* Give longer translated labels room before wrapping on narrow screens. */
+.studio-tabs button { flex-basis: auto; }
 .studio-collections {
   margin: 0 14px 12px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0,1fr);
+  grid-auto-columns: minmax(min-content,1fr);
   border-bottom: 1px solid #d7dfda;
 }
 .studio-collections button {
@@ -258,7 +260,7 @@
 .studio-collections small { font-variant-numeric: tabular-nums; font-weight: 500; }
 .studio-collections:has(button:nth-child(3):not([hidden])) button {
   flex-direction: column;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 12px;
 }
 .studio-collections [aria-pressed=true] { color: #006443; border-bottom-color: currentColor; }
@@ -334,7 +336,10 @@
   .studio-looks { left: 6px; width: 45px; }
   #app[data-map-style="studio"] .map-actions { right: 6px; }
 }
-@media (max-width:350px) { .studio-caption { gap: 4px; padding-inline: 6px; font-size: 11px; } }
+@media (max-width:350px) {
+  .studio-tabs button { font-size: 12px; }
+  .studio-caption { gap: 4px; padding-inline: 6px; font-size: 11px; }
+}
 @container (max-height: 530px) {
   .studio-toolbar { top: 6px; }
   .studio-feedback { top: 62px; }
