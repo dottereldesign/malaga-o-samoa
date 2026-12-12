@@ -1030,8 +1030,10 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .language-trigger[aria-expanded="true"] ~ .language-chevron { rotate: 180deg; }
 .tone-controls { margin: 8px auto; max-width: 340px; color: #464542; font: 500 .83rem/1.4 var(--sans); }
 .tone-controls summary { padding: 10px 0; cursor: pointer; }
-.tone-controls label { display: flex; gap: 8px; align-items: center; }
-.tone-controls select { flex: 1; min-height: 40px; border: 1px solid #d3d2ce; border-radius: 8px; padding-inline: 8px; background: white; }
+.tone-browser { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; align-items: center; }
+.tone-browser button { display: grid; place-items: center; height: 44px; color: inherit; border-radius: 50%; }
+.tone-browser svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tone-controls select { width: 100%; min-height: 44px; border: 1px solid #d3d2ce; border-radius: 8px; padding-inline: 8px; background: white; }
 .tone-samples { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
 .tone-samples button { min-height: 42px; border: 1px solid #d3d2ce; border-radius: 9px; padding-inline: 10px; color: inherit; }
 .saved-list { list-style: none; padding: 0; margin: 0; }

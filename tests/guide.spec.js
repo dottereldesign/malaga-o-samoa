@@ -1452,9 +1452,15 @@ test("onboarding tones match their previews and choosing a language plays one ti
   const welcome = await pitches(next);
   const panel = page.locator("#tour-language [data-tone-picker]");
   await panel.locator("summary").click();
-  await expect(panel.locator("option")).toHaveCount(10);
+  await expect(panel.locator('optgroup:not([label="Original sounds"]) option')).toHaveCount(50);
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Glaze click");
   expect(await pitches(panel.locator("[data-audition=welcome]"))).toEqual(welcome);
-  await panel.getByLabel("Sound set").selectOption("Thumb piano");
+  await panel.getByLabel("Sound set").selectOption("Porcelain");
+  await panel.getByRole("button",{name:"Previous console sound"}).click();
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Last credit");
+  await panel.getByRole("button",{name:"Next console sound"}).click();
+  await expect(panel.getByLabel("Sound set")).toHaveValue("Glaze click");
+  await panel.getByLabel("Sound set").selectOption("Crystal cursor");
   const forward = await pitches(panel.locator("[data-audition=next]"));
   const backward = await pitches(panel.locator("[data-audition=tour-back]"));
   const finish = await pitches(panel.locator("[data-audition=finish]"));
@@ -1472,7 +1478,7 @@ test("onboarding tones match their previews and choosing a language plays one ti
   expect(await pitches(next)).toEqual(finish);
   await page.getByRole("button",{name:"Settings"}).click();
   await page.locator("#dialog [data-tone-picker] summary").click();
-  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Thumb piano");
+  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Crystal cursor");
 });
 
 test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {

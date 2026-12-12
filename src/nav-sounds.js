@@ -1,4 +1,4 @@
-import {playTourTone, tourTones} from "./tour-tones.js";
+import {consoleTones, originalTones, playTourTone, tourTones} from "./tour-tones.js";
 import {readPreference, writePreference} from "./preferences.js";
 
 // A short pitched body and a soft, filtered tap give each control the same tactile character.
@@ -11,6 +11,7 @@ const clicks = {
 };
 
 function clickFor(control) {
+  if (control.hasAttribute("data-tone-step")) return null;
   if (control.dataset.audition) return control.dataset.audition;
   if (control.id === "intro-next") {
     if (document.querySelector("#app").dataset.intro === "waiting") return "welcome";
@@ -33,14 +34,35 @@ export function setupNavSounds(toggle) {
   let sequence = 0, lastClick = -Infinity, lastControl;
   const toneKey = "malaga-onboarding-tone";
   const savedTone = readPreference(toneKey);
-  let tone = Object.hasOwn(tourTones, savedTone) ? savedTone : "Felt keys";
+  let tone = Object.hasOwn(tourTones, savedTone) ? savedTone : consoleTones[0].name;
   const pickers = [document.querySelector("#tour-language [data-tone-picker]"),
     toggle.closest(".settings-content").querySelector("[data-tone-picker]")];
   for (const picker of pickers) {
     picker.append(document.querySelector("#tone-controls").content.cloneNode(true));
     const select = picker.querySelector("select");
-    Object.keys(tourTones).forEach((name,i) => select.add(new Option(`${i + 1}/10 · ${name}`,name)));
+    let group;
+    consoleTones.forEach(({name, group:label}, index) => {
+      if (group?.label !== label) {
+        group = document.createElement("optgroup");
+        group.label = label;
+        select.append(group);
+      }
+      group.append(new Option(`${index + 1}/${consoleTones.length} · ${name}`, name));
+    });
+    const originals = document.createElement("optgroup");
+    originals.label = "Original sounds";
+    for (const name of Object.keys(originalTones)) originals.append(new Option(name, name));
+    select.append(originals);
     select.value = tone;
+    for (const button of picker.querySelectorAll("[data-tone-step]")) {
+      button.onclick = () => {
+        const direction = Number(button.dataset.toneStep);
+        const index = consoleTones.findIndex(option => option.name === tone);
+        const from = index < 0 && direction < 0 ? 0 : index;
+        select.value = consoleTones[(from + direction + consoleTones.length) % consoleTones.length].name;
+        select.dispatchEvent(new Event("change", {bubbles:true}));
+      };
+    }
     select.onchange = () => {
       tone = select.value;
       writePreference(toneKey,tone);

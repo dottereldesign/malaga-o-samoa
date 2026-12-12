@@ -216,7 +216,11 @@
       <template id="tone-controls">
         <details class="tone-controls">
           <summary>Onboarding sounds</summary>
-          <label>Sound set <select translate="no"></select></label>
+          <div class="tone-browser">
+            <button type="button" data-tone-step="-1" aria-label="Previous console sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <label><span class="visually-hidden">Sound set</span><select translate="no"></select></label>
+            <button type="button" data-tone-step="1" aria-label="Next console sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
           <div class="tone-samples" role="group" aria-label="Preview button sounds">
             <button type="button" data-audition="welcome" aria-label="Preview Get Started sound">Get Started</button>
             <button type="button" data-audition="next" aria-label="Preview Next sound">Next</button>
