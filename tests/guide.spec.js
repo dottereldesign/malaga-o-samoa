@@ -36,6 +36,55 @@ async function mockRadioPlayback(page) {
   await page.route("https://w.soundcloud.com/player/?**", route => route.fulfill({body:""}));
 }
 
+test("Sou Radio starts with one quick warm pulse and continuous Double Gleam together", async ({page}) => {
+  await mockRadioPlayback(page);
+  await page.goto("./");
+  const logo = page.getByRole("button",{name:"Tap to start"});
+  const portrait = logo.locator(".loader-portrait");
+  const gleam = logo.locator(".lens-drift");
+  const pulse = logo.locator(".welcome-pulse");
+  const initial = await portrait.boundingBox();
+  await expect(gleam).toBeHidden();
+  await expect(pulse).toHaveCount(0);
+  await logo.click();
+  await expect(pulse).toHaveCount(3);
+  const timing = await pulse.evaluateAll(layers => layers.map(layer => {
+    const [animation] = layer.getAnimations();
+    const [gleam] = document.querySelector(".logo-start .lens-drift").getAnimations();
+    const drift = Math.abs(animation.startTime - gleam.startTime);
+    animation.pause();
+    animation.currentTime = 880;
+    const {duration,iterations} = animation.effect.getTiming();
+    return {duration,iterations,drift};
+  }));
+  for (const layer of timing) {
+    expect(layer.duration).toBe(1600);
+    expect(layer.iterations).toBe(1);
+    expect(layer.drift).toBeLessThan(1);
+  }
+  await page.waitForFunction(() => window.volumeAtStart === 0);
+  await expect(gleam).toBeVisible();
+  await expect(gleam).toHaveCSS("animation-name","lens-travel");
+  expect(await portrait.boundingBox()).toEqual(initial);
+  const peak = await pulse.evaluateAll(layers => layers.map(layer => {
+    const ctx = layer.getContext("2d");
+    return {opacity:Number(getComputedStyle(layer).opacity),
+      left:ctx.getImageData(272,212,1,1).data[3], right:ctx.getImageData(358,194,1,1).data[3]};
+  }));
+  expect(peak).toHaveLength(3);
+  for (const layer of peak) {
+    expect(layer.opacity).toBeGreaterThan(.25);
+    expect(layer.left).toBe(0);
+    expect(layer.right).toBe(0);
+  }
+  await pulse.evaluateAll(layers => layers.forEach(layer => layer.getAnimations()[0].play()));
+  await expect(pulse).toHaveCount(0);
+  await expect(gleam).toBeVisible();
+  await expect(gleam).toHaveCSS("animation-name","lens-travel");
+  expect(await portrait.boundingBox()).toEqual(initial);
+  await expect(page.locator(".loader-flag")).toBeHidden();
+});
+
 test("Sou Radio waits for audible playback to advance before revealing the flag", async ({page}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.clock.install();
@@ -50,6 +99,7 @@ test("Sou Radio waits for audible playback to advance before revealing the flag"
   await expect(page.locator(".loader-flag")).toBeHidden();
   await expect(hint).toHaveCSS("opacity", "1");
   await hint.click();
+  await expect(page.locator(".welcome-pulse")).toHaveCount(0);
   await expect(hint).toHaveCSS("opacity", "0");
   await expect(gleam).toBeVisible();
   await page.waitForFunction(() => !!window.sendPosition);

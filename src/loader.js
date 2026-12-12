@@ -1,5 +1,6 @@
 import {record} from "./diagnostics.js";
 import { flagPainter } from "./flag-paint.js";
+import {left, top, side, portraitSource, pulseLayers, pulseSeconds, warmPulse} from "./portrait-light.js";
 
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
 function strip(width, period, drawing, y = 813) {
@@ -11,6 +12,69 @@ function strip(width, period, drawing, y = 813) {
 }
 
 const doubleGleam = strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>');
+
+function armWarmPulse(logo, portrait) {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (!logo.classList.contains("awaiting-tap") || motion.matches) return;
+  // Prepare only the three masks used by #219 while the logo awaits a tap.
+  const source = portraitSource().then(data => {
+    const layers = pulseLayers(480,data);
+    for (const canvas of Object.values(layers)) {
+      // Leave the lenses clear so the live SVG reflections show through.
+      const ctx = canvas.getContext("2d");
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fill(data.lenses);
+    }
+    return layers;
+  }).catch(() => null);
+  logo.addEventListener("click", async () => {
+    if (motion.matches) return;
+    // The radio handler just released the CSS gleam. Anchor all light masks
+    // to this same tap even if the SVG takes another frame to load.
+    const tapTime = document.timeline.currentTime;
+    const [gleam] = portrait.querySelector(".lens-drift").getAnimations();
+    if (gleam && tapTime != null) gleam.startTime = tapTime;
+    const masks = [], animations = [];
+    const stop = () => animations.forEach(animation => animation.cancel());
+    let timeout;
+    try {
+      // Skip a late decorative layer to keep playback in sync.
+      const layers = await Promise.race([source, new Promise(resolve => {
+        timeout = setTimeout(() => resolve(null), 300);
+      })]);
+      if (!layers || motion.matches) return;
+      const {width,height} = portrait.viewBox.baseVal;
+      const frames = Math.round(pulseSeconds*60);
+      motion.addEventListener("change",stop);
+      for (const [name,canvas] of Object.entries(layers)) {
+        canvas.className = "welcome-pulse";
+        canvas.setAttribute("aria-hidden","true");
+        Object.assign(canvas.style,{
+          left:left/width*100+"%", top:top/height*100+"%",
+          width:side/width*100+"%", height:side/height*100+"%",
+        });
+        masks.push(canvas);
+        logo.append(canvas);
+        const opacity = Array.from({length:frames+1},(_,i) => {
+          const t = i/frames;
+          // Ease the looping study's resting gold into and out of plain ink.
+          return warmPulse(t)[name] * Math.min(1,t/.09,(1-t)/.15);
+        });
+        const animation = canvas.animate({opacity},pulseSeconds*1000);
+        if (tapTime != null) animation.startTime = tapTime;
+        animations.push(animation);
+      }
+      await Promise.allSettled(animations.map(animation => animation.finished));
+    } catch {
+      // The original SVG and gleam also work without canvas acceleration.
+      stop();
+    } finally {
+      clearTimeout(timeout);
+      motion.removeEventListener("change",stop);
+      for (const canvas of masks) canvas.remove();
+    }
+  },{once:true});
+}
 
 export function startLoader(radioStarted) {
   const loader = document.querySelector("#portrait-loader");
@@ -28,8 +92,9 @@ export function startLoader(radioStarted) {
     if (ready && radioRevealed && start.hidden) { start.hidden = false; record("welcome","continue-ready","ok",{ms:Math.round(performance.now())}); }
   }
 
-  art.innerHTML = '<rect x="310" y="808" width="240" height="130"/><g fill="white">' + doubleGleam + '</g>';
+  art.insertAdjacentHTML("beforeend", '<g fill="white">' + doubleGleam + '</g>');
   const portrait = loader.querySelector(".loader-portrait");
+  armWarmPulse(loader.querySelector(".logo-start"),portrait);
   const headerPortrait = portrait.cloneNode(true);
   headerPortrait.setAttribute("class", "header-portrait");
   headerPortrait.setAttribute("aria-hidden", "true");

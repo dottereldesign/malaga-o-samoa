@@ -107,6 +107,7 @@
 }
 .lens-drift { animation: lens-travel var(--period) linear infinite; }
 .logo-start.awaiting-tap .lens-drift { visibility: hidden; animation: none; }
+.welcome-pulse { position: absolute; opacity: 0; pointer-events: none; }
 @keyframes lens-travel { to { transform: translateX(var(--travel)); } }
 @media (prefers-reduced-motion: reduce) { .lens-drift { animation: none; } }
 

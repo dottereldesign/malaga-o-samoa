@@ -1,70 +1,70 @@
+import {side, left, top, portraitSource, surface, luminous, pulseLayers, bell, warmPulse, pulseSeconds} from "./portrait-light.js";
+
 // One registered portrait, lit in the coordinate system of master.svg.
 // The expensive shadows are baked once per resolution, never per frame.
 const tau = Math.PI * 2;
 const {cos, sin, PI} = Math;
-const side = 720, left = -42, top = -55;
 const clamp = x => Math.min(1,Math.max(0,x));
 const wrap = x => x - Math.floor(x);
 const pulse = x => .5 - .5*cos(tau*x);
-const bell = (t,peak,width) => Math.exp(-((sin(PI*(t-peak))/width)**2));
 const noise = n => wrap(sin(71.31*n+21.4)*43758.5453);
 const ivory = "#f9f6ef", paper = "#eee9e0", white = "#fff", dusk = "#131a29";
 const night = "#071428", ink = "#100f15", wine = "#27111a", teal = "#082827";
 const gold = "#ffb23b", ice = "#77e6ff", hot = "#fff5b4", peach = "#ff8862";
 const grounds = {ivory, paper, white, dusk, night, ink, wine, teal};
 const layers = new Map();
-let source;
+let contour;
 
 export function releaseGlowLayers() {
   // The studio only needs these raster surfaces while the sheet is open.
   layers.clear();
 }
 
-async function readPortrait() {
-  const response = await fetch(import.meta.env.BASE_URL + "assets/character/master.svg");
-  if (!response.ok) throw new Error("Missing character master");
-  const svg = new DOMParser().parseFromString(await response.text(),"image/svg+xml");
-  const curve = selector => new Path2D(svg.querySelector(selector).getAttribute("d"));
-  const silhouette = svg.querySelector("#silhouette");
-  const length = silhouette.getTotalLength();
-  const points = Array.from({length:720},(_,i) => {
-    const {x,y} = silhouette.getPointAtLength(length*i/720);
-    return [x,y];
+// The fixed master uses one closed contour of absolute lines and short cubic
+// curves. Sample it in a single pass. Calling getPointAtLength for each
+// light position remeasures the entire path hundreds of times on some phones.
+function outlinePoints(d) {
+  const line = [];
+  let length = 0;
+  function add(x,y) {
+    const prev = line.at(-1);
+    if (prev) length += Math.hypot(x-prev.x,y-prev.y);
+    line.push({x,y,length});
+  }
+  for (const [,command,values] of d.matchAll(/([MLCZ])([^MLCZ]*)/g)) {
+    const coords = values.match(/-?[\d.]+/g)?.map(Number) ?? [];
+    if (command === "Z") add(line[0].x,line[0].y);
+    else if (command === "C") {
+      const {x,y} = line.at(-1);
+      const [x1,y1,x2,y2,x3,y3] = coords;
+      for (let i=1;i<=12;i++) {
+        const t=i/12, s=1-t;
+        add(s**3*x+3*s*s*t*x1+3*s*t*t*x2+t**3*x3,
+            s**3*y+3*s*s*t*y1+3*s*t*t*y2+t**3*y3);
+      }
+    } else {
+      for (let i=0;i<coords.length;i+=2) add(coords[i],coords[i+1]);
+    }
+  }
+  let j=1;
+  return Array.from({length:720},(_,i) => {
+    const distance=length*i/720;
+    while (line[j].length < distance) j++;
+    const a=line[j-1], b=line[j], t=(distance-a.length)/(b.length-a.length || 1);
+    return [a.x+t*(b.x-a.x),a.y+t*(b.y-a.y)];
   });
-  const lenses = curve("#near-lens path");
-  lenses.addPath(curve("#far-lens path"));
-  return {points, lenses, outline:curve("#silhouette"), linework:curve("#ink")};
 }
 
-function surface(size) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const g = canvas.getContext("2d");
-  g.scale(size/side,size/side);
-  g.translate(-left,-top);
-  g.lineCap = g.lineJoin = "round";
-  return g;
-}
-
-function makeLayers(size,{points,lenses,outline,linework}) {
+function makeLayers(size,portrait) {
+  const {silhouette,lenses,outline,linework} = portrait;
+  // Only the studio needs points for travelling lights along the outline.
+  const points = contour ??= outlinePoints(silhouette.getAttribute("d"));
   const plate = surface(size);
   plate.fillStyle = "white";
   plate.fill(outline);
   plate.fillStyle = "black";
   plate.fill(linework,"evenodd");
   plate.fill(lenses);
-  function luminous(path,passes,clip) {
-    const g = surface(size);
-    if (clip) g.clip(clip,"evenodd");
-    for (const [width,color,blur,alpha] of passes) {
-      g.globalAlpha = alpha;
-      g.lineWidth = width;
-      g.strokeStyle = g.shadowColor = color;
-      g.shadowBlur = blur * size/side;
-      g.stroke(path);
-    }
-    return g.canvas;
-  }
   const silk = new Path2D([
     "M68 221 Q85 168 118 151 M80 156 Q91 135 129 119",
     "M112 108 Q147 73 178 66 M148 82 Q177 43 218 45",
@@ -78,12 +78,10 @@ function makeLayers(size,{points,lenses,outline,linework}) {
   ].join(" "));
   const glasses = new Path2D("M148 327L305 251 Q310 248 317 251 Q366 210 409 231 Q437 213 451 217 Q486 181 535 200 M313 261 Q341 339 396 308 M458 243 Q495 310 532 265");
   const fine = [[5,"#ff740b",14,.69],[2.7,"#ffb342",4,.98],[1.3,"#fffbd4",1,1]];
-  const rim = luminous(outline,[[12,"#ff850b",24,.49],[7,"#ff9711",9,.76],[3.6,"#ffc452",4,1],[1.6,"#fffbd3",0,1]]);
-  const aura = luminous(outline,[[23,"#fb8908",60,.39],[14,"#ffb322",26,.64],[6,"#ffdb79",10,.9]]);
-  const edge = luminous(outline,[[32,"#ef8e11",39,.28],[16,"#f89412",18,.58],[6,"#ffbe4c",6,.84],[2,"#ffebb2",1,1]],outline);
-  const etched = luminous(linework,[[4,"#ff8013",10,.65],[1.8,"#ffcf66",3,1]]);
-  const frame = luminous(glasses,fine);
-  const strands = luminous(silk,fine,linework);
+  const {rim,etched,aura} = pulseLayers(size,portrait);
+  const edge = luminous(size,outline,[[32,"#ef8e11",39,.28],[16,"#f89412",18,.58],[6,"#ffbe4c",6,.84],[2,"#ffebb2",1,1]],outline);
+  const frame = luminous(size,glasses,fine);
+  const strands = luminous(size,silk,fine,linework);
   return {points,lenses,plate:plate.canvas, rim, aura, edge, etched, frame, strands, buffer:surface(size)};
 }
 
@@ -251,9 +249,9 @@ const lights = [
     bloom(x,y,222,1); bloom(x,y,109,.96,"#ffdc74");
     wash("aura",.32); head(.42);
   }],
-  ["A warm pulse",3.2,"paper",({head,wash},t) => {
-    const a=.58*bell(t,.29,.39)+bell(t,.55,.48);
-    head(.17+.82*a); wash("etched",.72*a); wash("aura",.31*a);
+  ["A warm pulse",pulseSeconds,"paper",({head,wash},t) => {
+    const {rim,etched,aura}=warmPulse(t);
+    head(rim); wash("etched",etched); wash("aura",aura);
   }],
   ["Quiet gold",2.9,"paper",({head,wash,spot,star},t) => {
     const turn=t+.065*sin(tau*(2*t-.24))*pulse(t);
@@ -656,8 +654,7 @@ export function mountGlow(parent, study, {initialFrame=0, onFrame, onError, prev
     start=0;
     if (enabled && scene) handle=requestAnimationFrame(animate);
   }
-  source ??= readPortrait().catch(error => {source=undefined; throw error;});
-  source.then(portrait => {
+  portraitSource().then(portrait => {
     if (disposed) return;
     if (!layers.has(size)) layers.set(size,makeLayers(size,portrait));
     masks=layers.get(size);
