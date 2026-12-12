@@ -11,7 +11,13 @@ const hash = createHash("sha256").update(template);
 const files = {};
 const sizes = {};
 const groups = {core: [], art: [], water: [], atmosphere: [], radio: [], studio: []};
-const firstLook = new Set(["land/canopy.webp", "ocean/sunwake.webp", "ocean/light-sparkle.webp"]);
+// Include the default map, its offshore water and shimmer, plus the
+// original fallback artwork for interrupted optional style downloads.
+const coreStudio = new Set([
+  "land/mist.webp", "ocean/reef.webp", "ocean/offshore-reef.webp", "ocean/light-spindrift.webp",
+  "land/thumbs/mist.webp", "ocean/thumbs/reef.webp",
+  "land/canopy.webp", "ocean/sunwake.webp", "ocean/light-sparkle.webp",
+]);
 for (const name of (await readdir(dist, {recursive: true})).sort()) {
   const file = name.replaceAll("\\", "/");
   if (file === "sw.js") continue;
@@ -26,7 +32,7 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   if ((file.startsWith("assets/character/") && file !== "assets/character/master.svg") ||
       /^assets\/character-sheet-[\w-]+\.(?:css|js)(?:\.map)?$/.test(file)) continue;
   let group = "core";
-  if (file.startsWith("assets/map-studio/") && !firstLook.has(file.slice("assets/map-studio/".length))) group = "studio";
+  if (file.startsWith("assets/map-studio/") && !coreStudio.has(file.slice("assets/map-studio/".length))) group = "studio";
   else if (file.startsWith("assets/radio/")) group = "radio";
   else if (file.startsWith("assets/atmosphere/")) group = "atmosphere";
   else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";

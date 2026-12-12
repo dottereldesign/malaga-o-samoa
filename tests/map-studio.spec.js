@@ -21,13 +21,36 @@ async function waitForMap(page) {
   });
 }
 
+async function selectFirstLight(page) {
+  await page.locator(".studio-looks").click();
+  await collection(page,0).click();
+  await page.locator(".studio-grid button").first().click();
+  await waitForMap(page);
+}
+
+test("Map studio starts with Reef shelf, Cloud forest and Teak signs and respects saved layers", async ({page}) => {
+  await page.goto("./");
+  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src",/land\/mist\.webp$/);
+  await enterGuide(page);
+  await waitForMap(page);
+  expect(await selection(page)).toEqual(["Reef shelf","Cloud forest","Teak signs"]);
+  await expect(page.locator(".studio-current span")).toHaveText(["13 / 20","16 / 20","13 / 30"]);
+  await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/reef\.webp$/);
+  await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/mist\.webp$/);
+  await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-teak");
+  await controls(page,"pins").last().click();
+  await page.reload();
+  await enterGuide(page);
+  expect(await selection(page)).toEqual(["Reef shelf","Cloud forest","Water lenses"]);
+});
+
 test("Map studio cycles three independent layers, preserving a selected place and camera", async ({page}) => {
   test.setTimeout(90000);
   await page.goto("./");
   await enterGuide(page);
-  await waitForMap(page);
-  const defaults = ["Sunwake","Sunlit canopy","Ivory drop"];
-  expect(await selection(page)).toEqual(defaults);
+  await selectFirstLight(page);
+  const firstLight = ["Sunwake","Sunlit canopy","Ivory drop"];
+  expect(await selection(page)).toEqual(firstLight);
   await expect(page.locator(".studio-glints i").first()).toHaveCSS("animation-name","none");
   await expect(page.locator(".studio-sky")).toBeHidden();
   await page.emulateMedia({reducedMotion:"no-preference"});
@@ -47,8 +70,8 @@ test("Map studio cycles three independent layers, preserving a selected place an
       await arrows.last().click();
       const selected = await selection(page);
       items.add(selected[i]);
-      selected[i] = defaults[i];
-      expect(selected).toEqual(defaults);
+      selected[i] = firstLight[i];
+      expect(selected).toEqual(firstLight);
       if (key === "pins") {
         pins.add(await pin.innerHTML());
         actions.add(await page.locator("#activity-filter").innerHTML());
@@ -56,7 +79,7 @@ test("Map studio cycles three independent layers, preserving a selected place an
       }
     }
     expect(items.size).toBe(total);
-    expect(await selection(page)).toEqual(defaults);
+    expect(await selection(page)).toEqual(firstLight);
     await arrows.first().click();
     await expect(arrows.nth(1)).toContainText(total + " / " + total);
     await arrows.last().click();
@@ -77,6 +100,7 @@ test.describe("incomplete map pack", () => {
     await page.route("**/map-studio/ocean/midnight.webp", route => route.abort());
     await page.goto("./");
     await enterGuide(page);
+    await selectFirstLight(page);
     await controls(page,"land").last().click();
     await expect(page.locator(".studio-feedback")).toHaveText("Style unavailable");
     await controls(page,"ocean").last().click();
@@ -212,7 +236,7 @@ test("Map studio previews and combines all twenty looks offline and restores the
   const layers = [new Set(),new Set(),new Set()];
   for (let i=0; i<20; i++) {
     await page.locator(".studio-looks").click();
-    if (i === 10) await collection(page,1).click();
+    if (i % 10 === 0) await collection(page,i/10).click();
     await expect(collection(page,Math.floor(i/10))).toHaveAttribute("aria-pressed","true");
     await expect(cards).toHaveCount(10);
     await cards.nth(i%10).click();
@@ -292,7 +316,7 @@ test("Map studio keeps preview captions and navigation reachable on a small phon
   await page.locator(".studio-looks").click();
   const gallery = page.locator("#studio-gallery");
   const captions = gallery.locator(".studio-caption");
-  await collection(page,1).click();
+  await expect(collection(page,1)).toHaveAttribute("aria-pressed","true");
   await gallery.locator(".studio-tabs button").last().click();
   await expect(captions.first()).toContainText("Tiny islands");
   await collection(page,2).click();

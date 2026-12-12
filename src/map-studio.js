@@ -7,9 +7,9 @@ import {studioMarker} from "./studio-markers.js";
 import "./map-studio.css";
 
 const layers = [
-  {key:"ocean", title:"Ocean", items:STUDIO_OCEANS},
-  {key:"land", title:"Map", items:STUDIO_LANDS},
-  {key:"pins", title:"Icons", items:STUDIO_MARKERS},
+  {key:"ocean", title:"Ocean", items:STUDIO_OCEANS, defaultId:"sea-reef"},
+  {key:"land", title:"Map", items:STUDIO_LANDS, defaultId:"land-mist"},
+  {key:"pins", title:"Icons", items:STUDIO_MARKERS, defaultId:"pin-teak"},
 ];
 // Looks are curated combinations. The independent layer galleries can
 // include extra finishes without changing a traveller's saved mix.
@@ -78,9 +78,9 @@ export function setupStudio(settings, onChange) {
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
   let category, hideName, sharedCollection, showSigns;
-  for (const {key,items} of layers) {
+  for (const {key,items,defaultId} of layers) {
     const saved = readPreference(preference(key));
-    chosen[key] = items.find(item => item.id === saved) ?? items[0];
+    chosen[key] = items.find(item => item.id === saved) ?? items.find(item => item.id === defaultId);
   }
 
   function announce(name, duration = 1600) {
