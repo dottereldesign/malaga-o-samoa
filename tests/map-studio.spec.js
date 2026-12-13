@@ -106,6 +106,17 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   await page.keyboard.press("Home");
   await expect(panel).toContainText("Tiavi highlands");
   await expect(card.locator("[data-save]")).toBeVisible();
+  for (const [from,to] of [[0,1],[1,0],[0,2],[2,1],[1,2],[2,0]]) {
+    const frames = await tabs.evaluateAll((buttons,[from,to])=>{
+      buttons[to].click();
+      const slide = i => document.getElementById(buttons[i].getAttribute("aria-controls"))
+        .getAnimations()[0].effect.getKeyframes();
+      return [slide(from).at(-1).transform,slide(to)[0].transform];
+    },[from,to]);
+    expect(frames).toEqual(to > from
+      ? ["translateX(-100%)","translateX(100%)"]
+      : ["translateX(100%)","translateX(-100%)"]);
+  }
   await page.emulateMedia({reducedMotion:"reduce"});
   await tabs.last().click();
   expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.every(el=>!el.getAnimations().length))).toBe(true);

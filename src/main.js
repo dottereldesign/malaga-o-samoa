@@ -206,7 +206,9 @@ const cardSections = [["details","Details"],["story","Story"],["visit","Info"]];
 function showCardSection(tab) {
   if (tab.getAttribute("aria-selected") === "true") return;
   const card = $("#card");
-  const previous = card.querySelector('[role="tabpanel"]:not([inert])');
+  const active = card.querySelector('[role="tab"][aria-selected="true"]');
+  const direction = Number(tab.dataset.index) > Number(active.dataset.index) ? 1 : -1;
+  const previous = document.getElementById(active.getAttribute("aria-controls"));
   const next = document.getElementById(tab.getAttribute("aria-controls"));
   for (const button of card.querySelectorAll("[role=tab]")) {
     button.setAttribute("aria-selected", String(button === tab));
@@ -222,8 +224,8 @@ function showCardSection(tab) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const timing = {duration:420,easing:"cubic-bezier(.22,.75,.22,1)"};
   previous.animate([{transform:"translateX(0)",visibility:"visible"},
-    {transform:"translateX(-100%)",visibility:"visible"}],timing);
-  next.animate([{transform:"translateX(100%)"},{transform:"translateX(0)"}],timing);
+    {transform:`translateX(${-direction*100}%)`,visibility:"visible"}],timing);
+  next.animate([{transform:`translateX(${direction*100}%)`},{transform:"translateX(0)"}],timing);
 }
 $("#card").addEventListener("keydown",event => {
   const button = event.target.closest("[role=tab]");
