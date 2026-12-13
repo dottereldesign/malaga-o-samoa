@@ -52,10 +52,16 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and respects
 });
 
 test("Map studio lets an open card pan up and keeps both islands in the widest view", async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
   await page.goto("./");
   await enterGuide(page);
-  await findPlace(page,"Lalomanu");
   const land = page.locator("#map .leaflet-image-layer");
+  const clouds = page.locator(".sky-clouds");
+  const aligned = async () => {
+    await expect.poll(async()=>clouds.boundingBox()).toEqual(await land.boundingBox());
+  };
+  await aligned();
+  await findPlace(page,"Lalomanu");
   const frame = page.locator("#atlas");
   const area = await frame.boundingBox();
   const center = [area.x+area.width/2,area.y+area.height/2];
@@ -64,13 +70,20 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
   await expect.poll(async () => (await land.boundingBox()).width).toBeGreaterThan(920);
   await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
   const before = await land.boundingBox();
+  await aligned();
+  const bank = clouds.locator("i").nth(1);
+  const initialBank = await bank.boundingBox();
+  expect(initialBank.y+initialBank.height).toBeGreaterThan(before.y+before.height);
+  await expect(clouds).toHaveCSS("overflow","visible");
   await page.mouse.move(85,area.y+area.height-80);
   await page.mouse.down();
   await page.mouse.move(85,area.y+area.height-190,{steps:8});
   await page.waitForTimeout(180);
   await page.mouse.up();
   await page.waitForTimeout(380);
-  expect((await land.boundingBox()).y).toBeLessThan(before.y-95);
+  const after = await land.boundingBox();
+  expect(after.y).toBeLessThan(before.y-95);
+  expect((await bank.boundingBox()).y-initialBank.y).toBeCloseTo(after.y-before.y,0);
   await page.mouse.move(...center);
   await page.mouse.wheel(0,1400);
   await expect.poll(async () => (await land.boundingBox()).width).toBeLessThan(405);
@@ -80,6 +93,7 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
     return Math.abs(rect.x + rect.width/2 - center[0]);
   }).toBeLessThan(6);
   const overview = await land.boundingBox();
+  await aligned();
   expect(overview.width).toBeGreaterThan(360);
   expect(overview.y).toBeGreaterThan(area.y+60);
   expect(overview.y+overview.height).toBeLessThan(area.y+area.height-60);

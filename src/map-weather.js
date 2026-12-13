@@ -50,9 +50,9 @@ export function setupWeather(sky,frame) {
   const layer=document.createElement("div");
   layer.className="weather-layer";
   layer.setAttribute("aria-hidden","true");
-  layer.innerHTML=`<div class="sky-tone"></div><div class="sky-rays"></div><div class="sky-haze"></div>
-    <div class="sky-clouds"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="sky-bow"></div><div class="sky-rain"><i></i><i></i></div>`;
+  layer.innerHTML=`<div class="weather-screen"><div class="sky-tone"></div><div class="sky-rays"></div><div class="sky-haze"></div>
+    <div class="sky-bow"></div><div class="sky-rain"><i></i><i></i></div></div>
+    <div class="sky-clouds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
   sky.append(layer);
   const open=document.createElement("button");
   open.className="weather-open";
@@ -121,7 +121,7 @@ export function setupWeather(sky,frame) {
       rainReady=true;
     }
     layer.querySelector(".sky-rain").hidden=!rain;
-    layer.querySelector(".sky-clouds").hidden=!cloud;
+    layer.querySelector(".sky-clouds").hidden=enabled && !cloud;
     layer.querySelector(".sky-rays").hidden=!sun;
     const scene=live && point ? presets.find(p=>p[0]===mood) : presets[index];
     $(".sky-picker strong").textContent=scene[1];
@@ -215,7 +215,7 @@ export function setupWeather(sky,frame) {
   return active=>{
     if(enabled===active) return;
     enabled=active;
-    layer.hidden=open.hidden=!active;
+    layer.querySelector(".weather-screen").hidden=open.hidden=!active;
     if (!active) close();
     render();
     refresh();

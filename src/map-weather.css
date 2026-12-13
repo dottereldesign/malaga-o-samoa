@@ -40,51 +40,73 @@
 #weather-editor .wave-row { min-height:38px; }
 #weather-editor .wave-row input { height:38px; }
 
-.weather-layer,.weather-layer > div {
+.weather-layer,.weather-screen,.weather-screen > div {
   position:absolute;
   inset:0;
   pointer-events:none;
-  overflow:hidden;
 }
-.weather-layer { container-type:size; }
-.weather-layer > div { transition: opacity .6s ease; }
+.weather-screen,.weather-screen > div { overflow:hidden; }
+.weather-screen > div { transition: opacity .6s ease; }
 .weather-layer i { position:absolute; display:block; }
+
+/* Percentage anchors are relative to the same geographic bounds as the
+   island art. Leave the ocean outside those bounds open for cloud drift. */
 .sky-clouds {
-  opacity: min(1,calc(.24 + var(--cover)));
-  --tint: saturate(.48) brightness(1.13);
+  position:absolute;
+  transform-origin:0 0;
+  container-type:size;
+  overflow:visible;
+  opacity:min(1,calc(.24 + var(--cover)));
+  --tint:saturate(.48) brightness(1.13);
 }
 .sky-clouds i {
-  width:calc(60cqw * var(--cloud-size));
+  width:min(640px,calc(26cqw * var(--cloud-size)));
+  left:var(--x);
+  top:var(--y);
+  translate:-50% -50%;
   aspect-ratio:1.5;
-  background:center/contain no-repeat url("/assets/atmosphere/sunlit-cumulus.webp");
   filter:var(--tint) drop-shadow(-6px 11px 6px #001e3880);
-  animation: bank-drift calc(28s / var(--speed)) ease-in-out infinite alternate;
+  animation:bank-drift calc(var(--period, 28s) / var(--speed)) ease-in-out infinite alternate;
+  animation-delay:var(--delay,-9s);
 }
-.sky-clouds i:first-child { right:-12%; top:8%; animation-delay:-9s; }
-.sky-clouds i:nth-child(2) {
-  width:calc(64cqw * var(--cloud-size)); left:-18%; bottom:4%;
-  background-image:url("/assets/atmosphere/leeward-cloudbank.webp");
-  aspect-ratio:1;
-  animation-duration:calc(37s / var(--speed)); animation-delay:-26s;
+.sky-clouds i::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:center/contain no-repeat var(--art,url("/assets/atmosphere/sunlit-cumulus.webp"));
+  /* The source photos have opaque pixels touching the canvas edges. */
+  mask-image:linear-gradient(transparent,#000 16% 76%,transparent),
+    linear-gradient(to right,transparent,#000 14% 86%,transparent);
+  mask-composite:intersect;
 }
-.sky-clouds i:nth-child(3),.sky-clouds i:nth-child(4) {
-  width:calc(52cqw * var(--cloud-size)); aspect-ratio:3;
-  background-image:url("/assets/atmosphere/distant-cloudlets.webp");
-  left:-9%; top:22%; animation-delay:-20s;
-  animation-duration:calc(46s / var(--speed));
-}
-.sky-clouds i:nth-child(4) {
-  top:auto; bottom:22%; left:62%; scale:-1 1;
-  animation-delay:-6s;
-}
+.sky-clouds i:nth-child(1) { --x:87%; --y:20%; }
+.sky-clouds i:nth-child(2) { --x:53%; --y:106%; --period:37s; --delay:-26s; }
+.sky-clouds i:nth-child(3) { --x:53%; --y:34%; --period:46s; --delay:-20s; }
+.sky-clouds i:nth-child(4) { --x:89%; --y:97%; --delay:-6s; scale:-1 1; }
 .sky-clouds i:nth-child(5) {
+  --x:63%; --y:12%; --delay:-14s; scale:-1 1;
   opacity:clamp(0,calc((var(--cover) - .56)*2),.82);
-  width:calc(68cqw * var(--cloud-size));
-  top:-3%;left:-15%;scale:-1 1; animation-delay:-14s;
+}
+.sky-clouds i:nth-child(6) { --x:10%; --y:-5%; --period:39s; scale:-1 1; }
+.sky-clouds i:nth-child(7) { --x:34%; --y:81%; --period:42s; --delay:-14s; }
+.sky-clouds i:nth-child(8) { --x:9%; --y:90%; --period:33s; --delay:-28s; }
+.sky-clouds i:is(:nth-child(2),:nth-child(8)) {
+  --art:url("/assets/atmosphere/leeward-cloudbank.webp");
+  aspect-ratio:1;
+}
+.sky-clouds i:is(:nth-child(3),:nth-child(4),:nth-child(7)) {
+  --art:url("/assets/atmosphere/distant-cloudlets.webp");
+  aspect-ratio:3;
 }
 @keyframes bank-drift {
-  from { transform:translate(-8cqw,2cqh); }
-  to { transform:translate(9cqw,-2cqh); }
+  from { transform:translate(-12%,5%); }
+  to { transform:translate(14%,-5%); }
+}
+/* Golden Hour uses the same geographic clouds instead of a second set
+   attached to the screen. Preserve the original gallery swatch. */
+#map .map-atmosphere::after, #map .map-atmosphere > i { display:none; }
+[data-map-style="golden-hour"] .weather-layer .sky-clouds {
+  --cloud-size:1; --cover:.8; --speed:.7; --tint:saturate(1);
 }
 .sky-rays {
   opacity:var(--light);

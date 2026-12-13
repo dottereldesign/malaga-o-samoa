@@ -95,20 +95,31 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   });
   map.on("zoomend", syncDetail);
 
-  // Keep the atmosphere in the visible frame, beneath independent marker and label panes.
+  // Cloud banks use the terrain's projection and zoom animation. Only light
+  // and falling rain are screen effects, underneath the labels and pins.
   const sky = map.createPane("atmosphere");
   sky.style.zIndex = "450";
   sky.style.pointerEvents = "none";
   sky.append(frame.querySelector(".map-atmosphere"));
   const weather = setupWeather(sky,frame);
+  const banks = sky.querySelector(".sky-clouds");
+  const CloudOverlay = L.ImageOverlay.extend({
+    _initImage() {
+      this._image = banks;
+      if (this._zoomAnimated) banks.classList.add("leaflet-zoom-animated");
+    },
+  });
+  new CloudOverlay(null,bounds,{pane:banks.parentElement}).addTo(map);
+  const screens = sky.querySelectorAll(".weather-screen,.map-atmosphere");
   function positionSky() {
     if (sky.hidden || map.getZoom() === undefined) return;
-    L.DomUtil.setPosition(sky, map.containerPointToLayerPoint([0, 0]));
+    const origin = map.containerPointToLayerPoint([0, 0]);
+    for (const screen of screens) L.DomUtil.setPosition(screen,origin);
   }
   function sizeSky() {
     if (sky.hidden) return;
-    sky.style.width = frame.clientWidth + "px";
-    sky.style.height = frame.clientHeight + "px";
+    sky.style.width = map.getContainer().clientWidth + "px";
+    sky.style.height = map.getContainer().clientHeight + "px";
   }
   map.on("move viewreset", positionSky);
   let waterId, sea, incomingSea, seaFade;
