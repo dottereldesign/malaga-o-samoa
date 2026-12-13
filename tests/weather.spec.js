@@ -43,6 +43,49 @@ test("Map studio weather previews are local, adjustable and remember separate sc
   await expect(page.locator(".wave-open")).toBeVisible();
 });
 
+test("Cloud zoom previews the fade interval, persists it and resets independently",async ({page})=>{
+  await page.addInitScript(()=>{
+    const key="malaga-map-weather-v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false}));
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator(".weather-open").click();
+  await page.locator("#weather-0").fill("85");
+  const mode=page.getByRole("button",{name:"Cloud zoom"});
+  await mode.click();
+  const size=page.getByLabel("Max size",{exact:true});
+  const start=page.getByLabel("Fade starts");
+  const end=page.getByLabel("Fully gone");
+  await expect(size).toBeDisabled();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await size.fill("40");
+  await start.fill("80");
+  await end.fill("10");
+  await expect(start).toHaveValue("5");
+  const clouds=page.locator(".sky-clouds");
+  const box=await page.locator("#atlas").boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+135);
+  await page.mouse.wheel(0,-75);
+  await expect(clouds).toHaveCSS("opacity","0");
+  await expect.poll(()=>clouds.locator("i").first().evaluate(el=>getComputedStyle(el,"::before").scale)).toBe("4");
+  await start.fill("80");
+  await expect(end).toHaveValue("85");
+  await expect(clouds).toHaveCSS("opacity","1");
+  await page.reload();
+  await enterGuide(page);
+  await page.locator(".weather-open").click();
+  await mode.click();
+  await expect(size).toHaveValue("40");
+  await expect(start).toHaveValue("80");
+  await expect(end).toHaveValue("85");
+  await page.locator(".sky-reset").click();
+  await expect(size).toHaveValue("26");
+  await expect(start).toHaveValue("0");
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
+  await expect(page.locator("#weather-0")).toHaveValue("85");
+});
+
 test("Map studio uses island forecasts, caches the current hour and keeps map taps working",async ({page})=>{
   const requests=[];
   await page.route("https://api.met.no/**",route=>{
@@ -59,7 +102,7 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   await page.locator(".weather-open").click();
   await expect(page.locator(".sky-live")).toHaveAttribute("aria-pressed","true");
   await expect(sky).toHaveAttribute("data-mood","storm");
-  expect(await page.locator("#weather-editor input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber)))
+  expect(await page.locator("#sky-effects input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber)))
     .toEqual([5,75,0,20,75]);
   await page.locator(".sky-reset").click();
   await expect(page.locator("#weather-0")).toHaveValue("95");

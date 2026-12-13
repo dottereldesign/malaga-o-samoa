@@ -11,6 +11,34 @@
   min-height: 36px;
 }
 .sky-reset:disabled { color: #667974; }
+.sky-modes {
+  display:flex;
+  padding:3px;
+  margin:8px 0 2px;
+  border-radius:24px;
+  background:#edf1eb;
+}
+.sky-modes button {
+  flex:1;
+  border-radius:22px;
+  min-height:34px;
+  font:650 13px var(--sans);
+  color:#35574f;
+}
+.sky-modes [aria-pressed=true] {
+  color:#0a463c;
+  background:white;
+  box-shadow:0 1px 4px #153e3826;
+}
+#sky-zoom p {
+  display:flex;
+  justify-content:space-between;
+  margin:14px 0 3px;
+  font:650 13px var(--sans);
+}
+#sky-zoom strong { font-variant-numeric:tabular-nums; }
+#sky-zoom small { color:#466159; font:500 12px/1.4 var(--sans); }
+#sky-zoom .wave-row:first-of-type { margin-top:8px; }
 .sky-picker {
   display:grid;
   grid-template-columns: 38px 1fr 38px auto;
@@ -66,7 +94,7 @@
   /* Grow the artwork around each bank's centre without moving its map
      anchor. The same zoom curve drives the fade in both directions. */
   .sky-clouds i::before {
-    scale:calc(1 + (1 - var(--cloud-visibility,1)) * 1.6);
+    scale:calc(1 + (1 - var(--cloud-visibility,1)) * var(--cloud-growth,1.6));
   }
   #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated i::before {
     transition:scale .25s cubic-bezier(0,0,.25,1);

@@ -72,7 +72,7 @@ test("Clouds expand as they fade and return to their original size on zoom out",
   await expect.poll(opacity).toBeCloseTo(full,3);
 });
 
-test("Map studio lets an open card pan up and keeps both islands in the widest view", async ({page}) => {
+test("Map studio lets an open card pan up and keeps the zoom anchor at the widest view", async ({page}) => {
   await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
   await page.goto("./");
   await enterGuide(page);
@@ -114,16 +114,15 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
   await page.mouse.wheel(0,1400);
   await expect.poll(async () => (await land.boundingBox()).width).toBeLessThan(405);
   await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
-  await expect.poll(async () => {
-    const rect = await land.boundingBox();
-    return Math.abs(rect.x + rect.width/2 - center[0]);
-  }).toBeLessThan(6);
+  // Allow time for any unwanted second pan after the wheel zoom finishes.
+  await page.waitForTimeout(450);
   const overview = await land.boundingBox();
   expect(await opacity()).toBeCloseTo(full,3);
   await aligned();
   expect(overview.width).toBeGreaterThan(360);
-  expect(overview.y).toBeGreaterThan(area.y+60);
-  expect(overview.y+overview.height).toBeLessThan(area.y+area.height-60);
+  const ratio=overview.width/after.width;
+  expect(Math.abs(overview.x-center[0]-(after.x-center[0])*ratio)).toBeLessThan(3);
+  expect(Math.abs(overview.y-center[1]-(after.y-center[1])*ratio)).toBeLessThan(3);
   await page.mouse.wheel(0,1400);
   await page.waitForTimeout(200);
   expect(await land.boundingBox()).toEqual(overview);

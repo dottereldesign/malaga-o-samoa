@@ -17,6 +17,16 @@ const presets=[
   ["clear","Clear sky",0,100,0,0,70],
 ];
 const fields=[["Cloud cover",0,100],["Cloud size",50,180],["Sun rays",0,100],["Rain",0,100],["Motion",0,200]];
+const zoomFields=[["Max size",10,50,1],["Fade starts",0,95,1],["Fully gone",5,100,1]];
+const sliders=(items,prefix)=>items.map(([label,min,max,step=5],i)=>`<div class="wave-row"><label for="${prefix}-${i}">${label}</label>
+  <input type="range" id="${prefix}-${i}" min="${min}" max="${max}" step="${step}"><span translate="no" aria-hidden="true"></span></div>`).join("");
+function updateSlider(input,v,text=v+"%") {
+  if(input.valueAsNumber!==v) input.value=v;
+  if(input.getAttribute("aria-valuetext")===text) return;
+  input.style.setProperty("--filled",100*(v-input.min)/(input.max-input.min)+"%");
+  input.setAttribute("aria-valuetext",text);
+  input.nextElementSibling.textContent=text;
+}
 const key="malaga-map-weather-v1";
 const clamp=(n,max=100)=>Math.max(0,Math.min(max,n));
 
@@ -67,6 +77,11 @@ export function setupWeather(sky,frame) {
   editor.innerHTML=`<div class="wave-heading">
     <h2>${icon("weather",21)}Weather</h2>
     <button class="sky-reset">Reset</button><button class="sky-done">Done</button></div>
+    <div class="sky-modes">
+      <button aria-pressed="true" aria-controls="sky-effects">Conditions</button>
+      <button aria-pressed="false" aria-controls="sky-zoom">Cloud zoom</button>
+    </div>
+    <div id="sky-effects">
     <div class="sky-picker">
       <button aria-label="Previous weather">${icon("chevronLeft")}</button>
       <div aria-live="polite"><strong></strong><small translate="no"></small></div>
@@ -74,12 +89,21 @@ export function setupWeather(sky,frame) {
       <button class="sky-live" aria-pressed="false">Live</button>
     </div>
     <p class="sky-status" role="status"></p>
-    ${fields.map(([label,min,max],i)=>`<div class="wave-row"><label for="weather-${i}">${label}</label>
-      <input type="range" id="weather-${i}" min="${min}" max="${max}" step="5"><span translate="no" aria-hidden="true"></span></div>`).join("")}
-    <p class="sky-source">Forecast by <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation" target="_blank" rel="noopener">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>`;
+    ${sliders(fields,"weather")}
+    <p class="sky-source">Forecast by <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation" target="_blank" rel="noopener">MET Norway</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    </div>
+    <div id="sky-zoom" hidden>
+      <p>Current zoom <strong translate="no"></strong></p>
+      <small>0% is the island view. 100% is the closest zoom.</small>
+      ${sliders(zoomFields,"cloud-zoom")}
+      <small class="zoom-reduced">Reduced motion is on, so clouds fade without growing.</small>
+    </div>`;
   explore.append(editor);
   const $=selector=>editor.querySelector(selector);
-  const inputs=[...editor.querySelectorAll("input")];
+  const inputs=[...editor.querySelectorAll("#sky-effects input")];
+  const zoomInputs=[...editor.querySelectorAll("#sky-zoom input")];
+  const banks=layer.querySelector(".sky-clouds");
+  const readout=$("#sky-zoom strong");
   const liveButton=$(".sky-live");
   const status=$(".sky-status");
   const done=$(".sky-done");
@@ -98,7 +122,60 @@ export function setupWeather(sky,frame) {
     if(Array.isArray(values) && values.length===5 && values.every((n,i)=>n===null ||
       (Number.isFinite(n)&&n>=fields[i][1]&&n<=fields[i][2]))) edits[id]=values;
   }
-  const save=()=>writePreference(key,JSON.stringify({scene:presets[index][0],live,edits}));
+  // Cloud zoom applies to all weather scenes, including live forecasts.
+  let custom=saved?.cloudZoom;
+  if (!Array.isArray(custom) || custom.length!==3 || !zoomFields.every(([,min,max],i)=>
+    Number.isInteger(custom[i]) && custom[i]>=min && custom[i]<=max) || custom[2]-custom[1]<5) custom=null;
+  const save=()=>writePreference(key,JSON.stringify({scene:presets[index][0],live,edits,cloudZoom:custom}));
+  let depth=0,range=1;
+  // Preserve the original 1.9 zoom-level fade until a custom interval is set.
+  const zoomValues=()=>custom || [26,0,Math.min(100,190/range)];
+  function updateZoom(distance,span) {
+    const changed=range!==span;
+    range=span;
+    depth=clamp(100*distance/range);
+    if(changed) renderZoom();
+    applyFade();
+  }
+  function applyFade() {
+    const [,start,end]=zoomValues();
+    const t=clamp((depth-start)/(end-start),1);
+    banks.style.setProperty("--cloud-visibility",1-t*t*(3-2*t));
+    if (!editor.hidden && !$("#sky-zoom").hidden) showDepth();
+  }
+  function showDepth() {
+    const value=Math.round(depth)+"%";
+    if (readout.textContent!==value) readout.textContent=value;
+  }
+  function renderZoom() {
+    const [size,start,end]=zoomValues();
+    banks.style.setProperty("--cloud-growth",(size-10)/10);
+    zoomInputs[0].disabled=reduced.matches;
+    $(".zoom-reduced").hidden=!reduced.matches;
+    updateSlider(zoomInputs[0],size,(size/10).toFixed(1)+"×");
+    updateSlider(zoomInputs[1],start);
+    updateSlider(zoomInputs[2],Math.round(end));
+    showDepth();
+  }
+  zoomInputs.forEach((input,i)=>{
+    input.oninput=()=>{
+      custom=zoomValues().map(Math.round);
+      custom[i]=input.valueAsNumber;
+      if(i===1) custom[2]=Math.max(custom[2],custom[1]+5);
+      if(i===2) custom[1]=Math.min(custom[1],custom[2]-5);
+      render();
+    };
+    input.onchange=save;
+  });
+  for(const button of editor.querySelectorAll(".sky-modes button")) {
+    button.onclick=()=>{
+      for(const mode of editor.querySelectorAll(".sky-modes button")) {
+        mode.setAttribute("aria-pressed",String(mode===button));
+        $("#"+mode.getAttribute("aria-controls")).hidden=mode!==button;
+      }
+      render();
+    };
+  }
   const id=()=>live?"live":presets[index][0];
   const town=()=>towns[frame.querySelector("#islands [aria-pressed=true]")?.dataset.island] || towns.Upolu;
   let point,loading=false,enabled,request=0,timer,rainReady=false;
@@ -135,15 +212,13 @@ export function setupWeather(sky,frame) {
     }
     liveButton.setAttribute("aria-pressed",String(live));
     open.toggleAttribute("data-custom",live);
-    $(".sky-reset").disabled=!edits[id()];
+    $(".sky-reset").disabled=$("#sky-zoom").hidden ? !edits[id()] : !custom;
+    renderZoom();
+    applyFade();
     inputs.forEach((input,i)=>{
       const v=values[i];
       input.disabled=(i===4 && reduced.matches);
-      if(input.valueAsNumber!==v) input.value=v;
-      if(input.getAttribute("aria-valuetext")===v+"%") return;
-      input.style.setProperty("--filled",100*(v-input.min)/(input.max-input.min)+"%");
-      input.setAttribute("aria-valuetext",v+"%");
-      input.nextElementSibling.textContent=v+"%";
+      updateSlider(input,v);
     });
   }
   async function refresh() {
@@ -177,7 +252,14 @@ export function setupWeather(sky,frame) {
     };
     input.onchange=save;
   });
-  $(".sky-reset").onclick=()=>{delete edits[id()];save();render();inputs[0].focus({preventScroll:true});};
+  $(".sky-reset").onclick=()=>{
+    const effects=$("#sky-zoom").hidden;
+    if(effects) delete edits[id()];
+    else custom=null;
+    save();
+    render();
+    (effects ? inputs[0] : zoomInputs[reduced.matches?1:0]).focus({preventScroll:true});
+  };
   function close(focus=false) {
     if(editor.hidden) return;
     editor.hidden=true;
@@ -190,7 +272,8 @@ export function setupWeather(sky,frame) {
     explore.setAttribute("data-tuning","");
     open.setAttribute("aria-expanded","true");
     editor.scrollTop=0;
-    $(".sky-picker button").focus({preventScroll:true});
+    showDepth();
+    $('.sky-modes [aria-pressed="true"]').focus({preventScroll:true});
   };
   done.onclick=()=>close(true);
   explore.addEventListener("keydown",event=>{
@@ -212,12 +295,13 @@ export function setupWeather(sky,frame) {
   window.addEventListener("online",refresh);
   window.addEventListener("offline",refresh);
   reduced.addEventListener("change",render);
-  return active=>{
+  function setActive(active) {
     if(enabled===active) return;
     enabled=active;
     layer.querySelector(".weather-screen").hidden=open.hidden=!active;
     if (!active) close();
     render();
     refresh();
-  };
+  }
+  return {setActive,updateZoom};
 }

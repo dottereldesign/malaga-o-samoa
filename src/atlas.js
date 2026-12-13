@@ -14,7 +14,15 @@ import { studioMarker } from "./studio-markers.js";
 import { STUDIO_LANDS } from "./studio-lands.js";
 
 export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
-  const map = L.map("map", {
+  // Leaflet checks the destination against maxBounds before it emits any
+  // zoom events. Use the destination scale for the canvas padding too.
+  const GuideMap = L.Map.extend({
+    setZoomAround(anchor, zoom, options) {
+      updateLimits(Math.max(this.getMinZoom(),Math.min(zoom,this.getMaxZoom())));
+      return L.Map.prototype.setZoomAround.call(this,anchor,zoom,options);
+    },
+  });
+  const map = new GuideMap("map", {
     trackResize: false,
     zoomControl: false,
     attributionControl: false,
@@ -116,9 +124,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   let islandZoom;
   function fadeClouds({zoom=map.getZoom()}) {
     if (islandZoom == null || zoom == null) return;
-    const range=Math.min(1.9,map.getMaxZoom()-islandZoom);
-    const t=Math.max(0,Math.min(1,(zoom-islandZoom)/range));
-    banks.style.setProperty("--cloud-visibility",1-t*t*(3-2*t));
+    weather.updateZoom(zoom-islandZoom,map.getMaxZoom()-islandZoom);
   }
   map.on("zoom zoomanim zoomend",fadeClouds);
   const screens = sky.querySelectorAll(".weather-screen,.map-atmosphere");
@@ -170,7 +176,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     reliefEnabled = next.style === "watercolour" || next.style === "golden-hour";
     syncDetail();
     sky.hidden = !["studio","golden-hour"].includes(next.style);
-    weather(next.style==="studio");
+    weather.setActive(next.style==="studio");
     sizeSky();
     positionSky();
   }
@@ -292,7 +298,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   const wholeGuide = L.latLngBounds(extents.Upolu).extend(L.latLngBounds(extents.Savaiʻi));
   const projectedSize = map.project(wholeGuide.getSouthEast(),0)
     .subtract(map.project(wholeGuide.getNorthWest(),0));
-  let overviewOffset = 0, overviewFrame;
 
   // Leaflet constrains the edges of the full canvas. Allow the centre of
   // the *visible* viewport to reach either coast, even with a sheet open.
@@ -315,22 +320,12 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const toolbar = frame.querySelector(".studio-toolbar")?.offsetHeight || 0;
     const top = (toolbar ? toolbar+18 : 0) + 36;
     const bottom = frame.querySelector(".island-controls").offsetHeight + 24;
-    overviewOffset = (top-bottom)/2;
     const available = Math.max(fittedFrameHeight-top-bottom, fittedFrameHeight*.42);
     const sideSpace = fittedFrameHeight < 265 ? 72 : 48;
     const scale = Math.min((fittedSize.x-sideSpace)/projectedSize.x, available/projectedSize.y);
     const snap = map.options.zoomSnap;
     map.options.minZoom = Math.min(10,Math.floor(Math.log2(Math.max(1,scale))/snap)*snap);
     updateLimits();
-  }
-  function showBoth() {
-    if (zooming || afterCrossing || locatingFlight || !frame.clientWidth) return;
-    const zoom = map.getMinZoom();
-    const mid = map.project(wholeGuide.getCenter(),zoom).subtract([0,overviewOffset]);
-    map.setView(cameraCenter(map.unproject(mid,zoom),zoom),zoom,{
-      animate:!matchMedia("(prefers-reduced-motion: reduce)").matches,
-      pan:{duration:.34,easeLinearity:.4},
-    });
   }
   function visibleCenter() {
     return map.containerPointToLatLng(visibleSize().divideBy(2));
@@ -347,7 +342,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   function beginExploring(event) {
-    cancelAnimationFrame(overviewFrame);
     if (event && (afterZoom || afterCrossing || locatingFlight)) {
       const action = event.pointerType === "touch" ? "camera-touch"
         : event.type === "wheel" ? "camera-wheel"
@@ -369,9 +363,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const resume = afterZoom;
     afterZoom = undefined;
     if (resume) resume();
-    else if (exploring && !locatingFlight && map.getZoom() <= map.getMinZoom()+.001) {
-      overviewFrame = requestAnimationFrame(showBoth);
-    }
   });
   function cancelArrival() {
     if (afterCrossing) map.off("moveend", afterCrossing);
@@ -419,7 +410,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     return overlap;
   }
   function fit(island, switching = false) {
-    cancelAnimationFrame(overviewFrame);
     if (switching) record("map","island");
     if (switching && (afterCrossing || locatingFlight)) record("map","camera-retarget","cancelled");
     cancelArrival();
@@ -472,18 +462,17 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     if (!clientWidth || !clientHeight) return;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {
       if (fittedFrameHeight === frame.clientHeight) return;
-      const wasWide = map.getZoom() <= map.getMinZoom()+.001;
       fittedFrameHeight = frame.clientHeight;
       updateScale();
-      if (wasWide || map.getZoom() < map.getMinZoom()) showBoth();
+      if (map.getZoom() < map.getMinZoom()) map.setZoom(map.getMinZoom(),{animate:false});
       recordView();
       return;
     }
     if (exploredCenter || clusters.isExpanded()) {
-      const center = exploredCenter, wasWide = map.getZoom() <= map.getMinZoom()+.001;
+      const center = exploredCenter || visibleCenter();
       measureFrame();
-      if (wasWide || map.getZoom() < map.getMinZoom()) showBoth();
-      else if (center) map.setView(cameraCenter(center, map.getZoom()), map.getZoom(), { animate: false });
+      const zoom = Math.max(map.getZoom(),map.getMinZoom());
+      map.setView(cameraCenter(center, zoom), zoom, { animate: false });
       return;
     }
     fit(island);
