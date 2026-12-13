@@ -7,7 +7,7 @@ import "./map-weather.css";
 const presets=[
   ["trade","Trade winds",55,100,20,0,65],
   ["sun","Sunbeams",18,80,95,0,60],
-  ["overcast","Overcast",95,140,0,0,50],
+  ["overcast","Overcast",5,75,0,20,75],
   ["mist","Morning mist",32,120,25,0,35],
   ["shower","Passing shower",70,100,15,40,90],
   ["rainbow","Sunshower",48,85,65,25,75],
@@ -85,9 +85,14 @@ export function setupWeather(sky,frame) {
   const done=$(".sky-done");
   let saved;
   try {saved=JSON.parse(readPreference(key));} catch { /* Defaults below. */ }
-  let index=Math.max(0,presets.findIndex(p=>p[0]===saved?.scene));
-  let live=saved?.live===true;
+  const overcast=presets.findIndex(p=>p[0]==="overcast");
+  const selected=presets.findIndex(p=>p[0]===saved?.scene);
+  let index=selected<0 ? overcast : selected;
+  let live=saved?.live!==false;
   const edits={};
+  // Start with the chosen visual mix. Live Reset still releases the
+  // overrides so the forecast can drive all five sliders again.
+  if (!saved) edits.live=presets[overcast].slice(2);
   for (const [id] of [...presets,["live"]]) {
     const values=saved?.edits?.[id];
     if(Array.isArray(values) && values.length===5 && values.every((n,i)=>n===null ||

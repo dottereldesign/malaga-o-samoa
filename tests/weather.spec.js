@@ -7,6 +7,10 @@ test.beforeEach(async ({page})=>{
 });
 
 test("Map studio weather previews are local, adjustable and remember separate scenes",async ({page})=>{
+  await page.addInitScript(()=>{
+    const key="malaga-map-weather-v1";
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false}));
+  });
   let calls=0;
   await page.route("https://api.met.no/**",route=>{calls++;return route.abort();});
   await page.goto("./");
@@ -53,8 +57,12 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   await enterGuide(page);
   const sky=page.locator(".weather-layer");
   await page.locator(".weather-open").click();
-  await page.locator(".sky-live").click();
+  await expect(page.locator(".sky-live")).toHaveAttribute("aria-pressed","true");
   await expect(sky).toHaveAttribute("data-mood","storm");
+  expect(await page.locator("#weather-editor input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber)))
+    .toEqual([5,75,0,20,75]);
+  await page.locator(".sky-reset").click();
+  await expect(page.locator("#weather-0")).toHaveValue("95");
   await expect(page.locator(".sky-rain")).toBeVisible();
   await page.locator(".sky-done").click();
   await page.locator("#islands button").first().click();
