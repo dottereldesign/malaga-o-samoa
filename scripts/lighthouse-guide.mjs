@@ -5,7 +5,7 @@ import {preview} from "vite";
 import {mkdtemp, rm, readFile, cp} from "node:fs/promises";
 import path from "node:path";
 import {tmpdir} from "node:os";
-import {findPlace, enterGuide, startWelcome} from "../tests/support/guide.js";
+import {findPlace, enterGuide, startWelcome, tapPortrait} from "../tests/support/guide.js";
 import {labDirectory, persistReport} from "../diagnostics/lab.js";
 import {auditGuideScreens} from "./audit-screens.mjs";
 
@@ -94,6 +94,7 @@ try {
     const span = (name,action) => measure(name,"timespan",action);
     await measure("First visit","navigation");
     if (run === 1) {
+      await tapPortrait(page);
       await button("Get Started").waitFor({timeout:45000});
       await snapshot("Welcome");
       await startWelcome(page,false);

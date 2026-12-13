@@ -4,7 +4,7 @@ import {readFile, writeFile} from "node:fs/promises";
 import {createServer} from "node:http";
 import {join} from "node:path";
 import {chromium, expect} from "@playwright/test";
-import {chooseLanguage, enterGuide, findPlace} from "../tests/support/guide.js";
+import {chooseLanguage, enterGuide, findPlace, startWelcome} from "../tests/support/guide.js";
 
 const scope = "/malaga-o-samoa/";
 const published = "https://dottereldesign.github.io" + scope;
@@ -163,7 +163,7 @@ try {
   await expect(page.locator(".budget-totals")).toContainText("SAT 68.50");
   const other = await context.newPage();
   await other.goto(url);
-  await other.locator("#intro-next").click();
+  await startWelcome(other,false);
   await chooseLanguage(other,"sm");
   const trip = await snapshot(page);
   assert.equal(trip.language,"sm");
@@ -201,7 +201,7 @@ try {
   startPhase("candidateOffline");
   disconnect = true;
   await fresh.reload();
-  await fresh.locator("#intro-next").click();
+  await startWelcome(fresh,false);
   await expect(fresh.locator("#preferred-language")).toHaveValue("sm");
   await expect(fresh.locator("html")).toHaveAttribute("lang","sm");
   await fresh.locator("#intro-next").click();

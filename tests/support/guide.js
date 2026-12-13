@@ -1,4 +1,12 @@
+export async function tapPortrait(page) {
+  // The flag is already up when returning from Language. Older releases
+  // in the upgrade check also bypassed the tap when music was off.
+  const portrait = page.locator(".logo-start.awaiting-tap:enabled");
+  if (await portrait.count()) await portrait.click();
+}
+
 export async function startWelcome(page, advanceToOverview = true) {
+  await tapPortrait(page);
   await page.locator("#intro-next").click();
   await page.locator("#portrait-loader").waitFor({ state: "detached" });
   if (advanceToOverview) await page.locator("#intro-next").click();

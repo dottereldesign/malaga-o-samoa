@@ -181,5 +181,9 @@ test("Sou Radio fits the welcome screen and remembers the Settings preference", 
   await preference.check();
   await preference.uncheck();
   await page.reload();
+  await expect(page.locator(".logo-start-hint")).toHaveCSS("opacity","1");
+  await expect(radio).toBeHidden();
+  await page.locator(".logo-start").click();
   await expect(radio.getByRole("status").first()).toHaveText("Radio off");
+  await expect(page.locator(".sou-audio")).toHaveJSProperty("paused",true);
 });

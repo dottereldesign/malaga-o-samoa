@@ -3,7 +3,7 @@ import { preview } from "vite";
 import { mkdtemp, rm, readFile, cp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { enterGuide } from "../tests/support/guide.js";
+import { enterGuide, tapPortrait } from "../tests/support/guide.js";
 
 const modes = process.argv.slice(2);
 if (!modes.length) modes.push("off", "on");
@@ -42,6 +42,7 @@ try {
   for(let run=0;run<3;run++){
     for(const mode of run%2?[...modes].reverse():modes){
       const {context,page}=await setup(mode);
+      await tapPortrait(page);
       await page.locator("#intro-next").waitFor({state:"visible",timeout:45000});
       result.runs[mode].startup.push(await page.evaluate(()=>({
         getStartedMs:Math.round(performance.now()),longTaskCount:window.benchTasks.length,

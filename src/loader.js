@@ -13,12 +13,11 @@ function strip(width, period, drawing, y = 813) {
 
 const doubleGleam = strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>');
 
-export function prepareWarmPulse(logo) {
+function prepareWarmPulse(logo) {
   const portrait = logo.querySelector(".loader-portrait");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  if (motion.matches) return async () => {};
   // Prepare only the three masks used by #219 while the logo awaits a tap.
-  const source = portraitSource().then(data => {
+  const source = motion.matches ? null : portraitSource().then(data => {
     const layers = pulseLayers(480,data);
     for (const canvas of Object.values(layers)) {
       // Leave the lenses clear so the live SVG reflections show through.
@@ -30,7 +29,7 @@ export function prepareWarmPulse(logo) {
   }).catch(() => null);
   return async () => {
     if (motion.matches) return;
-    // The radio handler just released the CSS gleam. Anchor all light masks
+    // The tap just released the CSS gleam. Anchor all light masks
     // to this same tap even if the SVG takes another frame to load.
     const tapTime = performance.now();
     const masks = [], animations = [];
@@ -39,14 +38,28 @@ export function prepareWarmPulse(logo) {
     try {
       const [gleam] = portrait.querySelector(".lens-drift").getAnimations();
       if (gleam) gleam.startTime = tapTime;
-      // Skip a late decorative layer to keep playback in sync.
+      // A slow or unavailable SVG fetch must not skip the pulse or let
+      // the bars start early. Use the visible portrait for a lighter glow.
       const layers = await Promise.race([source, new Promise(resolve => {
         timeout = setTimeout(() => resolve(null), 300);
       })]);
-      if (!layers || motion.matches) return;
+      if (motion.matches) return;
+      motion.addEventListener("change",stop);
+      if (!layers) {
+        const glow = portrait.animate([
+          {filter:"drop-shadow(0 1px 1px #0002)"},
+          {filter:"drop-shadow(0 0 4px #ff9217a0)",offset:.29},
+          {filter:"drop-shadow(0 0 2px #ff9612a0)",offset:.4},
+          {filter:"drop-shadow(0 0 7px #ffac24)",offset:.55},
+          {filter:"drop-shadow(0 1px 1px #0002)"},
+        ],pulseSeconds*1000);
+        glow.startTime = tapTime;
+        animations.push(glow);
+        await glow.finished;
+        return;
+      }
       const {width,height} = portrait.viewBox.baseVal;
       const frames = Math.round(pulseSeconds*60);
-      motion.addEventListener("change",stop);
       for (const [name,canvas] of Object.entries(layers)) {
         canvas.className = "welcome-pulse";
         canvas.setAttribute("aria-hidden","true");
@@ -80,7 +93,7 @@ export function prepareWarmPulse(logo) {
   };
 }
 
-export function startLoader(radioStarted) {
+export function startLoader(prepareRadio) {
   const loader = document.querySelector("#portrait-loader");
   const art = loader.querySelector("#lens-art");
   const flag = loader.querySelector(".loader-flag");
@@ -98,6 +111,23 @@ export function startLoader(radioStarted) {
 
   art.insertAdjacentHTML("beforeend", '<g fill="white">' + doubleGleam + '</g>');
   const portrait = loader.querySelector(".loader-portrait");
+  const logo = loader.querySelector(".logo-start");
+  function waitForTap() {
+    const pulse = prepareWarmPulse(logo);
+    const playIntro = prepareRadio();
+    logo.classList.add("awaiting-tap");
+    logo.disabled = false;
+    return new Promise(resolve => {
+      const hintTimer = setTimeout(() => logo.classList.add("show-hint"),1000);
+      logo.addEventListener("click", () => {
+        record("welcome","logo-tap");
+        clearTimeout(hintTimer);
+        logo.disabled = true;
+        logo.classList.remove("awaiting-tap","show-hint");
+        resolve(playIntro(pulse()));
+      }, {once:true});
+    });
+  }
   const headerPortrait = portrait.cloneNode(true);
   headerPortrait.setAttribute("class", "header-portrait");
   headerPortrait.setAttribute("aria-hidden", "true");
@@ -160,7 +190,7 @@ export function startLoader(radioStarted) {
       radioRevealed = true;
       revealStart();
       if (alreadyPainted) start.focus({ preventScroll: true });
-    }, alreadyPainted, radioStarted);
+    }, alreadyPainted, alreadyPainted ? Promise.resolve() : waitForTap());
   }
   function guideReady() {
     ready = true;

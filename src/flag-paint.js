@@ -4,7 +4,7 @@ import {prepareField, updateAlpha} from "./flag-field.js";
 let cachedField;
 const paintDuration = 2600;
 
-export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
+export function flagPainter(layer, onReady, alreadyPainted, introReady) {
   const canvas = layer.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const { width, height } = canvas;
@@ -76,18 +76,12 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
   }
   function onMotionChange() { if (active) play(); }
   reducedMotion.addEventListener("change", onMotionChange);
-  let timer;
-  radioStarted.then(async mode => {
+  introReady.then(async () => {
     if (stopped) return;
     const loader = layer.parentElement;
     loader.classList.add("framing-flag");
     if (alreadyPainted) return play();
     warmField();
-    // Keep the existing no-tap lead-in for visitors with the radio turned off.
-    if (mode === "automatic") {
-      timer = setTimeout(play, 3000);
-      return;
-    }
     // Wait for both letterbox panels, including if reduced motion cancels
     // their transitions. The flag is ready on the very next paint.
     const bars = loader.querySelector(".loader-letterbox");
@@ -100,7 +94,6 @@ export function flagPainter(layer, onReady, alreadyPainted, radioStarted) {
       stopped = true;
       stopWorker();
       paper = undefined;
-      clearTimeout(timer);
       cancelAnimationFrame(frame);
       reducedMotion.removeEventListener("change", onMotionChange);
     },

@@ -1,4 +1,4 @@
-import { chooseLanguage, enterGuide, findPlace, startWelcome } from "./support/guide.js";
+import { chooseLanguage, enterGuide, findPlace, startWelcome, tapPortrait } from "./support/guide.js";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
@@ -512,6 +512,9 @@ test("Double Gleam carries into the header and the flag waits for Get Started on
     await expect(page.locator("#lens-art .lens-drift path").first()).toHaveAttribute("d", "M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z");
     expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
     await page.clock.fastForward(3100);
+    await expect(page.locator(".loader-flag")).toBeHidden();
+    await expect(page.locator(".logo-start-hint")).toHaveCSS("opacity","1");
+    await page.locator(".logo-start").click();
     await expect(page.locator(".loader-flag")).toBeVisible();
     await expect(page.locator(".sou-radio")).toBeVisible();
     await expect(page.locator(".sou-radio")).toHaveCSS("animation-name", "none");
@@ -525,7 +528,7 @@ test("Double Gleam carries into the header and the flag waits for Get Started on
   await expect(headerArt.locator(".lens-drift")).toHaveCSS("animation-name", "lens-travel");
 });
 
-test("Tidal Ribbons reveals the flag after three seconds and fits the viewport", async ({ page }) => {
+test("Tidal Ribbons waits for the muted portrait and bars and fits the viewport", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   await page.goto("./");
@@ -533,9 +536,20 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   const version = page.getByText("App Prototype v0.1", {exact: true});
   const lens = await page.locator("#lens-art").innerHTML();
   await page.clock.fastForward(2999);
+  const portrait = page.locator(".logo-start");
+  const gleam = portrait.locator(".lens-drift");
+  await expect(gleam).toBeHidden();
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
   await expect(flag).toBeHidden();
   await expect(version).toBeHidden();
-  await page.clock.fastForward(1);
+  await portrait.locator(".logo-start-hint").click();
+  await expect(portrait).toBeDisabled();
+  await expect(gleam).toBeVisible();
+  await expect(page.locator(".welcome-pulse")).toHaveCount(3);
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
+  await page.locator(".welcome-pulse").evaluateAll(layers=>layers.forEach(el=>el.getAnimations()[0].finish()));
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  await page.locator(".loader-letterbox").evaluate(el=>el.getAnimations({subtree:true}).forEach(a=>a.finish()));
   await expect(flag).toBeVisible();
   await expect(version).toBeVisible();
   const paintCoverage = () => flag.locator("canvas").evaluate(canvas => {
@@ -564,6 +578,8 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
   await expect(radio).toBeHidden();
   await page.clock.fastForward(2200);
   await expect(radio).toBeVisible();
+  await expect(page.locator(".sou-audio")).toHaveJSProperty("paused",true);
+  await expect(page.locator(".sou-audio")).not.toHaveAttribute("src",/.+/);
   await expect(radio).toHaveCSS("animation-name", "radio-fade-in");
   const startButton = page.locator("#intro-next");
   expect(await startButton.isHidden()).toBe(true);
@@ -586,6 +602,24 @@ test("Tidal Ribbons reveals the flag after three seconds and fits the viewport",
     expect(box.height).toBeLessThanOrEqual(frame.height + 1);
   }
 
+});
+
+test("the welcome still glows when the portrait light masks cannot load", async ({page}) => {
+  await page.route("**/assets/character/master.svg", route =>
+    route.request().resourceType()==="fetch" ? route.abort() : route.continue());
+  await page.goto("./");
+  await page.locator(".logo-start").click();
+  const portrait = page.locator(".loader-portrait");
+  await expect.poll(()=>portrait.evaluate(el=>el.getAnimations().length)).toBe(1);
+  await portrait.evaluate(el=>{
+    const [glow] = el.getAnimations();
+    glow.pause();
+    glow.currentTime = 880;
+  });
+  await expect(portrait).toHaveCSS("filter",/255, 172, 36/);
+  await expect(page.locator("#portrait-loader")).not.toHaveClass(/framing-flag/);
+  await portrait.evaluate(el=>el.getAnimations()[0].finish());
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
 });
 
 test("activity filters change pins and the place card; guide topics retain their notes", async ({ page }) => {
@@ -1163,6 +1197,7 @@ for (const [width, height] of [[390, 844], [568, 320]]) {
   test(`Get Started splits horizontally on the same baseline at ${width}×${height}`, async ({page}) => {
     await page.setViewportSize({width, height});
     await page.goto("./");
+    await page.getByRole("button",{name:"Tap to start"}).click();
     const start = page.getByRole("button", {name: "Get Started"});
     await start.waitFor();
     await start.evaluate(button => {
@@ -1354,6 +1389,7 @@ test("onboarding tones match their previews and choosing a language plays one ti
     return page.evaluate(() => window.pitches.slice());
   }
   const next = page.locator("#intro-next");
+  await tapPortrait(page);
   const welcome = await pitches(next);
   const panel = page.locator("#tour-language [data-tone-picker]");
   await panel.locator("summary").click();

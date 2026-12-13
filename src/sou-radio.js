@@ -14,7 +14,7 @@ const tracks = [...vocalTracks,
 ];
 const trackURL = index => import.meta.env.BASE_URL + "assets/radio/" + tracks[index].file;
 
-export function setupRadio(player, enabled, preparePulse) {
+export function setupRadio(player, enabled) {
   const audio = new Audio();
   audio.hidden = true;
   audio.preload = "auto";
@@ -24,15 +24,12 @@ export function setupRadio(player, enabled, preparePulse) {
   const skip = player.querySelector(".radio-skip");
   const status = player.querySelector(".radio-status");
   const artist = player.querySelector(".radio-artist");
-  const logo = document.querySelector(".logo-start");
   const unlock = document.querySelector("#radio-unlock");
   const retry = unlock.querySelector("[data-radio-retry]");
   skip.replaceChildren(createElement(SkipForward, {width:16, height:16, "aria-hidden":true}));
   enabled.checked = readPreference("sou-radio-enabled") !== "off";
-  const pulse = enabled.checked && preparePulse(logo);
   let pulseDone = Promise.resolve();
   let releaseIntro;
-  const firstPlayback = new Promise(resolve => {releaseIntro = resolve;});
   let index = 0, generation = 0, active = false, loading = false, unavailable = false;
   let context, gain, timer, fadeFrame;
 
@@ -48,9 +45,8 @@ export function setupRadio(player, enabled, preparePulse) {
   function allowIntro(mode) {
     if (!releaseIntro) return;
     record("radio","ready",mode === "music" ? "ok" : "cancelled");
-    logo.disabled = true;
     unlock.inert = true;
-    releaseIntro(mode);
+    releaseIntro();
     releaseIntro = null;
   }
 
@@ -197,19 +193,19 @@ export function setupRadio(player, enabled, preparePulse) {
     pulseDone.then(() => allowIntro("silent"));
   };
   retry.onclick = () => start({restart:true});
-  logo.classList.toggle("awaiting-tap",enabled.checked);
-  if (enabled.checked) {
-    audio.src = trackURL(0);
-    const hintTimer = setTimeout(() => logo.classList.add("show-hint"),1000);
-    logo.onclick = () => {
-      record("welcome","logo-tap");
-      clearTimeout(hintTimer);
-      logo.disabled = true;
-      logo.classList.remove("awaiting-tap","show-hint");
-      pulseDone = pulse();
+  return function prepareRadio() {
+    if (active) stop();
+    index = 0;
+    unavailable = false;
+    if (enabled.checked) audio.src = trackURL(0);
+    sync();
+    return function playIntro(pulse) {
+      if (!enabled.checked) return pulse;
+      pulseDone = pulse;
+      const ready = new Promise(resolve => {releaseIntro = resolve;});
+      // Start playback in the tap handler, while the browser allows it.
       start();
+      return ready;
     };
-  } else allowIntro("automatic");
-  sync();
-  return firstPlayback;
+  };
 }

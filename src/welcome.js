@@ -1,13 +1,13 @@
 import {record, startDiagnostics} from "./diagnostics.js";
-import {prepareWarmPulse, startLoader} from "./loader.js";
+import {startLoader} from "./loader.js";
 import {setupNavSounds} from "./nav-sounds.js";
 import {setupRadio} from "./sou-radio.js";
 import {installOfflineRecovery} from "./offline-health.js";
 
 startDiagnostics();
 const settings = document.querySelector("#settings-template").content;
-const playback = setupRadio(document.querySelector(".sou-radio"), settings.querySelector("#radio-enabled"), prepareWarmPulse);
-const guideReady = startLoader(playback);
+const prepareRadio = setupRadio(document.querySelector(".sou-radio"), settings.querySelector("#radio-enabled"));
+const guideReady = startLoader(prepareRadio);
 const characterButton = document.querySelector("#open-character-sheet");
 characterButton.addEventListener("click", async () => {
   try {
