@@ -63,6 +63,14 @@
   #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated {
     transition-property:transform,opacity;
   }
+  /* Grow the artwork around each bank's centre without moving its map
+     anchor. The same zoom curve drives the fade in both directions. */
+  .sky-clouds i::before {
+    scale:calc(1 + (1 - var(--cloud-visibility,1)) * 1.6);
+  }
+  #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated i::before {
+    transition:scale .25s cubic-bezier(0,0,.25,1);
+  }
 }
 .sky-clouds i {
   width:min(640px,calc(26cqw * var(--cloud-size)));

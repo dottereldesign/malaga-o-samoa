@@ -51,6 +51,27 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and respects
   expect(await selection(page)).toEqual(["Reef break","Rainforest","Coir loop"]);
 });
 
+test("Clouds expand as they fade and return to their original size on zoom out", async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
+  await page.goto("./");
+  await enterGuide(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const clouds = page.locator(".sky-clouds");
+  const scale = () => clouds.locator("i").first().evaluate(el=>Number(getComputedStyle(el,"::before").scale));
+  const opacity = () => clouds.evaluate(el=>Number(getComputedStyle(el).opacity));
+  const full = await opacity();
+  expect(await scale()).toBe(1);
+  await page.locator("#atlas").hover();
+  await page.mouse.wheel(0,-75);
+  await expect.poll(scale).toBeGreaterThan(1);
+  await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
+  expect(await opacity()).toBeLessThan(full);
+  expect(await opacity()).toBeGreaterThan(0);
+  await page.mouse.wheel(0,1400);
+  await expect.poll(scale).toBe(1);
+  await expect.poll(opacity).toBeCloseTo(full,3);
+});
+
 test("Map studio lets an open card pan up and keeps both islands in the widest view", async ({page}) => {
   await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
   await page.goto("./");
