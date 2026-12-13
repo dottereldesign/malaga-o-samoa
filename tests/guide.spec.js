@@ -62,120 +62,6 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator("#page")).toContainText("Saleaula Lava Field");
   expect(errors).toEqual([]);
 });
-test("map appearance preserves the current place and loads detailed relief offline", async ({page, context}) => {
-  await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
-  await page.goto("./");
-  await enterGuide(page);
-  await findPlace(page, "Lalomanu");
-  const base = page.locator(".leaflet-image-layer");
-  const landmark = page.locator(".island-name").filter({hasText:"Upolu"});
-  await expect(base).toHaveAttribute("src", /watercolour\/shore\/overview.webp$/);
-  await expect(page.locator("#ocean-picker")).toContainText("Lagoon wash");
-  const position = await landmark.boundingBox();
-  const width = await base.evaluate(el => el.offsetWidth);
-  await page.getByRole("button", {name: "Settings"}).click();
-  await expect(page.getByRole("radio", {name:"Watercolour Relief"})).toBeChecked();
-  await page.getByRole("radio", {name:"Golden Hour"}).check();
-  await expect(page.getByRole("combobox", {name:"Ocean water"})).toHaveValue("gold");
-  await page.getByRole("button", {name:"Close", exact:true}).click();
-  await expect(page.locator("#map .map-atmosphere")).toBeVisible();
-  await expect(page.locator("#map .map-atmosphere")).toHaveCSS("pointer-events", "none");
-  await expect(page.locator("#map .ocean-facets i").first()).toHaveCSS("animation-name", "none");
-  expect(await page.locator("#map .map-atmosphere").evaluate(el => getComputedStyle(el, "::after").animationName)).toBe("none");
-  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
-  expect(await landmark.boundingBox()).toEqual(position);
-  expect(await base.evaluate(el => el.offsetWidth)).toBe(width);
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await page.evaluate(() => new Promise(resolve => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
-    navigator.serviceWorker.controller.postMessage({type:"offline-prepare"},[channel.port2]);
-  }));
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src", /watercolour\/shore\/overview.webp$/);
-  await expect(page.locator("#app")).toHaveAttribute("data-map-style", "golden-hour");
-  await enterGuide(page);
-  const startingName = await page.locator(".ocean-name").innerText();
-  const names = new Set();
-  for (let style = 0; style < 10; style++) {
-    await page.getByRole("button", {name:"Next water style"}).click();
-    names.add(await page.locator(".ocean-name").innerText());
-    // Exercise the same offline surface URL as the map and tour for every choice.
-    expect(await page.evaluate(async () => {
-      const url = getComputedStyle(document.getElementById("app")).getPropertyValue("--ocean-texture");
-      const img = new Image();
-      img.src = url.match(/url\(["']?(.*?)["']?\)/)[1];
-      await img.decode();
-      return img.naturalWidth;
-    })).toBeGreaterThan(0);
-  }
-  expect(names.size).toBe(10);
-  await expect(page.locator(".ocean-name")).toHaveText(startingName);
-  await page.getByRole("button", {name:"Previous water style"}).click();
-  await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
-  await findPlace(page, "Lalomanu");
-  await wheelZoom(page, -1200);
-  const tiles = page.locator(".leaflet-overlay-pane img.leaflet-tile");
-  await expect.poll(() => tiles.evaluateAll(items => items.length > 0 && items.every(el => el.complete && el.naturalWidth === 512))).toBe(true);
-  await page.getByRole("button", {name:"Settings"}).click();
-  await page.getByRole("radio", {name:"Kingdom Hexes"}).check();
-  await expect(base).toHaveAttribute("src", /map-kingdom-hexes-dry.svg$/);
-  await expect(tiles).toHaveCount(0);
-  await expect(page.locator("#ocean-choice")).toBeHidden();
-  await expect(page.locator("#map .map-atmosphere")).toBeHidden();
-  await page.getByRole("radio", {name:"Watercolour Relief"}).check();
-  await expect(page.locator("#ocean-choice")).toHaveValue("lagoon");
-  await page.getByRole("radio", {name:"Golden Hour"}).check();
-  await expect(page.locator("#ocean-choice")).toHaveValue("jade");
-  await page.reload();
-  await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
-});
-
-test("overview crossings keep the island artwork on both relief maps", async ({page}) => {
-  await page.goto("./");
-  await enterGuide(page);
-  const terrain = page.locator("#map .leaflet-image-layer");
-  const detailTiles = page.locator("#map .leaflet-overlay-pane .leaflet-tile");
-  const requestedTiles = [];
-  page.on("request", request => {
-    if (/\/shore\/\d+-\d+\.webp$/.test(new URL(request.url()).pathname)) requestedTiles.push(request.url());
-  });
-  for (const style of ["Watercolour Relief", "Golden Hour"]) {
-    await page.getByRole("button", {name:"Settings"}).click();
-    await page.getByRole("button", {name:"Original maps"}).click();
-    await page.getByRole("radio", {name:style}).check();
-    await page.getByRole("button", {name:"Close", exact:true}).click();
-    await page.emulateMedia({reducedMotion:"no-preference"});
-    for (const island of ["Savaiʻi", "Upolu"]) {
-      await page.getByRole("button", {name:island, exact:true}).click();
-      await page.waitForTimeout(850); // Allow the pan and the tile fade to finish.
-      await expect(terrain).toHaveCSS("opacity","1");
-      expect(await terrain.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
-      await expect(detailTiles).toHaveCount(0);
-      expect(requestedTiles).toEqual([]);
-    }
-  }
-});
-
-test.describe("relief artwork fallback", () => {
-  test.use({serviceWorkers:"block"});
-  test("an unavailable close-up keeps the overview visible", async ({page}) => {
-    await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
-    let blocked = 0;
-    await page.route(/\/watercolour\/shore\/\d+-\d+\.webp$/, route => {
-      blocked++;
-      return route.abort("failed");
-    });
-    await page.goto("./");
-    await enterGuide(page);
-    await wheelZoom(page, -1200);
-    await expect.poll(() => blocked).toBeGreaterThan(0);
-    await page.waitForTimeout(350);
-    await expect(page.locator("#map .leaflet-image-layer")).toHaveCSS("opacity","1");
-  });
-});
-
 test("the map card saves during the animation and can reverse a pending save", async ({ page }) => {
   await page.goto("./");
   await enterGuide(page);
@@ -408,7 +294,6 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   const targetX = frame.x + frame.width * .45;
   const targetY = frame.y + frame.height * .4;
   const startX = frame.x + 35;
-  // Leave room for the map studio toolbar.
   const startY = frame.y + 110;
   for (let swipe = 0; swipe < 6; swipe++) {
     const box = await pin.boundingBox();
@@ -657,26 +542,14 @@ test("activity filters change pins and the place card; guide topics retain their
   await expect(page.locator("dialog")).toBeHidden();
 });
 
-test("red tabs follow the selected island even with an older saved style", async ({ page }) => {
+test("the default map loads even with an older saved style", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("malaga-map-collection","original"));
   await page.addInitScript(() => localStorage.setItem("malaga-island-toggle-style", "Classic"));
   await page.addInitScript(() => localStorage.setItem("malaga-map-appearance", "kingdom"));
   await page.goto("./");
   await enterGuide(page);
-  await expect(page.locator(".leaflet-image-layer")).toHaveAttribute("src", /map-kingdom-hexes-dry\.svg$/);
-  await expect(page.locator("#ocean-picker")).toBeHidden();
-  await expect(page.getByRole("group", {name: "Island toggle style"})).toHaveCount(0);
-  const toggle = page.getByRole("group", {name: "Choose island"});
-  const upolu = toggle.getByRole("button", {name: "Upolu"});
-  const savaii = toggle.getByRole("button", {name: "Savaiʻi"});
-  const red = "rgb(186, 16, 37)";
-  await expect(upolu).toHaveCSS("background-color", red);
-  await savaii.click();
-  await expect(savaii).toHaveAttribute("aria-pressed", "true");
-  await expect(savaii).toHaveCSS("background-color", red);
-  await expect(upolu).not.toHaveCSS("background-color", red);
-  await upolu.click();
-  await expect(upolu).toHaveCSS("background-color", red);
+  await expect(page.locator(".leaflet-image-layer")).toHaveAttribute("src", /rainforest.webp$/);
+  await expect(page.locator("#ocean-picker")).toHaveCount(0);
 });
 
 test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {
@@ -700,9 +573,11 @@ test("a numbered group opens into centered, separately selectable place pins", a
   await market.click();
   await expect(page.locator("#card h2")).toHaveText("Fugalei Produce Market");
   const face = await market.locator(".pin-face").boundingBox();
-  const art = await market.locator("svg").boundingBox();
+  const art = await market.locator(".sign-symbol").boundingBox();
   expect(art.x + art.width / 2).toBeCloseTo(face.x + face.width / 2, 0);
-  expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height / 2, 0);
+  // Charred oak has a pointed base. Its printable area runs from 14% to 82%.
+  expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height * .48, 0);
+  expect(await market.locator(".pin-face").evaluate(el => getComputedStyle(el,"::after").filter)).toContain("drop-shadow");
   await expect.poll(() => page.locator("#card").evaluate(el => el.getAnimations().length)).toBe(0);
   await village.click();
   expect(await page.locator("#card").evaluate(el => el.getAnimations().length)).toBe(0);
@@ -711,7 +586,7 @@ test("a numbered group opens into centered, separately selectable place pins", a
   await expect(pair).toBeVisible();
   await expect.poll(() => mappedPlaces(page)).toBe(3);
   await expect(page.locator("#card")).toBeVisible();
-  await page.getByRole("button", {name:"Next ocean style"}).click();
+  await page.locator("#toggle-map-tools").click();
   await expect(page.locator("#card")).toBeVisible();
   await page.locator("#map").click({position: {x: 20, y: 78}});
   await expect(page.locator("#card")).toBeHidden();
@@ -1724,25 +1599,4 @@ test("guide translations cover stories, handbook content and localized search of
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator(".tour-start-label")).toHaveText(french["Get Started"]);
-});
-
-test("map icon pairs cycle together and persist on reopening", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("malaga-map-collection","original"));
-  await page.goto("./");
-  await enterGuide(page);
-  const picker = page.locator("#map-icon-picker");
-  const filters = new Set(), locations = new Set();
-  for (let i = 1; i <= 10; i++) {
-    await expect(picker.locator("output")).toHaveText(i + " / 10");
-    filters.add(await page.locator("#activity-filter").innerHTML());
-    locations.add(await page.locator("#locate").innerHTML());
-    await picker.locator('[data-cycle="1"]').click();
-  }
-  expect(filters.size).toBe(10);
-  expect(locations.size).toBe(10);
-  await expect(picker.locator("output")).toHaveText("1 / 10");
-  await picker.locator('[data-cycle="-1"]').click();
-  await page.reload();
-  await expect(picker.locator("output")).toHaveText("10 / 10");
-  expect(await page.locator('[data-tip="filter"] .tip-control').innerHTML()).toBe(await page.locator("#activity-filter").innerHTML());
 });

@@ -6,14 +6,11 @@ import "leaflet/dist/leaflet.css";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { demoPoint } from "./guide-rules.js";
-import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
-import { oceanLayer } from "./ocean.js";
 import { studioOceanLayer } from "./studio-oceans.js";
 import {setupWeather} from "./map-weather.js";
 import {setupCamera} from "./map-camera.js";
 import { studioMarker } from "./studio-markers.js";
-import { STUDIO_LANDS } from "./studio-lands.js";
 
 export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   // Leaflet checks the destination against maxBounds before it emits any
@@ -55,41 +52,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   const base = L.imageOverlay(appearance.artwork, bounds, { interactive: false }).addTo(map);
   monitorSurface(base,"land-load");
-  const detail = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/shore/{x}-{y}.webp", {
-    bounds, minZoom: 10, maxZoom: 11, minNativeZoom: 11, maxNativeZoom: 11,
-    pane: "overlayPane", zIndex: 2, noWrap: true, keepBuffer: 1,
-  });
-  // GridLayer rounds the zoom to request tiles but prunes them at the actual
-  // minZoom. At 9.5 this produced a load event followed by an empty tile pane.
-  let reliefEnabled, pinFamily = appearance.pins;
-  let detailTimer, detailFailed = false;
-  function showOverview() {
-    clearTimeout(detailTimer);
-    base.setOpacity(1);
-  }
-  function syncDetail() {
-    if (reliefEnabled && map.getZoom() >= detail.options.minZoom) {
-      detail.addTo(map);
-    } else {
-      showOverview();
-      detail.remove();
-    }
-  }
-  detail.on("loading remove", () => {
-    detailFailed = false;
-    showOverview();
-  });
-  detail.on("tileerror", () => { if (!detailFailed) record("map","resource","failed",{fault:"asset"}); detailFailed = true; });
-  detail.on("load", () => {
-    clearTimeout(detailTimer);
-    if (detailFailed) return;
-    detailTimer = setTimeout(() => {
-      if (map.hasLayer(detail) && map.getZoom() >= detail.options.minZoom &&
-          detail.getContainer()?.querySelector(".leaflet-tile-loaded")) base.setOpacity(0);
-    }, 250);
-  });
-  map.on("zoomend", syncDetail);
-
   // Cloud banks use the terrain's projection and zoom animation. Only light
   // and falling rain are screen effects, underneath the labels and pins.
   const sky = map.createPane("atmosphere");
@@ -97,7 +59,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   sky.style.pointerEvents = "none";
   sky.append(frame.querySelector(".map-atmosphere"));
   const weather = setupWeather(sky,frame);
-  const camera = setupCamera(map,frame,updateLimits);
+  setupCamera(map,frame,updateLimits);
   const banks = sky.querySelector(".sky-clouds");
   const CloudOverlay = L.ImageOverlay.extend({
     _initImage() {
@@ -126,58 +88,12 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     sky.style.height = map.getContainer().clientHeight + "px";
   }
   map.on("move viewreset", positionSky);
-  let waterId, sea, incomingSea, seaFade;
-  function changeWater(id) {
-    clearTimeout(seaFade);
-    incomingSea?.remove();
-    incomingSea = null;
-    waterId = id;
-    const factory = id?.startsWith("sea-") ? studioOceanLayer : oceanLayer;
-    mapContext({renderer:"tiles",waves:undefined});
-    const layer = (key,ready) => {
-      const surface = factory(key,ready);
-      monitorSurface(surface,"ocean-load");
-      return surface;
-    };
-    if (!id || !sea) {
-      sea?.remove();
-      sea = id ? layer(id).addTo(map) : null;
-      return;
-    }
-    // Leave the last surface visible while Leaflet loads and fades in its replacement.
-    const next = layer(id, () => {
-      if (incomingSea !== next) return;
-      seaFade = setTimeout(() => {
-        sea.remove();
-        sea = next;
-        incomingSea = null;
-      }, 250);
-    });
-    incomingSea = next;
-    next.addTo(map);
-  }
-  function setAppearance(next) {
-    // Optional styles may still be downloading when a traveller goes offline.
-    // The first land and sea are part of the verified core installation.
-    base.options.errorOverlayUrl = next.style === "studio" ? STUDIO_LANDS[0].url : "";
-    if (base.getElement()?.getAttribute("src") !== next.artwork) {
-      base.fire("loading");
-      base.setUrl(next.artwork);
-    }
-    if (next.ocean !== waterId) changeWater(next.ocean);
-    if (pinFamily !== next.pins) {
-      pinFamily = next.pins;
-      restyleMarkers();
-    }
-    reliefEnabled = next.style === "watercolour" || next.style === "golden-hour";
-    syncDetail();
-    sky.hidden = !["studio","golden-hour"].includes(next.style);
-    weather.setActive(next.style==="studio");
-    camera(next.style==="studio");
-    sizeSky();
-    positionSky();
-  }
-  setAppearance(appearance);
+  const sea = studioOceanLayer();
+  monitorSurface(sea,"ocean-load");
+  sea.addTo(map);
+  weather.setActive(true);
+  sizeSky();
+  positionSky();
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
@@ -251,7 +167,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   function pinIcon(glyph, extraClass = "") {
     return L.divIcon({
       className: ("placepin " + extraClass).trim(),
-      html: `<span class="pin-face">${pinFamily ? studioMarker(glyph, pinFamily) : mapGlyph(glyph)}</span>`,
+      html: `<span class="pin-face">${studioMarker(glyph)}</span>`,
       iconSize: [36, 36],
       iconAnchor: [18, 18],
     });
@@ -314,8 +230,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   function updateScale() {
     // Work from projected coordinates, independent of the previous minimum.
-    const toolbar = frame.querySelector(".studio-toolbar")?.offsetHeight || 0;
-    const top = (toolbar ? toolbar+18 : 0) + 36;
+    const top = 36;
     const bottom = frame.querySelector(".island-controls").offsetHeight + 24;
     const available = Math.max(fittedFrameHeight-top-bottom, fittedFrameHeight*.42);
     const sideSpace = fittedFrameHeight < 265 ? 72 : 48;
@@ -479,14 +394,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     fit(island);
   }
   let lastSelection, lastGlyph = "";
-  function restyleMarkers() {
-    // Keep Leaflet's marker objects, expanded groups, tooltips and open
-    // visitor popups intact. Only the artwork inside the pins changes.
-    for (const place of places) {
-      markers.get(place.id).setIcon(pinIcon(guideServiceIcon || place.type, place === lastSelection ? "chosen" : ""));
-    }
-    for (const [marker,category] of services) marker.setIcon(pinIcon(category, "service-pin"));
-  }
   function select(p) {
     const opening = p && !lastSelection;
     const changed = lastGlyph !== guideServiceIcon ? places
@@ -565,5 +472,5 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint, setAppearance };
+  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint };
 }

@@ -94,7 +94,7 @@ function recover(force = false) {
     const missing = new Set(await missingFiles(cache, Object.values(manifest.groups).flat()));
     if (!missing.size) return;
     await fill(cache, manifest.groups.core.filter(file => missing.has(file)), true);
-    const extras = [...manifest.groups.radio, ...manifest.groups.water, ...manifest.groups.atmosphere, ...manifest.groups.art, ...manifest.groups.studio];
+    const extras = [...manifest.groups.radio, ...manifest.groups.atmosphere, ...manifest.groups.art];
     await fill(cache, extras.filter(file => missing.has(file)), false);
   })().catch(() => {}).finally(() => { filling = undefined; });
   return filling;

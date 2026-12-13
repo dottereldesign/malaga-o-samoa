@@ -6,10 +6,6 @@ test.beforeEach(async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
 });
 
-const selection = page => page.locator(".studio-current").evaluateAll(buttons => buttons.map(button => button.title));
-const controls = (page,key) => page.locator('.studio-pager[data-layer="'+key+'"] button');
-const collection = (page,index) => page.locator(".studio-collections button").nth(index);
-
 async function waitForMap(page) {
   await page.waitForFunction(() => {
     const surfaces = document.querySelectorAll(".studio-surface");
@@ -21,20 +17,18 @@ async function waitForMap(page) {
   });
 }
 
-async function selectFirstLight(page) {
-  await page.locator(".studio-looks").click();
-  await collection(page,0).click();
-  await page.locator(".studio-grid button").first().click();
-  await waitForMap(page);
-}
-
-test("Map studio starts with Reef break, Rainforest and Charred oak and respects saved layers", async ({page}) => {
+test("Map studio starts with Reef break, Rainforest and Charred oak and ignores retired layers", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("malaga-map-collection","original");
+    localStorage.setItem("malaga-studio-pins","pin-ivory");
+    localStorage.setItem("malaga-studio-land","land-paper");
+    localStorage.setItem("malaga-studio-ocean","sea-pearl");
+  });
   await page.goto("./");
   await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src",/land\/rainforest\.webp$/);
   await enterGuide(page);
   await waitForMap(page);
-  expect(await selection(page)).toEqual(["Reef break","Rainforest","Charred oak"]);
-  await expect(page.locator(".studio-current span")).toHaveText(["23 / 30","11 / 20","38 / 40"]);
+  await expect(page.locator(".studio-toolbar,.studio-looks,#studio-gallery,#camera-editor,.camera-open,#ocean-picker,#map-icon-picker")).toHaveCount(0);
   await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/surf\.webp$/);
   await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/rainforest\.webp$/);
   await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-sign-charcoal");
@@ -45,10 +39,6 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and respects
   await page.locator(".wave-reset").click();
   expect(await values()).toEqual([20,95,90,200,50]);
   await page.locator(".wave-done").click();
-  await controls(page,"pins").last().click();
-  await page.reload();
-  await enterGuide(page);
-  expect(await selection(page)).toEqual(["Reef break","Rainforest","Coir loop"]);
 });
 
 test("Map preview hides only design tools and keeps the same view and effects", async ({page}) => {
@@ -58,9 +48,8 @@ test("Map preview hides only design tools and keeps the same view and effects", 
   const eye=page.locator("#toggle-map-tools");
   const land=page.locator("#map .leaflet-image-layer");
   const before=await land.boundingBox();
-  const mix=await selection(page);
   const tools=page.locator(".studio-toolbar,.camera-open,.weather-open,.wave-open,.studio-looks");
-  await expect(tools).toHaveCount(5);
+  await expect(tools).toHaveCount(2);
   await expect(eye).toHaveAccessibleName("Hide map design controls");
   expect((await eye.boundingBox()).y).toBeLessThan((await page.locator("#activity-filter").boundingBox()).y);
   await eye.click();
@@ -72,28 +61,14 @@ test("Map preview hides only design tools and keeps the same view and effects", 
   expect(await land.boundingBox()).toEqual(before);
   await eye.click();
   for (const tool of await tools.all()) await expect(tool).toBeVisible();
-  expect(await selection(page)).toEqual(mix);
   expect(await land.boundingBox()).toEqual(before);
 });
 
-test("Camera profiles start on Silk, remember individual edits and zoom under the pointer",async({page})=>{
-  await page.addInitScript(()=>localStorage.setItem("malaga-studio-ocean","sea-reef"));
+test("Silk zoom stays under the pointer even with an old camera preference",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("malaga-camera-v1",'{"index":4}'));
   await page.goto("./");
   await enterGuide(page);
-  const open=page.locator(".camera-open");
-  const editor=page.locator("#camera-editor");
-  const name=editor.locator("strong");
-  const values=()=>editor.locator("input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
-  const next=editor.getByRole("button",{name:"Next camera profile"});
-  expect((await open.boundingBox()).y).toBeLessThan((await page.locator(".weather-open").boundingBox()).y);
-  await open.click();
-  await expect(name).toHaveText("Silk");
-  await expect(editor.locator("#camera-2")).toBeDisabled();
   await page.emulateMedia({reducedMotion:"no-preference"});
-  for(const profile of ["Drift","Cinematic","Original","Precision","Silk"]) {
-    await next.click();
-    await expect(name).toHaveText(profile);
-  }
   const land=page.locator("#map .leaflet-image-layer");
   const start=await land.boundingBox();
   const frame=await page.locator("#atlas").boundingBox();
@@ -105,21 +80,6 @@ test("Camera profiles start on Silk, remember individual edits and zoom under th
   const after=await land.boundingBox();
   expect((x-after.x)/after.width).toBeCloseTo((x-start.x)/start.width,2);
   expect((y-after.y)/after.height).toBeCloseTo((y-start.y)/start.height,2);
-  await next.click();
-  const initial=await values();
-  const edits=[120,125,350,75];
-  for(const [i,v] of edits.entries()) await editor.locator("#camera-"+i).fill(String(v));
-  await page.reload();
-  await enterGuide(page);
-  await open.click();
-  await expect(name).toHaveText("Drift");
-  expect(await values()).toEqual(edits);
-  await editor.locator(".camera-reset").click();
-  expect(await values()).toEqual(initial);
-  await editor.getByRole("button",{name:"Previous camera profile"}).click();
-  expect(await values()).toEqual([100,100,300,55]);
-  await page.keyboard.press("Escape");
-  await expect(open).toBeFocused();
 });
 
 test("Clouds expand as they fade and return to their original size on zoom out", async ({page}) => {
@@ -311,7 +271,6 @@ test("Map studio slides one island highlight independently of the marker style",
   const offset = () => board.evaluate(el=>new DOMMatrix(getComputedStyle(el,"::before").transform).m41);
   const width = (await buttons.first().boundingBox()).width;
   expect(await offset()).toBeCloseTo(width,1);
-  await controls(page,"pins").last().click();
   await expect(board).toHaveCSS("background-image","none");
   await page.emulateMedia({reducedMotion:"no-preference"});
   await buttons.first().click();
@@ -320,87 +279,6 @@ test("Map studio slides one island highlight independently of the marker style",
   await page.emulateMedia({reducedMotion:"reduce"});
   await buttons.last().click();
   expect(await offset()).toBeCloseTo(width,1);
-});
-
-test("Map studio cycles three independent layers, preserving a selected place and camera", async ({page}) => {
-  test.setTimeout(90000);
-  await page.goto("./");
-  await enterGuide(page);
-  await selectFirstLight(page);
-  const firstLight = ["Sunwake","Sunlit canopy","Ivory drop"];
-  expect(await selection(page)).toEqual(firstLight);
-  await expect(page.locator(".studio-glints i").first()).toHaveCSS("animation-name","none");
-  await expect(page.locator(".studio-sky")).toBeHidden();
-  await page.emulateMedia({reducedMotion:"no-preference"});
-  await expect(page.locator(".studio-sky")).toBeVisible();
-  await expect(page.locator(".studio-glints i").first()).toHaveCSS("animation-name","studio-light");
-  await page.emulateMedia({reducedMotion:"reduce"});
-  await page.locator('.placepin[title="Piula Cave Pool"]').click();
-  const pin = page.locator("#map .placepin.chosen");
-  const position = await pin.boundingBox();
-  const cluster = page.locator("#map .map-cluster").first();
-  const pins = new Set(), actions = new Set(), clusters = new Set();
-  for (const [i,key] of ["ocean","land","pins"].entries()) {
-    const items = new Set();
-    const arrows = controls(page,key);
-    const total = {ocean:30,land:20,pins:40}[key];
-    for (let step = 0; step < total; step++) {
-      await arrows.last().click();
-      const selected = await selection(page);
-      items.add(selected[i]);
-      selected[i] = firstLight[i];
-      expect(selected).toEqual(firstLight);
-      if (key === "pins") {
-        pins.add(await pin.innerHTML());
-        actions.add(await page.locator("#activity-filter").innerHTML());
-        clusters.add(await cluster.evaluate(el => getComputedStyle(el.querySelector(".cluster-face")).getPropertyValue("--disc")));
-      }
-    }
-    expect(items.size).toBe(total);
-    expect(await selection(page)).toEqual(firstLight);
-    await arrows.first().click();
-    await expect(arrows.nth(1)).toContainText(total + " / " + total);
-    await arrows.last().click();
-  }
-  expect([pins.size,actions.size,clusters.size]).toEqual([40,40,40]);
-  await waitForMap(page);
-  expect(await pin.boundingBox()).toEqual(position);
-  await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
-  await expect(page.locator(".map-label")).toBeVisible();
-  await expect(page.locator("#map .leaflet-image-layer")).toHaveCount(1);
-});
-
-test.describe("incomplete map pack", () => {
-  test.use({serviceWorkers:"block"});
-  test("Map studio keeps core artwork when optional styles cannot download", async ({page}) => {
-    await page.route("**/map-studio/land/paper.webp", route => route.abort());
-    await page.route("**/map-studio/ocean/pearl.webp", route => route.abort());
-    await page.route("**/map-studio/ocean/midnight.webp", route => route.abort());
-    await page.goto("./");
-    await enterGuide(page);
-    await selectFirstLight(page);
-    await controls(page,"land").last().click();
-    await expect(page.locator(".studio-feedback")).toHaveText("Style unavailable");
-    await controls(page,"ocean").last().click();
-    await expect(page.locator(".studio-feedback")).toHaveText("Style unavailable");
-    await waitForMap(page);
-    await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/canopy.webp$/);
-    await expect(page.locator(".studio-surface img").first()).toHaveAttribute("src",/sunwake.webp$/);
-    await controls(page,"land").last().click();
-    await controls(page,"ocean").last().click();
-    await waitForMap(page);
-    await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/prism.webp$/);
-    await expect(page.locator(".studio-surface img").first()).toHaveAttribute("src",/bloom.webp$/);
-    await controls(page,"ocean").nth(1).click();
-    await collection(page,1).click();
-    await page.locator(".studio-grid button").last().click();
-    await expect(page.locator(".studio-feedback")).toHaveText("Style unavailable");
-    await waitForMap(page);
-    await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/sunwake.webp$/);
-    await controls(page,"ocean").first().click();
-    await waitForMap(page);
-    await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/twilight.webp$/);
-  });
 });
 
 test("Map studio uses one continuous natural sea through zoom, pan and resize", async ({page}) => {
@@ -421,8 +299,8 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
     return Math.max(
       Math.abs(water.left + water.width/2 - land.left - land.width/2),
       Math.abs(water.top + water.height/2 - land.top - land.height/2),
-      Math.abs(water.width - land.width*1.25),
-      Math.abs(water.height - land.height*3.125),
+      Math.abs(water.width - land.width*1.5),
+      Math.abs(water.height - land.height*3.75),
     );
   });
   const checkSurface = async () => {
@@ -472,12 +350,6 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
   await checkSurface();
   await page.setViewportSize({width:480,height:470});
   await checkSurface();
-  await page.emulateMedia({reducedMotion:"no-preference"});
-  await expect.poll(shimmer).not.toBe("none");
-  // Interleave the tiled and single-image layers before previous fades finish.
-  await controls(page,"ocean").evaluateAll(([prev,,next]) => {
-    for (let i=0; i<5; i++) { prev.click(); next.click(); }
-  });
   await waitForMap(page);
   await checkSurface();
   await expect(page.locator(".studio-glints")).toHaveCount(0);
@@ -485,7 +357,7 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
 });
 
 test.describe("Animated oceans", () => {
-  test("Map studio edits waves live, freezes time and remembers each ocean independently", async ({page,browserName}) => {
+  test("Map studio edits waves live, freezes time and remembers adjustments", async ({page,browserName}) => {
     test.skip(browserName !== "chromium", "Inspect the live WebGL uniforms in Chromium");
     test.setTimeout(90000);
     await page.addInitScript(()=>{if (!localStorage.getItem("malaga-studio-ocean")) localStorage.setItem("malaga-studio-ocean","sea-reef");});
@@ -493,7 +365,6 @@ test.describe("Animated oceans", () => {
     await enterGuide(page);
     const open = page.locator(".wave-open");
     const editor = page.locator("#wave-editor");
-    const ocean = controls(page,"ocean");
     const canvas = page.locator(".studio-motion canvas");
     const values = () => editor.locator("input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
     const sample = name => canvas.evaluate((el,key)=>{
@@ -502,15 +373,11 @@ test.describe("Animated oceans", () => {
       const value=gl.getUniform(program,gl.getUniformLocation(program,key));
       return typeof value==="number" ? value : Array.from(value);
     },name);
-    await expect(open).toHaveCount(0);
-    await ocean.nth(1).click();
-    await collection(page,2).click();
-    await page.locator(".studio-grid button").first().click();
     await page.emulateMedia({reducedMotion:"no-preference"});
     await expect(canvas).toBeVisible({timeout:15000});
     await open.click();
     await expect(editor).toBeVisible();
-    const defaults = [100,100,100,100,100];
+    const defaults = [20,95,90,200,50];
     expect(await values()).toEqual(defaults);
     const terrain = await page.locator("#map .leaflet-image-layer").boundingBox();
     await page.locator("#wave-speed").press("Home");
@@ -526,14 +393,6 @@ test.describe("Animated oceans", () => {
     await page.waitForTimeout(200);
     expect(await sample("time")).toBe(frozen);
     expect(await page.locator("#map .leaflet-image-layer").boundingBox()).toEqual(terrain);
-    await ocean.last().click();
-    await expect(editor.locator("h2")).toHaveText("Lagoon glass");
-    expect(await values()).toEqual(defaults);
-    await expect.poll(()=>sample("tuning")).toEqual([1,1,1,1]);
-    await page.locator("#wave-detail").fill("175");
-    await ocean.first().click();
-    expect(await values()).toEqual(custom);
-    await expect.poll(()=>sample("tuning")).toEqual(shader);
     await editor.locator(".wave-done").click();
     await expect(open).toBeFocused();
     await page.reload();
@@ -547,12 +406,6 @@ test.describe("Animated oceans", () => {
     await editor.locator(".wave-reset").click();
     expect(await values()).toEqual(defaults);
     await expect(canvas).toHaveCount(0);
-    await ocean.last().click();
-    expect(await values()).toEqual([100,100,100,175,100]);
-    await ocean.first().click();
-    await ocean.first().click();
-    await expect(open).toBeHidden();
-    await expect(editor).toBeHidden();
   });
 
   test("Map studio keeps the wave editor usable on short phones and restores the place card", async ({page}) => {
@@ -564,7 +417,7 @@ test.describe("Animated oceans", () => {
     const open = page.locator(".wave-open");
     await open.click();
     await expect(page.locator("#card")).toBeHidden();
-    await expect(page.locator("#wave-title")).toHaveText("Sea sparkle");
+    await expect(page.locator("#wave-title")).toHaveText("Reef break");
     await expect(page.locator("#wave-speed")).toBeInViewport();
     await expect(page.locator(".wave-reduced")).toBeVisible();
     await page.setViewportSize({width:480,height:390});
@@ -612,189 +465,14 @@ test.describe("Animated oceans", () => {
     await expect.poll(async () => (await sample()).width).toBeGreaterThan(start.width);
     await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
     await expect.poll(async () => (await sample()).drift).toBeLessThan(1);
-    await controls(page,"ocean").nth(1).click();
-    await expect(collection(page,2)).toHaveAttribute("aria-pressed","true");
+    await page.locator("#settings").click();
     const paused = await sample();
     await page.waitForTimeout(160);
     expect((await sample()).time).toBe(paused.time);
-    await page.locator("#studio-gallery .round").click();
+    await page.keyboard.press("Escape");
     await expect.poll(async () => (await sample()).time).toBeGreaterThan(paused.time);
     await page.emulateMedia({reducedMotion:"reduce"});
     await expect(canvas).toHaveCount(0);
     await expect(page.locator(".studio-motion.ready img")).toBeVisible();
-    await controls(page,"ocean").first().click();
-    await waitForMap(page);
-    await expect(page.locator(".studio-motion")).toHaveCount(0);
   });
-});
-
-test("Map studio previews and combines all twenty looks offline and restores the original menu", async ({page,context,baseURL,browserName}) => {
-  test.setTimeout(90000);
-  // Playwright's WebKit offline emulation also blocks service worker
-  // responses on Windows. Shut down a dedicated origin for that engine.
-  const server = browserName === "webkit" && await (await import("vite")).preview({
-    configFile:false, base:new URL(baseURL).pathname, preview:{host:"127.0.0.1",port:0},
-  });
-  try {
-    await page.goto(server ? "http://127.0.0.1:" + server.httpServer.address().port + server.config.base : "./");
-    await enterGuide(page);
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    const health = await page.evaluate(() => new Promise(resolve => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = e => { channel.port1.close(); resolve(e.data); };
-      navigator.serviceWorker.controller.postMessage({type:"offline-prepare"},[channel.port2]);
-    }));
-    expect(health.packs.studio.total).toBeGreaterThanOrEqual(80);
-    expect(health.packs.studio.cached).toBe(health.packs.studio.total);
-  } finally {
-    if (server) {
-      server.httpServer.closeAllConnections();
-      await server.close();
-    }
-  }
-  if (!server) await context.setOffline(true);
-  const gallery = page.locator("#studio-gallery");
-  const cards = gallery.locator(".studio-grid button");
-  const layers = [new Set(),new Set(),new Set()];
-  for (let i=0; i<20; i++) {
-    await page.locator(".studio-looks").click();
-    if (i % 10 === 0) await collection(page,i/10).click();
-    await expect(collection(page,Math.floor(i/10))).toHaveAttribute("aria-pressed","true");
-    await expect(cards).toHaveCount(10);
-    await cards.nth(i%10).click();
-    await waitForMap(page);
-    if (i >= 10) {
-      await expect(page.locator(".studio-natural.ready img")).toHaveCount(1);
-      await page.locator(".studio-natural").evaluate(async el => {
-        const image = new Image();
-        image.src = getComputedStyle(el,"::before").backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
-        await image.decode();
-      });
-      await expect(page.locator(".studio-glints")).toHaveCount(0);
-      await expect(page.locator(".studio-current span")).toHaveText([30,20,40].map(total => (i+1) + " / " + total));
-      await expect(page.locator("#map .leaflet-image-layer")).not.toHaveAttribute("src",/canopy.webp$/);
-      await expect(page.locator(".studio-natural img")).not.toHaveAttribute("src",/sunwake.webp$/);
-    }
-    (await selection(page)).forEach((name,index) => layers[index].add(name));
-  }
-  expect(layers.map(set => set.size)).toEqual([20,20,20]);
-  await controls(page,"ocean").nth(1).click();
-  await collection(page,2).click();
-  await expect(collection(page,2)).toContainText("Animated");
-  await expect(gallery.locator(".wave-preview")).toHaveCount(10);
-  await gallery.locator(".wave-preview").evaluateAll(async samples => {
-    await Promise.all(samples.map(async el => {
-      const img = new Image();
-      img.src = getComputedStyle(el).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
-      await img.decode();
-    }));
-    await Promise.all(["spectrum","water-detail","coast-distance"].map(async key => {
-      const img = new Image();
-      img.src = "./assets/map-studio/ocean/"+key+".png";
-      await img.decode();
-    }));
-  });
-  await cards.first().click();
-  await waitForMap(page);
-  await expect(page.locator(".studio-motion.ready img")).toHaveAttribute("src",/swell\.webp$/);
-  await expect(page.locator(".studio-motion canvas")).toHaveCount(0);
-  await controls(page,"ocean").first().click();
-  await controls(page,"pins").nth(1).click();
-  await collection(page,2).click();
-  await expect(cards).toHaveCount(10);
-  await cards.last().click();
-  const signs = ["Moon passage","Last light","Night market"];
-  expect(await selection(page)).toEqual(signs);
-  expect((await page.reload()).fromServiceWorker()).toBe(true);
-  await enterGuide(page);
-  expect(await selection(page)).toEqual(signs);
-  await controls(page,"pins").nth(1).click();
-  await expect(collection(page,2)).toHaveAttribute("aria-pressed","true");
-  await expect(cards.last()).toHaveAttribute("aria-pressed","true");
-  const previews = gallery.locator(".marker-preview .sign-symbol");
-  for (const index of [2,3]) {
-    await collection(page,index).click();
-    await expect(previews).toHaveCount(20);
-    await previews.evaluateAll(async images => {
-      await Promise.all(images.map(async image => {
-        await image.decode();
-        const board = new Image();
-        board.src = getComputedStyle(image.parentElement).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
-        await board.decode();
-      }));
-    });
-  }
-  await cards.last().click();
-  expect(await selection(page)).toEqual(["Moon passage","Last light","Canopy lodge"]);
-  await controls(page,"pins").nth(1).click();
-  await expect(collection(page,3)).toHaveAttribute("aria-pressed","true");
-  await expect(cards.last()).toHaveAttribute("aria-pressed","true");
-  await gallery.locator(".round").click();
-  for (const layer of ["land","pins","ocean"]) {
-    await controls(page,layer).nth(1).click();
-    await expect(gallery.locator(".studio-grid")).toHaveAttribute("data-layer",layer);
-    if (layer === "land") await collection(page,0).click();
-    if (layer === "pins") await collection(page,1).click();
-    await expect(cards).toHaveCount(10);
-    await cards.nth(1).click();
-  }
-  const mix = ["Sand lagoon","Cut paper","Pearly shells"];
-  expect(await selection(page)).toEqual(mix);
-  expect((await page.reload()).fromServiceWorker()).toBe(true);
-  await enterGuide(page);
-  expect(await selection(page)).toEqual(mix);
-  await page.locator("#settings").click();
-  await page.getByRole("button",{name:"Original maps"}).click();
-  await page.getByRole("radio",{name:"Golden Hour"}).check();
-  await page.locator("#ocean-choice").selectOption("jade");
-  await page.locator(".settings-heading button").click();
-  await expect(page.locator(".studio-toolbar")).toBeHidden();
-  await expect(page.locator(".ocean-name")).toHaveText("Jade currents");
-  await page.locator("#map-icon-picker [data-cycle='1']").click();
-  await page.locator("#settings").click();
-  const settings = page.locator(".settings-panel");
-  await settings.locator('[data-collection="studio"]').click();
-  expect(await selection(page)).toEqual(mix);
-  await settings.locator('[data-collection="original"]').click();
-  await expect(page.locator("#ocean-choice")).toHaveValue("jade");
-  await expect(page.locator("#map-icon-picker output")).toHaveText("2 / 10");
-});
-
-test("Map studio keeps preview captions and navigation reachable on a small phone", async ({page}) => {
-  await page.setViewportSize({width:320, height:568});
-  await page.goto("./");
-  await enterGuide(page);
-  await page.locator(".studio-looks").click();
-  const gallery = page.locator("#studio-gallery");
-  const captions = gallery.locator(".studio-caption");
-  await expect(collection(page,1)).toHaveAttribute("aria-pressed","true");
-  await gallery.locator(".studio-tabs button").last().click();
-  await expect(collection(page,3)).toHaveAttribute("aria-pressed","true");
-  await collection(page,1).click();
-  await expect(captions.first()).toContainText("Tiny islands");
-  await collection(page,2).click();
-  await expect(captions.first()).toContainText("Trail arrow");
-  await expect(captions.last()).toContainText("Night market");
-  await collection(page,3).click();
-  await expect(captions.first()).toContainText("Ironwood");
-  await expect(captions.last()).toContainText("Canopy lodge");
-  await captions.last().scrollIntoViewIfNeeded();
-  await expect(captions.last()).toBeInViewport({ratio:.95});
-  await gallery.locator(".studio-tabs button").first().click();
-  await expect(collection(page,2)).toBeHidden();
-  await expect(collection(page,3)).toBeHidden();
-  await expect(captions.first()).toContainText("Pacific canopy");
-  await gallery.locator(".studio-tabs button").last().click();
-  await expect(collection(page,3)).toHaveAttribute("aria-pressed","true");
-  await gallery.locator(".studio-tabs button").first().click();
-  await expect(captions).toHaveCount(10);
-  expect(await captions.evaluateAll(entries => entries.every(entry =>
-    entry.getBoundingClientRect().bottom <= entry.closest("button").getBoundingClientRect().bottom
-  ))).toBe(true);
-  await captions.last().scrollIntoViewIfNeeded();
-  await expect(captions.last()).toBeInViewport({ratio:.95});
-  await expect(gallery.locator(".round")).toBeInViewport({ratio:.95});
-  await captions.last().click();
-  expect(await selection(page)).toEqual(["Moon passage","Last light","Sailcloth"]);
-  await expect(page.locator(".studio-looks")).toBeFocused();
 });

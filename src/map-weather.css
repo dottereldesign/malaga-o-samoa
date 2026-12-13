@@ -1,29 +1,14 @@
 #atlas .weather-open { font-size: 9px; }
-#atlas .camera-open { bottom:132px; font-size:9px; }
-[data-wave-ocean] #atlas .camera-open { bottom:192px; }
-#camera-editor .sky-picker { grid-template-columns:44px 1fr 44px; }
-#camera-editor .wave-row { grid-template-columns:34% 1fr 4em; }
-#camera-editor .camera-reset:disabled { opacity:1; color:#687d74; }
-#camera-editor .camera-hint { margin-bottom:4px; }
-[data-wave-ocean] #atlas .weather-open { bottom: 132px; }
+[data-wave-ocean] #atlas .weather-open { bottom: 72px; }
 @container (max-height: 530px) {
-  [data-wave-ocean] #atlas .weather-open { bottom: 121px; }
-  #atlas .camera-open { bottom:121px; }
-  [data-wave-ocean] #atlas .camera-open { bottom:178px; }
-  #explore:has(#camera-editor:not([hidden])) .studio-toolbar { visibility:hidden; }
-}
-@container (max-height: 240px) {
-  [data-wave-ocean] #atlas .camera-open { bottom:64px; left:70px; }
+  [data-wave-ocean] #atlas .weather-open { bottom: 64px; }
 }
 @container (max-height: 460px) {
-  #explore[data-card-open] #atlas :is(.camera-open,.weather-open,.wave-open,.studio-looks) {
+  #explore[data-card-open] #atlas :is(.weather-open,.wave-open) {
     min-height:42px; gap:0; padding-block:1px;
   }
-  #explore[data-card-open] #atlas .wave-open { bottom:51px; }
-  #explore[data-card-open] #atlas .weather-open { bottom:51px; }
-  #explore[data-card-open] #atlas .camera-open { bottom:96px; }
-  [data-wave-ocean] #explore[data-card-open] #atlas .weather-open { bottom:96px; }
-  [data-wave-ocean] #explore[data-card-open] #atlas .camera-open { bottom:141px; }
+  #explore[data-card-open] #atlas .wave-open { bottom:6px; }
+  [data-wave-ocean] #explore[data-card-open] #atlas .weather-open { bottom:51px; }
 }
 #weather-editor .sky-done, #weather-editor .sky-live[aria-pressed=true] {
   border-radius: 24px;
@@ -85,7 +70,7 @@
 }
 .sky-picker div { text-align:center; font:600 14px/1.28 var(--sans); }
 .sky-picker small { display:block; color:#47645e; font:550 11px var(--sans); }
-.sky-source,.sky-status,.camera-hint { margin:6px 0 0; color:#466159; text-align:center; font:500 11px/1.35 var(--sans); }
+.sky-source,.sky-status { margin:6px 0 0; color:#466159; text-align:center; font:500 11px/1.35 var(--sans); }
 .sky-source a { color:inherit; text-decoration:underline; }
 #weather-editor .wave-row { min-height:38px; }
 #weather-editor .wave-row input { height:38px; }
@@ -249,7 +234,6 @@ body:has(dialog[open]) .weather-layer *,body:has(dialog[open]) .weather-layer ::
   #weather-editor .wave-row { min-height:32px; }
   #weather-editor .wave-row input { height:32px; }
   #weather-editor .sky-status, #weather-editor .sky-source { margin-top:3px; }
-  #explore:has(#weather-editor:not([hidden])) .studio-toolbar { visibility:hidden; }
 }
 @container (max-height:365px) {
   #weather-editor { max-height:calc(100% - 12px); }

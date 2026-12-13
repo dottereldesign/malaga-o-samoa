@@ -1,94 +1,7 @@
-/* Insets bound each sign's printable area. The pictogram and the cluster
-   count share a centre, leaving the posts and hangers clear. */
-[data-pins="pin-sign-trail"] {
-  --disc: url("./signs/trail.svg");
-  --sign-space: 12% 25% 30% 13%;
-}
-[data-pins="pin-sign-lagoon"] {
-  --disc: url("./signs/lagoon.svg");
-  --sign-space: 15% 18% 25%;
-}
-[data-pins="pin-sign-park"] {
-  --disc: url("./signs/park.svg");
-  --sign-space: 9% 22% 34% 20%;
-}
-[data-pins="pin-sign-swing"] {
-  --disc: url("./signs/swing.svg");
-  --sign-space: 28% 19% 11%;
-}
-[data-pins="pin-sign-fale"] {
-  --disc: url("./signs/fale.svg");
-  --sign-space: 30% 21% 17%;
-}
-[data-pins="pin-sign-harbour"] {
-  --disc: url("./signs/harbour.svg");
-  --sign-space: 31% 22% 13%;
-}
-[data-pins="pin-sign-drift"] {
-  --disc: url("./signs/drift.svg");
-  --sign-space: 14% 14% 28% 28%;
-}
-[data-pins="pin-sign-lava"] {
-  --disc: url("./signs/lava.svg");
-  --sign-space: 31% 22% 18%;
-}
-[data-pins="pin-sign-brass"] {
-  --disc: url("./signs/brass.svg");
-  --sign-space: 15% 21% 29%;
-}
-[data-pins="pin-sign-market"] {
-  --disc: url("./signs/market.svg");
-  --sign-space: 21% 23% 26%;
-}
-/* Timber uses one small transparent print per style, including the
-   mounting hardware. The vector ink stays sharp over the wood. */
-[data-pins="pin-sign-ironwood"] {
-  --disc: url("./signs/timber/ironwood.webp");
-  --sign-space: 12% 23% 24% 13%;
-}
-[data-pins="pin-sign-moss"] {
-  --disc: url("./signs/timber/moss.webp");
-  --sign-space: 13% 15% 17%;
-}
-[data-pins="pin-sign-sunbleached"] {
-  --disc: url("./signs/timber/sunbleached.webp");
-  --sign-space: 23% 22% 25% 26%;
-}
-[data-pins="pin-sign-rings"] {
-  --disc: url("./signs/timber/rings.webp");
-  --sign-space: 12% 16% 20%;
-}
-[data-pins="pin-sign-outrigger"] {
-  --disc: url("./signs/timber/outrigger.webp");
-  --sign-space: 18% 18% 18%;
-}
-[data-pins="pin-sign-koa"] {
-  --disc: url("./signs/timber/koa.webp");
-  --sign-space: 24% 16% 9%;
-}
-[data-pins="pin-sign-split"] {
-  --disc: url("./signs/timber/split.webp");
-  --sign-space: 12% 16% 20%;
-}
 [data-pins="pin-sign-charcoal"] {
   --disc: url("./signs/timber/charcoal.webp");
   --sign-space: 14% 16% 18%;
 }
-[data-pins="pin-sign-sennit"] {
-  --disc: url("./signs/timber/sennit.webp");
-  --sign-space: 29% 18% 6%;
-}
-[data-pins="pin-sign-canopy"] {
-  --disc: url("./signs/timber/canopy.webp");
-  --sign-space: 24% 18% 14%;
-}
-[data-pins^="pin-sign-"] {
-  --edge: #fff9df;
-  --pin-ring: #4e260f;
-  --pin-round: 12px;
-}
-[data-pins="pin-sign-rings"] { --pin-round: 50%; }
-[data-pins="pin-sign-outrigger"] { --pin-round: 40%; }
 [data-pins^="pin-sign-"] :is(.placepin, .map-cluster) > .pin-face {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;
@@ -115,6 +28,8 @@
 /* Reuse the sign's alpha so the rim follows every notch, post and hanger.
    The face's drop shadow keeps this layer behind both artwork and counts. */
 [data-pins^="pin-sign-"] :is(.placepin,.map-cluster).chosen > .pin-face::after {
+  content: "";
+  position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
@@ -131,10 +46,6 @@
   [data-pins^="pin-sign-"] :is(.placepin,.map-cluster).chosen > .pin-face::after {
     animation: sign-gold 1.6s ease-in-out;
   }
-  [data-pins="pin-sign-swing"] .placepin.chosen .pin-face {
-    transform-origin: 50% 9%;
-    animation: sign-settle .85s ease-in-out;
-  }
 }
 @keyframes sign-gold {
   0% { opacity: .1; }
@@ -142,11 +53,4 @@
   40% { opacity: .6; }
   55% { opacity: 1; }
   100% { opacity: .86; }
-}
-@keyframes sign-settle {
-  0% { rotate: 0deg; }
-  25% { rotate: -6deg; }
-  55% { rotate: 3deg; }
-  80% { rotate: -1deg; }
-  100% { rotate: 0deg; }
 }

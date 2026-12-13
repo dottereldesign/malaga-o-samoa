@@ -14,7 +14,6 @@ import servicePoints from "./service-points.json";
 import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn } from "./stays.js";
 import { vocalTracks } from "./sou-radio.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
-import "./ocean.css";
 import { places, notes } from "./content.js";
 import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
@@ -87,7 +86,7 @@ const memberNames = membershipFeatures.map(feature => feature.name);
 settingsPanel.querySelector("[data-member-summary]").textContent =
   `The planned membership includes ${memberNames.slice(0, -1).join(", ")} and ${memberNames.at(-1)}. Subscriptions are not open yet.`;
 let maps;
-const mapAppearance = setupMapAppearance(settingsPanel, appearance => maps?.setAppearance(appearance));
+const mapAppearance = setupMapAppearance();
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -168,7 +167,7 @@ const byId = (id) => places.find((p) => p.id === id);
 function setCardOpen(open) {
   if (explore.hasAttribute("data-card-open") === open) return;
   record("map",open ? "card-open" : "card-close");
-  const controls = [...explore.querySelectorAll(".island-controls, .map-actions, .studio-looks")];
+  const controls = [...explore.querySelectorAll(".island-controls, .map-actions")];
   const before = controls.map(el => el.getBoundingClientRect().top);
   explore.toggleAttribute("data-card-open", open);
   $("#card").inert = !open;
@@ -720,7 +719,7 @@ function loadAtlas() {
 $("#app").addEventListener("welcome-finished", () => { void loadAtlas().catch(() => {}); }, {once:true});
 setupNavMotion(async point => {
   const {atlas} = await loadAtlas();
-  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance());
+  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance);
   setCardOpen(false);
   showTab("Map");
   routeOrigin=point || undefined;

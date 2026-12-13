@@ -4,7 +4,7 @@ import {waveSettings, waveSliders} from "./wave-settings.js";
 import "./wave-editor.css";
 
 // Keep the map interactive. A modal dialog would suspend the ocean renderer.
-export function setupWaveEditor() {
+export function setupWaveEditor(look) {
   const explore = document.getElementById("explore");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const open = document.createElement("button");
@@ -12,7 +12,7 @@ export function setupWaveEditor() {
   open.innerHTML = icon("waves",20)+"<span>Waves</span>";
   open.setAttribute("aria-expanded","false");
   open.setAttribute("aria-controls","wave-editor");
-  explore.querySelector(".studio-looks").before(open);
+  explore.querySelector("#atlas").append(open);
 
   const editor = document.createElement("section");
   editor.id = "wave-editor";
@@ -37,10 +37,9 @@ export function setupWaveEditor() {
   const done = editor.querySelector(".wave-done");
   const error = editor.querySelector(".wave-error");
   const inputs = [...editor.querySelectorAll("input")];
-  let current;
+  const current = waveSettings(look);
 
   function render() {
-    if (!current) return;
     open.toggleAttribute("data-custom",current.customized);
     reset.disabled = !current.customized;
     error.hidden = !current.unavailable;
@@ -91,22 +90,12 @@ export function setupWaveEditor() {
     event.stopPropagation();
     close(true);
   },true);
-  // A place selection should reveal its card. Panning, zooming and browsing
-  // the other animated oceans leave the controls where they are.
+  // A place selection should reveal its card. Panning and zooming keep the controls open.
   document.addEventListener("click",event=>{
     if (!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button")) close();
   },true);
   reduced.addEventListener("change",render);
-  return look => {
-    current?.removeEventListener("availability",render);
-    current = look && waveSettings(look);
-    open.hidden = !current;
-    if (!current) {
-      if (!editor.hidden) close();
-      return;
-    }
-    title.textContent = look.name;
-    current.addEventListener("availability",render);
-    render();
-  };
+  title.textContent = look.name;
+  current.addEventListener("availability",render);
+  render();
 }

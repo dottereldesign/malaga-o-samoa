@@ -96,26 +96,12 @@
         <div id="atlas">
           <div id="map" aria-label="Interactive map of Samoa"></div>
           <div class="map-atmosphere" aria-hidden="true"><i></i></div>
-          <div class="studio-toolbar" role="group" aria-label="Map studio" hidden></div>
-          <div class="studio-feedback" role="status"></div>
-          <button type="button" class="studio-looks" aria-haspopup="dialog" hidden></button>
-          <div id="ocean-picker" role="group" aria-label="Ocean water" hidden>
-            <button type="button" data-ocean-step="-1" aria-label="Previous water style"></button>
-            <output aria-live="polite"><span class="ocean-count"></span><span class="ocean-name"></span></output>
-            <button type="button" data-ocean-step="1" aria-label="Next water style"></button>
-          </div>
           <div class="map-actions">
             <button id="toggle-map-tools" type="button" aria-label="Hide map design controls"></button>
             <button id="activity-filter" aria-haspopup="dialog" aria-label="Filter places" data-map-icon="filter"></button>
             <button id="locate" title="Show demo location in Apia" aria-label="Show location" data-map-icon="locate"></button>
           </div>
           <div class="island-controls">
-            <div id="map-icon-picker" role="group" aria-label="Map icon style" hidden>
-              <button type="button" data-cycle="-1" aria-label="Previous icon style"></button>
-              <span class="map-picker-label" aria-hidden="true">Map icon style</span>
-              <output aria-live="polite"></output>
-              <button type="button" data-cycle="1" aria-label="Next icon style"></button>
-            </div>
             <div id="islands" role="group" aria-label="Choose island">
               <button data-island="Savaiʻi">Savaiʻi</button>
               <button data-island="Upolu">Upolu</button>
@@ -161,7 +147,7 @@
             <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
               <figure class="tour-atlas">
                 <div class="tour-map-camera">
-                  <img loading="lazy" decoding="async" width="1216" height="727" src="./assets/watercolour/shore/overview.webp" alt="Savaiʻi to the northwest and Upolu to the southeast" />
+                  <img loading="lazy" decoding="async" width="1216" height="727" src="./assets/map-studio/land/rainforest.webp" alt="Savaiʻi to the northwest and Upolu to the southeast" />
                   <span class="tour-island savaii">Savai<b class="island-mark">ʻ</b>i</span><span class="tour-island upolu">Upolu</span>
                   <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
                 </div>
@@ -251,21 +237,6 @@
               </div>
             </div>
             <h3>Preferences</h3>
-            <div class="map-collections" role="group" aria-label="Map appearance">
-              <button type="button" data-collection="studio">Map studio</button>
-              <button type="button" data-collection="original">Original maps</button>
-            </div>
-            <button type="button" class="studio-summary" aria-haspopup="dialog">
-              <span class="studio-sample" aria-hidden="true"></span>
-              <span><strong>Current look</strong><small translate="no"></small></span>
-            </button>
-            <fieldset class="map-appearance" hidden>
-              <legend>Map appearance</legend>
-              <label><span class="map-swatch"><img src="./assets/map-kingdom-hexes-dry.svg" alt=""></span><span class="map-choice"><input type="radio" name="map-appearance" value="kingdom">Kingdom Hexes</span></label>
-              <label><span class="map-swatch"><img src="./assets/watercolour/shore/overview.webp" alt=""></span><span class="map-choice"><input type="radio" name="map-appearance" value="watercolour" checked>Watercolour Relief</span></label>
-              <label><span class="map-swatch"><img src="./assets/watercolour/shore/overview.webp" alt=""><span class="map-atmosphere atmosphere-swatch" aria-hidden="true"><i></i></span></span><span class="map-choice"><input type="radio" name="map-appearance" value="golden-hour">Golden Hour</span></label>
-            </fieldset>
-            <label class="ocean-setting" hidden><span>Ocean water</span><select id="ocean-choice"></select></label>
             <label class="sound-row">
               <span translate="no">Sou Radio</span>
               <input id="radio-enabled" type="checkbox" checked />
@@ -292,22 +263,6 @@
         <button type="button" class="secondary" data-radio-silent>Continue without music</button>
       </section>
     </main>
-    <template id="studio-template">
-      <dialog id="studio-gallery" aria-labelledby="studio-title">
-        <div class="studio-heading">
-          <h2 id="studio-title">Map studio</h2>
-          <button type="button" class="round" aria-label="Close"></button>
-        </div>
-        <div class="studio-tabs" role="group" aria-label="Map styles"></div>
-        <div class="studio-collections" role="group" aria-label="Style collection">
-          <button type="button"><span>Illustrated</span><small translate="no">01–10</small></button>
-          <button type="button"><span>Natural</span><small translate="no">11–20</small></button>
-          <button type="button" hidden><span>Signs</span><small translate="no">21–30</small></button>
-          <button type="button" hidden><span>Timber</span><small translate="no">31–40</small></button>
-        </div>
-        <div class="studio-grid"></div>
-      </dialog>
-    </template>
     <script type="module" src="./src/welcome.js"></script>
   </body>
 </html>
