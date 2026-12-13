@@ -303,6 +303,96 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
 });
 
 test.describe("Animated oceans", () => {
+  test("Map studio edits waves live, freezes time and remembers each ocean independently", async ({page,browserName}) => {
+    test.skip(browserName !== "chromium", "Inspect the live WebGL uniforms in Chromium");
+    test.setTimeout(90000);
+    await page.goto("./");
+    await enterGuide(page);
+    const open = page.locator(".wave-open");
+    const editor = page.locator("#wave-editor");
+    const ocean = controls(page,"ocean");
+    const canvas = page.locator(".studio-motion canvas");
+    const values = () => editor.locator("input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
+    const sample = name => canvas.evaluate((el,key)=>{
+      const gl=el.getContext("webgl");
+      const program=gl.getParameter(gl.CURRENT_PROGRAM);
+      const value=gl.getUniform(program,gl.getUniformLocation(program,key));
+      return typeof value==="number" ? value : Array.from(value);
+    },name);
+    await expect(open).toHaveCount(0);
+    await ocean.nth(1).click();
+    await collection(page,2).click();
+    await page.locator(".studio-grid button").first().click();
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await expect(canvas).toBeVisible({timeout:15000});
+    await open.click();
+    await expect(editor).toBeVisible();
+    const defaults = [100,100,100,100,100];
+    expect(await values()).toEqual(defaults);
+    const terrain = await page.locator("#map .leaflet-image-layer").boundingBox();
+    await page.locator("#wave-speed").press("Home");
+    await page.locator("#wave-intensity").fill("150");
+    await page.locator("#wave-density").fill("125");
+    await page.locator("#wave-size").fill("75");
+    await page.locator("#wave-detail").fill("50");
+    const custom = [150,125,75,50,0];
+    expect(await values()).toEqual(custom);
+    const shader = [1.5,1.25,.75,.5];
+    await expect.poll(()=>sample("tuning")).toEqual(shader);
+    const frozen = await sample("time");
+    await page.waitForTimeout(200);
+    expect(await sample("time")).toBe(frozen);
+    expect(await page.locator("#map .leaflet-image-layer").boundingBox()).toEqual(terrain);
+    await ocean.last().click();
+    await expect(editor.locator("h2")).toHaveText("Lagoon glass");
+    expect(await values()).toEqual(defaults);
+    await expect.poll(()=>sample("tuning")).toEqual([1,1,1,1]);
+    await page.locator("#wave-detail").fill("175");
+    await ocean.first().click();
+    expect(await values()).toEqual(custom);
+    await expect.poll(()=>sample("tuning")).toEqual(shader);
+    await editor.locator(".wave-done").click();
+    await expect(open).toBeFocused();
+    await page.reload();
+    await enterGuide(page);
+    await open.click();
+    expect(await values()).toEqual(custom);
+    await expect(editor.locator("#wave-speed")).toBeDisabled();
+    await expect(canvas).toBeVisible({timeout:15000});
+    await expect.poll(()=>sample("tuning")).toEqual(shader);
+    expect(await sample("time")).toBe(0);
+    await editor.locator(".wave-reset").click();
+    expect(await values()).toEqual(defaults);
+    await expect(canvas).toHaveCount(0);
+    await ocean.last().click();
+    expect(await values()).toEqual([100,100,100,175,100]);
+    await ocean.first().click();
+    await ocean.first().click();
+    await expect(open).toBeHidden();
+    await expect(editor).toBeHidden();
+  });
+
+  test("Map studio keeps the wave editor usable on short phones and restores the place card", async ({page}) => {
+    await page.addInitScript(()=>localStorage.setItem("malaga-studio-ocean","sea-plankton"));
+    await page.setViewportSize({width:320,height:568});
+    await page.goto("./");
+    await enterGuide(page);
+    await findPlace(page,"Lalomanu");
+    const open = page.locator(".wave-open");
+    await open.click();
+    await expect(page.locator("#card")).toBeHidden();
+    await expect(page.locator("#wave-title")).toHaveText("Sea sparkle");
+    await expect(page.locator("#wave-speed")).toBeInViewport();
+    await expect(page.locator(".wave-reduced")).toBeVisible();
+    await page.setViewportSize({width:480,height:390});
+    await expect(page.locator(".wave-done")).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#wave-editor")).toBeHidden();
+    await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+    await expect(page.locator("#card")).toBeVisible();
+    await expect(open).toBeFocused();
+  });
+
   test("Map studio keeps the moving ocean registered and pauses it when covered", async ({page,browserName}) => {
     test.skip(browserName !== "chromium", "Use Chromium's software WebGL for deterministic wave coverage");
     test.setTimeout(90000);

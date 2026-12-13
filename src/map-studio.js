@@ -4,6 +4,7 @@ import {STUDIO_LANDS} from "./studio-lands.js";
 import {STUDIO_MARKERS} from "./studio-marker-catalog.js";
 import {STUDIO_OCEANS} from "./studio-ocean-catalog.js";
 import {studioMarker} from "./studio-markers.js";
+import {setupWaveEditor} from "./wave-editor.js";
 import "./map-studio.css";
 import "./island-switch.css";
 
@@ -111,6 +112,7 @@ export function setupStudio(settings, onChange) {
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
   const renderSwitch = setupSwitch(announce);
+  let renderWaves;
   let category, hideName, sharedCollection;
   const extraCollection = {};
   for (const {key,items,defaultId} of layers) {
@@ -248,6 +250,9 @@ export function setupStudio(settings, onChange) {
 
   function render(enabled) {
     renderSwitch(enabled,chosen.pins);
+    const look = enabled && chosen.ocean.waves;
+    if (look && !renderWaves) renderWaves = setupWaveEditor();
+    renderWaves?.(look);
     toolbar.hidden = launcher.hidden = summary.hidden = !enabled;
     if (!enabled) {
       feedback.classList.remove("is-shown");

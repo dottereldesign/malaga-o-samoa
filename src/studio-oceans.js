@@ -1,6 +1,7 @@
 import L from "leaflet";
 import bounds from "./bounds.json";
 import {WaterTiles, WaterHighlights} from "./ocean.js";
+import {waveSettings} from "./wave-settings.js";
 import { STUDIO_OCEANS, highlightUrl } from "./studio-ocean-catalog.js";
 import "./studio-oceans.css";
 
@@ -75,7 +76,9 @@ const Seascape = L.ImageOverlay.extend({
         // graphics context or a partial offline pack.
         import("./animated-ocean.js").then(({animateSea})=>{
           if (el === this._image) this.stopWaves = animateSea(this._map,el,ocean.waves);
-        }).catch(()=>{ /* Keep the registered poster if the module is offline. */ });
+        }).catch(()=>{
+          if (el === this._image) waveSettings(ocean.waves).setUnavailable(true);
+        });
       }
     };
     image.src = this._url;

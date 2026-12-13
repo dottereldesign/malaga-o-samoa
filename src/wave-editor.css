@@ -1,0 +1,132 @@
+.wave-open {
+  position: absolute;
+  z-index: 600;
+  bottom: 72px;
+  left: 12px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  width: 54px;
+  min-height: 52px;
+  padding: 4px 2px;
+  border: 1px solid #ffffffdc;
+  border-radius: 15px;
+  background: #fffdf5fa;
+  color: #153e38;
+  font: 650 10px/1.1 var(--sans);
+  box-shadow: 0 2px 4px #021e3219, 0 7px 22px #021e322b;
+}
+.wave-open[data-custom]::after {
+  content: "";
+  position: absolute;
+  top: 6px; right: 6px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
+#explore[data-tuning] :is(.wave-open,.studio-looks,.island-controls,.map-actions),
+#explore[data-tuning] #card { visibility: hidden; transition: none; }
+#wave-editor {
+  position: absolute;
+  z-index: 5;
+  inset: auto 10px 10px;
+  max-height: calc(100% - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 16px 10px;
+  border-radius: 21px;
+  background: #fffef9;
+  color: #153e38;
+  box-shadow: 0 4px 24px #001e3766, inset 0 1px #fffc;
+}
+.wave-heading, .wave-heading h2 { display: flex; align-items: center; gap: 8px; }
+.wave-heading { min-height: 49px; border-bottom: 1px solid #dfe6df; }
+.wave-heading h2 { margin: 0 auto 0 0; font: 700 19px/1.08 var(--serif); }
+.wave-heading svg { color: var(--emerald); }
+.wave-heading button { min-height: 42px; color: #155947; padding: 0 5px; font: 650 13px var(--sans); }
+.wave-heading .wave-done {
+  min-height: 35px;
+  padding: 0 15px;
+  border-radius: 24px;
+  color: white;
+  background: #0a463c;
+}
+.wave-heading .wave-reset:disabled { opacity: 1; color: #687d74; }
+.wave-reduced, .wave-error { margin: 9px 0 0; font: 500 12px/1.4 var(--sans); }
+.wave-error:not([hidden]) + .wave-sliders, .wave-reduced { display: none; }
+.wave-row {
+  display: grid;
+  grid-template-columns: 29% 1fr 3.45em;
+  gap: 10px;
+  align-items: center;
+  min-height: 43px;
+  font: 550 13px/1.2 var(--sans);
+}
+.wave-row label { font: inherit; overflow-wrap: anywhere; }
+.wave-row span { font-variant-numeric: tabular-nums; text-align: right; color: #47645e; font-size: 12px; }
+.wave-row input {
+  appearance: none;
+  -webkit-appearance: none;
+  --track: linear-gradient(to right,var(--emerald) var(--filled),#dce6de var(--filled));
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.wave-row input:disabled { cursor: default; opacity: .45; }
+.wave-row input:focus-visible { outline: 2px solid #007746; outline-offset: 0; }
+.wave-row input::-webkit-slider-runnable-track { height: 5px; background: var(--track); border-radius: 8px; }
+.wave-row input::-moz-range-track { height: 5px; background: var(--track); border-radius: 8px; }
+.wave-row input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  margin-top: -7.5px;
+  background: white; border: 2px solid #00784d;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #073d3733;
+}
+.wave-row input::-moz-range-thumb {
+  width: 16px; height: 16px;
+  background: white; border: 2px solid #00784d;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #073d3733;
+}
+@media (hover:hover) {
+  .wave-open:hover { background: #e1eee6; }
+  .wave-heading .wave-done:hover { background: #00664c; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-reduced:has(+ .wave-error[hidden]) { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #wave-editor { animation: wave-slide .38s cubic-bezier(.22,.75,.22,1); }
+  @keyframes wave-slide { from { transform: translateY(100%); opacity: 0; } }
+}
+@container (max-width: 350px) {
+  .wave-open { left: 6px; width: 45px; }
+  #wave-editor { inset-inline: 6px; padding-inline: 11px; }
+  .wave-row { font-size: 12px; gap: 6px; }
+  .wave-heading h2 { font-size: 17px; }
+}
+@container (max-height: 530px) {
+  .wave-open { bottom: 64px; }
+  #wave-editor { bottom: 6px; padding-block: 2px 5px; }
+  .wave-row { min-height: 36px; }
+  .wave-row input { height: 36px; }
+}
+@container (max-height: 365px) {
+  #wave-editor { left: auto; width: min(62%,280px); padding-inline: 10px; max-height: calc(100% - 68px); }
+  .wave-heading { gap: 2px; min-height: 40px; }
+  .wave-heading h2 { font-size: 16px; }
+  .wave-heading svg { display: none; }
+  .wave-heading .wave-done { padding-inline: 10px; }
+  .wave-row { gap: 6px; font-size: 12px; min-height: 32px; }
+  .wave-row input { height: 32px; }
+}
