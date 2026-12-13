@@ -4,7 +4,7 @@ import {waveSettings} from "./wave-settings.js";
 import {isRecording,localDiagnostics,mapContext,record} from "./diagnostics.js";
 import {frameReport} from "./map-metrics.js";
 
-// Share one context when paging through the ten looks. Only the active
+// Reuse one context across map mounts. Only the active
 // layer can own the canvas. Removed layers leave no timer or listener.
 let renderer, owner, releaseTimer;
 async function prepare(entry) {
@@ -34,7 +34,8 @@ export function animateSea(map,layer,look) {
   const interval=1000/30;
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
   let timer, lastTick, elapsed=0, frame, width, height, context;
-  let pixels=510000, late=0;
+  const minimumPixels=150000;
+  let pixels=510000, late=0, stalled=0;
   const active=()=>localDiagnostics && app.dataset.ocean==="sea-"+look.key;
   const gaps=[];
   let reportAfter=5000,started,ready=false;
@@ -72,10 +73,13 @@ export function animateSea(map,layer,look) {
       // animated time scale or scheduling a pile of catch-up frames.
       if(gap>52) late++;
       else late=Math.max(0,late-1);
-      if(late>9 && pixels>150000){
-        pixels=Math.max(150000,pixels*.67);
+      // Below 10 fps the normal ten-sample steps can take an entire
+      // camera flight. Reach the same floor sooner on sustained stalls.
+      stalled=gap>100 ? stalled+1 : 0;
+      if((stalled>=3 || late>9) && pixels>minimumPixels){
+        pixels=stalled>=3 ? minimumPixels : Math.max(minimumPixels,pixels*.67);
         if(active()) record("map","wave-scale","ok",{metric:"pixels",value:Math.round(pixels)});
-        geometryDirty=true; late=0;
+        geometryDirty=true; late=0; stalled=0;
       }
       if(!geometryDirty || measure()){
         if(isRecording() && speed && lastTick!=null && gap>0) {
@@ -126,6 +130,7 @@ export function animateSea(map,layer,look) {
   function pause(){
     report();
     running=false;
+    stalled=0;
     cancelAnimationFrame(timer);
     lastTick=null;
   }

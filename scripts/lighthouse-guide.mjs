@@ -59,7 +59,8 @@ try {
               probe.frame = requestAnimationFrame(sample);
             };
             probe.frame = requestAnimationFrame(time => {
-              probe.firstFrame = time - probe.start;
+              // The RAF timestamp can precede the input in the same frame.
+              probe.firstFrame = performance.now() - probe.start;
               sample(time);
             });
           };

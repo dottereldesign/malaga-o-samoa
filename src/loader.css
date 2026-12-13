@@ -78,6 +78,11 @@
 #portrait-loader.framing-flag .loader-version {
   color: #d4d4ce;
 }
+/* Once the bars have settled, give the labels the same black backing
+   explicitly. The bars themselves are animated pseudo-elements. */
+#portrait-loader.framing-flag:not([inert]):has(.sou-radio:not([hidden])) :is(#open-character-sheet span,.loader-version) {
+  background-color: #000;
+}
 @media (prefers-reduced-motion: reduce) {
   .loader-letterbox::before, .loader-letterbox::after { transition: none; }
 }

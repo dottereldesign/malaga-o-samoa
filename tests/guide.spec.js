@@ -147,7 +147,19 @@ test("opening a saved stop animates to its pin above the card", async ({ page })
     if (motion === "no-preference") {
       await page.locator("#map").evaluate(el => el.addEventListener("transitionstart", () => el.dataset.animated = "true", {once:true}));
     }
+    await page.locator("#card").evaluate(card => {
+      let count = 0;
+      const observer = new MutationObserver(changes => {
+        count += changes.filter(change => [...change.addedNodes].some(node => node.matches?.(".card-pages"))).length;
+      });
+      observer.observe(card,{childList:true});
+      window.cardPaints = () => {
+        observer.disconnect();
+        return count;
+      };
+    });
     await page.locator(`#page [data-place="${id}"]`).click();
+    expect(await page.evaluate(() => window.cardPaints())).toBe(1);
     if (motion === "no-preference") await expect(page.locator("#map")).toHaveAttribute("data-animated", "true");
     await expect.poll(() => terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(overview);
     const marker = page.locator("#map .placepin.chosen");

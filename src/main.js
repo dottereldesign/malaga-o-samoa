@@ -195,7 +195,7 @@ function selectPlace(p, fit = false) {
     maps.filter(matchesActivity);
   }
   selected = p;
-  if (tab !== "Map") showTab("Map");
+  if (tab !== "Map") showTab("Map", {restoreCard:false});
   setCardOpen(true);
   maps.select(p);
   renderCard();
@@ -398,7 +398,7 @@ function populateMenu() {
       ${guideIcon(glyph)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
   }).join("");
 }
-function showTab(next) {
+function showTab(next, {restoreCard=true} = {}) {
   const screen = {Map:"map",Handbook:"handbook",Saved:"saved","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
   const end = span(screen, "open");
   tab = next;
@@ -410,8 +410,12 @@ function showTab(next) {
     closePage?.();
     closePage = null;
     maps.fitOnResize(visibleIsland);
-    maps.select(explore.hasAttribute("data-card-open") && !serviceCategory ? selected : null);
-    renderCard();
+    // Opening a place from Saved or search selects and paints it immediately
+    // after restoring the viewport. Don't rebuild the same card twice.
+    if (restoreCard) {
+      maps.select(explore.hasAttribute("data-card-open") && !serviceCategory ? selected : null);
+      renderCard();
+    }
   } else renderPage();
   page.scrollTop = 0;
   end();
