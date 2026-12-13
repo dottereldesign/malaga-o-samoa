@@ -357,7 +357,8 @@ function renderCard() {
     <small class="location">${p.region}</small><p>${p.intro}</p></div></div>
   ${cardSections.slice(1).map(([key]) => `<div class="card-panel card-reading" id="panel-${key}" role="tabpanel"
     aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><p>${p[key]}</p>
-    ${key==="visit" ? directionsLink(p) : ""}</div>`).join("")}
+    ${key==="visit" ? directionsLink(p) : ""}
+    <p>${p.more[key]}</p></div>`).join("")}
   </div>
   <div class="card-tabs" role="tablist" aria-label="${p.name}">
     ${cardSections.map(([key,label],i) => `<button role="tab" data-index="${i}" id="tab-${key}" data-detail="${key}"
@@ -531,9 +532,12 @@ const creditGroups = () => [
     ["Geofabrik", "https://download.geofabrik.de/australia-oceania/samoa.html", "Samoa data extract"],
     ["Leaflet", "https://leafletjs.com/", "Interactive map · BSD-2-Clause"],
   ]],
-  ["Places & visitor information", places.flatMap(p => p.storyLink === p.url
-    ? [[p.name, p.url]]
-    : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]])],
+  ["Places & visitor information", places.flatMap(p => {
+    const links = p.storyLink === p.url
+      ? [[p.name, p.url]]
+      : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]];
+    return links.concat(p.more.sources ?? []);
+  })],
   ["Handbook", [...historyEvents.map(e => [e.title, e.source]), ...notes.filter(n => n.group !== "Island history").map(n => [n.title, n.url])]],
   ["Samoan language", phraseSources],
   ["Sou Radio", [[

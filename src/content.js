@@ -1,4 +1,5 @@
 import { morePlaces, moreNotes } from "./field-content.js";
+import { placeDetails } from "./place-details.js";
 const tourism = "https://www.samoa.travel/";
 const activity = (slug) => tourism + "plan-book/activities/" + slug + "/";
 export const sources = {
@@ -150,7 +151,7 @@ export const places = [
     url: activity("to-sua-ocean-trench"),
   },
   ...morePlaces,
-];
+].map(place => ({ ...place, more: placeDetails[place.id] }));
 export const notes = [
   {
     group: "Village etiquette",

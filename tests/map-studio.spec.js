@@ -212,6 +212,8 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   await expect(tabs).toHaveText(["Details","Story","Info"]);
   await expect(card.locator("#panel-details h2")).toHaveText("Papapapaitai Falls");
   await expect(card.locator(".card-reading > p:first-child")).toHaveCount(2);
+  await expect(card.locator(".card-reading > p:last-child")).toHaveCount(2);
+  await expect(card.locator("#panel-story > p:last-child")).toContainText("Tiavi Falls");
   await expect(panel).toContainText("Tiavi highlands");
   const initial = await card.boundingBox();
   const row = await page.locator(".card-tabs").boundingBox();

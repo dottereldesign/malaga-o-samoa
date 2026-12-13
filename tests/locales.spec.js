@@ -6,7 +6,7 @@ import { historyEvents } from "../src/history-events.js";
 test("each offline language includes the complete place guide and handbook", () => {
   const dir = new URL("../src/locales/", import.meta.url);
   const source = [
-    ...places.flatMap(place => [place.intro, place.story, place.visit]),
+    ...places.flatMap(place => [place.intro, place.story, place.visit, place.more.story, place.more.visit]),
     ...notes.flatMap(note => [note.title, note.body]),
     ...historyEvents.flatMap(event => [event.title, event.body, event.artCaption]),
   ].filter(Boolean);

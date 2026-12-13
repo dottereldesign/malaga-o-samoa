@@ -52,7 +52,7 @@ for (const {benefit:name} of membershipFeatures) {
 }
 const urls = new Set([
   ...stays.flatMap(s => [s.source,s.rateSource,s.website,s.booking]),
-  ...places.flatMap(p => [p.url,p.storyLink]), ...notes.map(n => n.url),
+  ...places.flatMap(p => [p.url,p.storyLink,...(p.more.sources ?? []).map(([,url]) => url)]), ...notes.map(n => n.url),
   ...historyEvents.map(e => e.source), ...tripSources.map(t => t[1]),
 ].filter(url => /^https?:\/\//.test(url)));
 const all = [...urls].sort();

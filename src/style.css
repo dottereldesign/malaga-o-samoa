@@ -331,6 +331,7 @@ dialog,
 .card-reading { overflow-y: auto; top: 16px; padding-top: 6px; }
 .card-reading:focus-visible { outline-offset: -4px; }
 .card-reading p { margin: 0; font: 400 .93rem/1.55 var(--sans); }
+.card-reading p:last-child { margin-top: .55rem; }
 .card-directions {
   display: inline-flex; align-items: center; gap: 9px;
   margin-top: 9px; min-height: 44px;
