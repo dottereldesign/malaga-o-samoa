@@ -207,6 +207,10 @@ function slidePanel(panel, from, to, duration) {
   const frame = x => ({transform:`translateX(${x}%)`,visibility:"visible"});
   panel.animate([frame(from),frame(to)],{duration,easing:"cubic-bezier(.22,.75,.22,1)"});
 }
+function moveCardLine(row,index,duration) {
+  row.style.setProperty("--slide-duration",duration+"ms");
+  row.style.setProperty("--active",index);
+}
 function showCardSection(tab, offset=0) {
   if (tab.getAttribute("aria-selected") === "true") return;
   const card = $("#card");
@@ -218,7 +222,8 @@ function showCardSection(tab, offset=0) {
     button.setAttribute("aria-selected", String(button === tab));
     button.tabIndex = button === tab ? 0 : -1;
   }
-  card.querySelector(".card-tabs").style.setProperty("--active",tab.dataset.index);
+  const duration = 420 - Math.abs(offset)*2;
+  moveCardLine(tab.parentElement,tab.dataset.index,duration);
   for (const panel of card.querySelectorAll("[role=tabpanel]")) {
     panel.getAnimations().forEach(animation => animation.cancel());
     panel.inert = panel !== next;
@@ -226,14 +231,14 @@ function showCardSection(tab, offset=0) {
   }
   next.scrollTop = 0;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const duration = 420 - Math.abs(offset)*2;
   slidePanel(previous,offset,-direction*100,duration);
   slidePanel(next,offset+direction*100,0,duration);
 }
 
 function enableCardSwipe(pages) {
   const panels = [...pages.children];
-  const tabs = pages.nextElementSibling.querySelectorAll("[role=tab]");
+  const row = pages.nextElementSibling;
+  const tabs = row.querySelectorAll("[role=tab]");
   let drag;
   pages.onpointerdown = event => {
     if (!event.isPrimary || event.button!==0 || event.target.closest("button,a,input")) return;
@@ -260,6 +265,7 @@ function enableCardSwipe(pages) {
     // Resist pulling beyond Details or Info without wrapping the tab order.
     const distance = Math.min(100,Math.abs(dx)*100/drag.width);
     drag.offset = -direction*(neighbor ? distance : 10*distance/(distance+30));
+    moveCardLine(row,drag.index-drag.offset/100,0);
     panels[drag.index].style.transform = `translateX(${drag.offset}%)`;
     if (neighbor) {
       neighbor.style.visibility="visible";
@@ -282,7 +288,9 @@ function enableCardSwipe(pages) {
     const flick = distance>=28 && distance>0.5*(event.timeStamp-time);
     if (event.type==="pointerup" && neighbor && (Math.abs(offset)>=25 || flick)) {
       showCardSection(tabs[index+direction],offset);
-    } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    } else {
+      moveCardLine(row,index,280);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       slidePanel(panels[index],offset,0,280);
       if (neighbor) slidePanel(neighbor,offset+direction*100,direction*100,280);
     }

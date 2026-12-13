@@ -348,7 +348,7 @@ dialog,
   transform: translateX(calc(var(--active,0)*100%));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .card-tabs::before { transition: transform .42s cubic-bezier(.22,.75,.22,1); }
+  .card-tabs::before { transition: transform var(--slide-duration,420ms) cubic-bezier(.22,.75,.22,1); }
 }
 .card-tabs button {
   font: 550 13px/1.25 var(--sans);

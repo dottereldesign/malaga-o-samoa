@@ -171,7 +171,7 @@ export function createSea(canvas,images) {
     gl.uniform1i(gl.getUniformLocation(program,["spectrum","detail","coast"][index]),index);
   });
   let previous, previousTuning;
-  return function draw(look,frame,time,width,height,tuning=null){
+  return function draw(look,frame,time,width,height,tuning=look.defaults ?? null){
     if(gl.isContextLost()) return false;
     if(canvas.width!==width || canvas.height!==height){
       canvas.width=width; canvas.height=height;

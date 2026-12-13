@@ -26,6 +26,7 @@ export const waveLooks = [
     [126,1.18,.93,.89], [.54,.40,1.26,1.33], [.31,-.63,.33,.23], [0,0,0,1]],
 ].map(([key,name,palette,wind,foam,track,effects]) => ({
   key,name,wind,foam,track,effects,
+  defaults:key==="surf" ? {intensity:20,density:95,size:90,detail:200,speed:50} : undefined,
   colors:palette.split(" ").map(color => color.match(/../g).map(c => parseInt(c,16)/255)),
   color:"#"+palette.slice(0,6),
 }));

@@ -19,19 +19,20 @@ function normalized(values) {
 }
 
 class WaveSettings extends EventTarget {
-  constructor(key) {
+  constructor({key,defaults}) {
     super();
+    this.defaults = normalized(defaults);
     this.preference = "malaga-waves-"+key;
     let saved;
     try { saved = JSON.parse(readPreference(this.preference)); } catch { /* Ignore damaged preferences. */ }
-    this.values = normalized(saved);
+    this.values = normalized({...this.defaults,...saved});
     this.unavailable = false;
   }
   get customized() {
-    return waveSliders.some(({key})=>this.values[key]!==100);
+    return waveSliders.some(({key})=>this.values[key]!==this.defaults[key]);
   }
   preview(values) {
-    this.values = normalized(values);
+    this.values = normalized({...this.defaults,...values});
     this.dispatchEvent(new Event("input"));
   }
   save() {
@@ -48,6 +49,6 @@ class WaveSettings extends EventTarget {
 // visitor has disabled local storage or the previous ocean is fading out.
 const settings = new Map();
 export function waveSettings(look) {
-  if (!settings.has(look.key)) settings.set(look.key,new WaveSettings(look.key));
+  if (!settings.has(look.key)) settings.set(look.key,new WaveSettings(look));
   return settings.get(look.key);
 }

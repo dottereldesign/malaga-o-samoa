@@ -28,20 +28,27 @@ async function selectFirstLight(page) {
   await waitForMap(page);
 }
 
-test("Map studio starts with Reef shelf, Sunlit canopy and Split cedar and respects saved layers", async ({page}) => {
+test("Map studio starts with Reef break, Rainforest and Charred oak and respects saved layers", async ({page}) => {
   await page.goto("./");
-  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src",/land\/canopy\.webp$/);
+  await expect(page.locator(".tour-map-camera img")).toHaveAttribute("src",/land\/rainforest\.webp$/);
   await enterGuide(page);
   await waitForMap(page);
-  expect(await selection(page)).toEqual(["Reef shelf","Sunlit canopy","Split cedar"]);
-  await expect(page.locator(".studio-current span")).toHaveText(["13 / 30","01 / 20","37 / 40"]);
-  await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/reef\.webp$/);
-  await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/canopy\.webp$/);
-  await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-sign-split");
+  expect(await selection(page)).toEqual(["Reef break","Rainforest","Charred oak"]);
+  await expect(page.locator(".studio-current span")).toHaveText(["23 / 30","11 / 20","38 / 40"]);
+  await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/surf\.webp$/);
+  await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/rainforest\.webp$/);
+  await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-sign-charcoal");
+  await page.locator(".wave-open").click();
+  const values = () => page.locator("#wave-editor input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
+  expect(await values()).toEqual([20,95,90,200,50]);
+  await page.locator("#wave-density").fill("145");
+  await page.locator(".wave-reset").click();
+  expect(await values()).toEqual([20,95,90,200,50]);
+  await page.locator(".wave-done").click();
   await controls(page,"pins").last().click();
   await page.reload();
   await enterGuide(page);
-  expect(await selection(page)).toEqual(["Reef shelf","Sunlit canopy","Charred oak"]);
+  expect(await selection(page)).toEqual(["Reef break","Rainforest","Coir loop"]);
 });
 
 test("Map studio lets an open card pan up and keeps both islands in the widest view", async ({page}) => {
@@ -96,8 +103,12 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   const initial = await card.boundingBox();
   const row = await page.locator(".card-tabs").boundingBox();
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await tabs.nth(1).click();
-  expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.filter(el=>el.getAnimations().length).length)).toBe(2);
+  // Inspect on the click frame before a slow graphics device can finish the slide.
+  expect(await tabs.nth(1).evaluate(tab=>{
+    tab.click();
+    tab.focus();
+    return [...document.querySelectorAll(".card-panel")].filter(el=>el.getAnimations().length).length;
+  })).toBe(2);
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(panel).toHaveId("panel-story");
   await page.keyboard.press("ArrowRight");
@@ -137,14 +148,21 @@ test("Map studio follows card swipes, snaps back and allows vertical reading", a
   });
   const active = page.locator("#card [aria-selected=true]");
   async function swipe(dx,expected) {
+    const line = () => page.locator(".card-tabs").evaluate(el=>{
+      const style=getComputedStyle(el,"::before");
+      return new DOMMatrix(style.transform).m41/parseFloat(style.width);
+    });
+    const from = await line();
     await send("touchStart");
     await send("touchMove",dx);
     if (expected==="Story" && dx<0) {
       await expect.poll(async()=>Math.round((await page.locator("#panel-details").boundingBox()).x-box.x)).toBe(dx);
+      expect(await line()).toBeCloseTo(from-dx/box.width,2);
       expect((await page.locator("#panel-story").boundingBox()).x).toBeCloseTo(box.x+box.width+dx,0);
     }
     await send("touchEnd");
     await expect(active).toHaveText(expected);
+    await expect.poll(line).toBeCloseTo(["Details","Story","Info"].indexOf(expected),2);
     await expect.poll(()=>page.locator(".card-pages").evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
   }
   await swipe(120,"Details");
@@ -350,6 +368,7 @@ test.describe("Animated oceans", () => {
   test("Map studio edits waves live, freezes time and remembers each ocean independently", async ({page,browserName}) => {
     test.skip(browserName !== "chromium", "Inspect the live WebGL uniforms in Chromium");
     test.setTimeout(90000);
+    await page.addInitScript(()=>{if (!localStorage.getItem("malaga-studio-ocean")) localStorage.setItem("malaga-studio-ocean","sea-reef");});
     await page.goto("./");
     await enterGuide(page);
     const open = page.locator(".wave-open");

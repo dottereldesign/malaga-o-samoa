@@ -8,9 +8,9 @@ import {setupWaveEditor} from "./wave-editor.js";
 import "./map-studio.css";
 
 const layers = [
-  {key:"ocean", title:"Ocean", items:STUDIO_OCEANS, defaultId:"sea-reef"},
-  {key:"land", title:"Map", items:STUDIO_LANDS, defaultId:"land-canopy"},
-  {key:"pins", title:"Icons", items:STUDIO_MARKERS, defaultId:"pin-sign-split"},
+  {key:"ocean", title:"Ocean", items:STUDIO_OCEANS, defaultId:"sea-surf"},
+  {key:"land", title:"Map", items:STUDIO_LANDS, defaultId:"land-rainforest"},
+  {key:"pins", title:"Icons", items:STUDIO_MARKERS, defaultId:"pin-sign-charcoal"},
 ];
 // Looks are curated combinations. The independent layer galleries can
 // include extra finishes without changing a traveller's saved mix.
