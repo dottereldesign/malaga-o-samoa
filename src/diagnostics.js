@@ -10,31 +10,45 @@ export function setRecording(value) {
 }
 let receiver;
 const early = [];
+let mapState = {};
+export function mapContext(fields) {
+  if (!localDiagnostics) return;
+  for(const [key,value] of Object.entries(fields)) {
+    if (value===undefined) delete mapState[key];
+    else mapState[key]=value;
+  }
+}
+export function mapSnapshot() {
+  const {style,...scene}=mapState;
+  return style ? {style,scene} : {};
+}
 export function diagnosticScreen() {
   if (document.querySelector(".command-centre")) return "diagnostics";
+  if (document.querySelector("#dialog[open] #membership-preview:not([hidden]), #dialog[open] [data-plan-summary]")) return "membership";
   if (document.querySelector(".settings-content")?.isConnected) return "settings";
   if (document.querySelector("#query")) return "search";
   if (document.querySelector("#portrait-loader")) return "welcome";
   if (document.querySelector("#tour:not([hidden])")) return "onboarding";
   if (document.querySelector("#menu-sheet.open")) return "menu";
+  if (document.querySelector("#page:not([hidden]) .trip-tool")) return "trip-tools";
+  if (document.querySelector("#page:not([hidden]) .fx-card")) return "currency";
   const button = document.querySelector("#nav [aria-current]");
   return ({Map:"map", Handbook:"handbook", Saved:"saved"})[button?.dataset.tab] || "directory";
 }
 export function record(screen, action, result = "ok", fields = {}) {
   if (!recording) return;
   try {
-    const event = {screen, action, result, at: Date.now(), ...fields};
+    const event = {screen, action, result, at: Date.now(), ...(screen==="map"?mapSnapshot():{}), ...fields};
     if (receiver) receiver(event);
     else if (early.length < 32) early.push(event);
   } catch { /* Diagnostics are independent of the interaction. */ }
 }
 export function span(screen, action) {
   if (!recording) return () => {};
-  const sampled = Math.random() < .1;
   const start = performance.now();
   return (result = "ok", fields = {}) => {
-    if (sampled || result !== "ok") record(screen, action, result, {
-      ...fields, ms: Math.round(performance.now() - start), sample: result === "ok" ? .1 : 1,
+    record(screen, action, result, {
+      ...fields, ms: Math.round(performance.now() - start),
     });
   };
 }

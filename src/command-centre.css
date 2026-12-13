@@ -12,3 +12,6 @@
 .command-centre button:disabled {opacity:.6}
 .command-centre ol,.command-centre ul {margin:0;padding-inline-start:1.35rem;font-variant-numeric:tabular-nums}
 .command-centre :focus-visible {outline:3px solid #0969a0;outline-offset:2px}
+.command-centre [data-charts] {width:100%;display:grid;gap:.55rem;font:600 .82rem/1.45 var(--sans);font-variant-numeric:tabular-nums}
+.command-centre meter {display:block;width:100%;height:1rem}
+.command-centre summary {cursor:pointer;padding:.45rem 0;font:600 .9rem var(--sans)}

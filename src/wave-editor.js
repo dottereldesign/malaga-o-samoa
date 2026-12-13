@@ -1,4 +1,5 @@
 import {icon} from "./icons.js";
+import {mapContext,record} from "./diagnostics.js";
 import {waveSettings, waveSliders} from "./wave-settings.js";
 import "./wave-editor.css";
 
@@ -58,11 +59,16 @@ export function setupWaveEditor() {
       current.preview({...current.values,[input.name]:input.valueAsNumber});
       render();
     };
-    input.onchange = () => current.save();
+    input.onchange = save;
+  }
+  function save() {
+    current.save();
+    mapContext({waves:waveSliders.map(s=>current.values[s.key])});
+    record("map","wave-tune");
   }
   reset.onclick = () => {
     current.preview({});
-    current.save();
+    save();
     render();
     inputs[0].focus({preventScroll:true});
   };

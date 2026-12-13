@@ -32,7 +32,7 @@ export async function forecast(town) {
   }
   const now=Date.now();
   const cached=Array.isArray(saved?.rows) && current(saved.rows,now);
-  if (cached && saved.until>now && navigator.onLine) return {...cached,cached:false};
+  if (cached && saved.until>now && navigator.onLine) return {...cached,cached:false,reused:true};
   if (pending.has(key)) return pending.get(key);
   const task=(async()=>{
     const controller=new AbortController();

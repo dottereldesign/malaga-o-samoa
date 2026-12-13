@@ -1,4 +1,5 @@
-import {isRecording, localDiagnostics, record, span} from "./diagnostics.js";
+import {mapContext,record} from "./diagnostics.js";
+import {monitorCamera,monitorSurface} from "./map-metrics.js";
 import L from "leaflet";
 import { stayDetail } from "./stays.js";
 import "leaflet/dist/leaflet.css";
@@ -34,31 +35,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     maxBoundsViscosity: 1,
     scrollWheelZoom: true,
   });
-  if (localDiagnostics) {
-    let finishMove;
-    map.on("movestart", () => { finishMove = span("map","pan"); });
-    map.on("moveend", () => { finishMove?.(); finishMove = null; });
-    map.on("zoomend", () => record("map","zoom"));
-    map.on("movestart", () => sampleCameraFrames());
-  }
-  let sampling = false;
-  function sampleCameraFrames() {
-    if (!isRecording() || sampling || document.hidden || Math.random() >= .01) return;
-    sampling = true;
-    let previous = performance.now();
-    const start = previous, gaps = [];
-    const style = document.getElementById("app").dataset.mapStyle;
-    function tick(now) {
-      if (!isRecording() || document.hidden) { sampling = false; return; }
-      gaps.push(now - previous);
-      previous = now;
-      if (now - start < 1200) { requestAnimationFrame(tick); return; }
-      sampling = false;
-      gaps.sort((a,b) => a-b);
-      record("map","frame","ok",{style, sample:.01, metric:"frame_p95", value:Math.round(gaps[Math.ceil(.95*gaps.length)-1])});
-    }
-    requestAnimationFrame(tick);
-  }
+  monitorCamera(map);
   const frame = document.getElementById("atlas");
   function visibleSize() {
     return L.point(frame.clientWidth, frame.clientHeight);
@@ -69,6 +46,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
   const base = L.imageOverlay(appearance.artwork, bounds, { interactive: false }).addTo(map);
+  monitorSurface(base,"land-load");
   const detail = L.tileLayer(import.meta.env.BASE_URL + "assets/watercolour/shore/{x}-{y}.webp", {
     bounds, minZoom: 10, maxZoom: 11, minNativeZoom: 11, maxNativeZoom: 11,
     pane: "overlayPane", zIndex: 2, noWrap: true, keepBuffer: 1,
@@ -145,7 +123,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     incomingSea?.remove();
     incomingSea = null;
     waterId = id;
-    const layer = id?.startsWith("sea-") ? studioOceanLayer : oceanLayer;
+    const factory = id?.startsWith("sea-") ? studioOceanLayer : oceanLayer;
+    mapContext({renderer:"tiles",waves:undefined});
+    const layer = (key,ready) => {
+      const surface = factory(key,ready);
+      monitorSurface(surface,"ocean-load");
+      return surface;
+    };
     if (!id || !sea) {
       sea?.remove();
       sea = id ? layer(id).addTo(map) : null;
@@ -167,7 +151,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     // Optional styles may still be downloading when a traveller goes offline.
     // The first land and sea are part of the verified core installation.
     base.options.errorOverlayUrl = next.style === "studio" ? STUDIO_LANDS[0].url : "";
-    if (base.getElement()?.getAttribute("src") !== next.artwork) base.setUrl(next.artwork);
+    if (base.getElement()?.getAttribute("src") !== next.artwork) {
+      base.fire("loading");
+      base.setUrl(next.artwork);
+    }
     if (next.ocean !== waterId) changeWater(next.ocean);
     if (pinFamily !== next.pins) {
       pinFamily = next.pins;
@@ -342,7 +329,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   function beginExploring(event) {
-    if (event && (afterZoom || afterCrossing || locatingFlight)) {
+    if (event && (afterZoom || afterCrossing || locatingFlight || arrivalFrame!=null)) {
       const action = event.pointerType === "touch" ? "camera-touch"
         : event.type === "wheel" ? "camera-wheel"
         : event.type === "keydown" ? "camera-key" : "camera-input";
@@ -368,6 +355,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     if (afterCrossing) map.off("moveend", afterCrossing);
     afterCrossing = undefined;
     cancelAnimationFrame(arrivalFrame);
+    arrivalFrame=undefined;
     if (locatingFlight) {
       locatingFlight = false;
       map.setView(map.getCenter(), map.getZoom(), { reset: true, animate: false });
@@ -379,7 +367,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     afterCrossing = () => {
       locatingFlight = false;
       cancelArrival();
-      arrivalFrame = requestAnimationFrame(next);
+      arrivalFrame = requestAnimationFrame(()=>{
+        arrivalFrame=undefined;
+        next();
+      });
     };
     map.on("moveend", afterCrossing);
   }

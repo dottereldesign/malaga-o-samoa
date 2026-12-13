@@ -13,7 +13,9 @@ export function queryArgs(params) {
     if (key === "since" && /^(?:[1-9]|1[0-9]|2[0-4])h$/.test(value)) args.hours = Number(value.slice(0,-1));
     else if (key === "screen" && screens.includes(value)) args.screen=value;
     else if (key === "release" && /^(local|[a-f0-9]{7,40})$/.test(value)) args.release=value;
-    else if (key === "style" && ["kingdom","watercolour","golden-hour"].includes(value)) args.style=value;
+    else if (key === "style" && ["kingdom","watercolour","golden-hour","studio"].includes(value)) args.style=value;
+    else if (["ocean","land","icons"].includes(key) && /^[1-9]\d?$/.test(value) &&
+        Number(value)<={ocean:30,land:20,icons:40}[key]) args[key]=Number(value);
     else if (key === "engine" && ["chromium","gecko","webkit","other"].includes(value)) args.engine=value;
     else throw new Error("Unknown or invalid filter");
   }

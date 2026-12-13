@@ -1,7 +1,8 @@
 import L from "leaflet";
 import bounds from "./bounds.json";
 import {WaterTiles, WaterHighlights} from "./ocean.js";
-import {waveSettings} from "./wave-settings.js";
+import {waveSettings,waveSliders} from "./wave-settings.js";
+import {mapContext,record} from "./diagnostics.js";
 import { STUDIO_OCEANS, highlightUrl } from "./studio-ocean-catalog.js";
 import "./studio-oceans.css";
 
@@ -57,6 +58,7 @@ const Seascape = L.ImageOverlay.extend({
     image.decoding = "async";
     image.draggable = false;
     image.onerror = () => {
+      this.fire("error");
       if (image.getAttribute("src") !== STUDIO_OCEANS[0].url) {
         image.src = STUDIO_OCEANS[0].url;
       } else {
@@ -75,9 +77,14 @@ const Seascape = L.ImageOverlay.extend({
         // The still is immediately usable even with reduced motion, no
         // graphics context or a partial offline pack.
         import("./animated-ocean.js").then(({animateSea})=>{
-          if (el === this._image) this.stopWaves = animateSea(this._map,el,ocean.waves);
+          if (el === this._image && document.getElementById("app").dataset.ocean===ocean.id)
+            this.stopWaves = animateSea(this._map,el,ocean.waves);
         }).catch(()=>{
-          if (el === this._image) waveSettings(ocean.waves).setUnavailable(true);
+          if (el === this._image) {
+            mapContext({renderer:"fallback"});
+            record("map","wave-ready","failed",{fault:"asset"});
+            waveSettings(ocean.waves).setUnavailable(true);
+          }
         });
       }
     };
@@ -97,6 +104,8 @@ const Seascape = L.ImageOverlay.extend({
 export function studioOceanLayer(id, onReady) {
   const ocean = STUDIO_OCEANS.find(item => item.id === id) ?? STUDIO_OCEANS[0];
   if (ocean.natural) {
+    const values=ocean.waves && waveSettings(ocean.waves).values;
+    mapContext({renderer:"still",waves:values && waveSliders.map(s=>values[s.key])});
     const view = new Seascape(ocean.url, bounds, {pane:"tilePane", ocean});
     if (onReady) view.once("load", onReady);
     return view;

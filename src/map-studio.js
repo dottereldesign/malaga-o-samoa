@@ -1,4 +1,5 @@
 import {icon} from "./icons.js";
+import {mapContext,record} from "./diagnostics.js";
 import {readPreference, writePreference} from "./preferences.js";
 import {STUDIO_LANDS} from "./studio-lands.js";
 import {STUDIO_MARKERS} from "./studio-marker-catalog.js";
@@ -112,6 +113,7 @@ export function setupStudio(settings, onChange) {
       writePreference(preference(layer.key),next.id);
     }
     onChange();
+    record("map","style-change");
     announce(item.name);
   }
 
@@ -215,6 +217,7 @@ export function setupStudio(settings, onChange) {
   }
 
   function render(enabled) {
+    if(enabled) mapContext({mix:layers.map(({key,items})=>items.indexOf(chosen[key])+1)});
     const look = enabled && chosen.ocean.waves;
     if (look && !renderWaves) renderWaves = setupWaveEditor();
     renderWaves?.(look);

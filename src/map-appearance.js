@@ -1,5 +1,6 @@
 import { readPreference, writePreference } from "./preferences.js";
 import { icon } from "./icons.js";
+import {mapContext,record} from "./diagnostics.js";
 import { DEFAULT_OCEAN, GOLDEN_OCEAN, OCEANS, oceanUrl } from "./ocean-catalog.js";
 import { setupMapIcons } from "./map-action-icons.js";
 import { setupStudio } from "./map-studio.js";
@@ -12,13 +13,17 @@ export function setupMapAppearance(settings, onChange) {
   const atlas = document.getElementById("atlas");
   const tools = document.getElementById("toggle-map-tools");
   function setPreview(preview) {
+    mapContext({preview});
     atlas.toggleAttribute("data-preview",preview);
     tools.innerHTML = icon(preview ? "eyeOff" : "eye",22);
     tools.title = preview ? "Show map design controls" : "Hide map design controls";
     tools.setAttribute("aria-label",tools.title);
   }
   setPreview(false);
-  tools.onclick = () => setPreview(!atlas.hasAttribute("data-preview"));
+  tools.onclick = () => {
+    setPreview(!atlas.hasAttribute("data-preview"));
+    record("map","preview");
+  };
   const tour = document.querySelector(".tour-map-camera img");
   const preference = "malaga-map-appearance";
   const collectionKey = "malaga-map-collection";
@@ -53,6 +58,7 @@ export function setupMapAppearance(settings, onChange) {
   }
   function render() {
     const next = appearance();
+    mapContext({style:next.style,...(studioEnabled?{}:{mix:undefined,sky:undefined,mood:undefined,live:undefined})});
     const {pins,land} = studio.chosen;
     for (const mode of modes) mode.setAttribute("aria-pressed",
       (mode.dataset.collection === "studio") === studioEnabled);

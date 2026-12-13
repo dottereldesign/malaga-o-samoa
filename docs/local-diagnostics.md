@@ -22,6 +22,20 @@ Filter by `--since 1h` through `24h`, `--screen`, `--release`, `--engine` or `--
 
 ## Storage and access
 
+### Map and app responsiveness
+
+In **Settings → Command centre**, Refresh attempts delivery and reads this workstation's last 24 hours. The dashboard separates camera windows, stationary map windows and animated wave draws. It shows up to 100 configurations ordered by highest window p95 and the latest 60 map observations. Compare like builds, motion settings and engines. A slow window with rain on does not establish that rain caused the delay. Repeat the same movement with only one setting changed.
+
+```sh
+npm run --silent diagnostics -- slow --screen map --style studio --ocean 23 --land 11 --icons 38 --since 24h
+```
+
+The three optional numbers match the studio controls. In `mapLog` and incident timelines, `scene.mix` is ocean, land and icon number. `waves` holds intensity, density, size, detail and speed. `sky` holds cloud cover, cloud size, sun rays, rain, motion, maximum enlargement in tenths, fade start and end. `zoom` is the last settled map zoom in tenths. No camera coordinates, saved places, search strings, typed values or URLs are included.
+
+Camera movement starts a 1.2 second sample unless one is underway. A stationary sample is attempted after 3.5 seconds and every 30 seconds while visible. Wave intervals come from the existing draw loop, which targets 30 fps and can draw more often during gestures. A wave window closes after the first five seconds, then every 30 seconds, or earlier on pause, adjustment or 1,800 intervals. Gaps over 50 ms are counted as slow. Renderer reductions report the new pixel budget. Timings measure browser callbacks and draw submissions, not GPU completion. Input timings measure trusted clicks through the second animation frame. Long tasks require browser support and use the screen active when the observer runs.
+
+The loopback client allows 8 MiB of attempted deliveries per rolling day across tabs. It queues up to 200 observations, prioritising incidents and errors. Recent activity is local to the tab. Collector summaries only include delivered events. Public builds on non-loopback hosts never start reporting.
+
 SQLite lives outside the repository in `%LOCALAPPDATA%/Malaga-o-Samoa/diagnostics.sqlite3` on Windows and `$XDG_STATE_HOME/Malaga-o-Samoa/diagnostics.sqlite3` (default `~/.local/state`) elsewhere. The CLI and Vite must run as the same user, or share an explicitly configured `MALAGA_DIAGNOSTICS_DB` path. For isolated testing set that variable to a fresh local path before starting both.
 
 Each query and write removes events older than 24 hours. An hourly cleanup runs while Vite is active. After shutdown, cleanup resumes on next access. Storage is capped at 50,000 events. Replayed event IDs are acknowledged once in the database. The collector accepts only known screen/action/result enums, bounded numbers and random correlation IDs. Its routes require a loopback connection and a local hostname. All API reads return uncached JSON. The dashboard polls once per minute while visible.

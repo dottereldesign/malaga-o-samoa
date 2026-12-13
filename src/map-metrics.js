@@ -1,0 +1,72 @@
+import {isRecording,localDiagnostics,mapContext,mapSnapshot,record,span} from "./diagnostics.js";
+
+// Report one bounded distribution, never a stream of individual frames.
+export function frameReport(action,gaps,context) {
+  if (!gaps.length || !isRecording()) return;
+  gaps.sort((a,b)=>a-b);
+  record("map",action,"ok",{...context,metric:"frame_p95",
+    value:Math.round(gaps[Math.ceil(.95*gaps.length)-1]),
+    frames:gaps.length,late:gaps.filter(ms=>ms>50).length,worst:Math.round(gaps.at(-1))});
+}
+
+export function monitorCamera(map) {
+  if (!localDiagnostics) return;
+  const visible=()=>isRecording() && !document.hidden && !document.querySelector("#explore[hidden], #app[data-intro], dialog[open], #menu-sheet.open");
+  let finish, sampling, lastMove=0;
+  function sample(action) {
+    if (sampling===action || !visible()) return;
+    const context=mapSnapshot(), gaps=[], start=performance.now();
+    let previous=start;
+    sampling=action;
+    function tick() {
+      if (sampling!==action) return;
+      const now=performance.now();
+      gaps.push(now-previous);
+      previous=now;
+      if(now-start<1200) return requestAnimationFrame(tick);
+      sampling=null;
+      if (visible()) frameReport(action,gaps,context);
+    }
+    requestAnimationFrame(tick);
+  }
+  map.on("movestart",()=>{
+    finish=span("map","pan");
+    lastMove=performance.now();
+    sample("frame");
+  });
+  map.on("moveend",()=>{finish?.();finish=null;lastMove=performance.now();});
+  map.on("zoomend",()=>{
+    mapContext({zoom:Math.round(map.getZoom()*10)});
+    record("map","zoom");
+  });
+  const idle=()=>{
+    if(!sampling && !finish && performance.now()-lastMove>1800) sample("idle-frames");
+  };
+  const timer=setInterval(idle,30000);
+  const first=setTimeout(idle,3500);
+  const cancel=()=>{sampling=null;};
+  document.addEventListener("visibilitychange",cancel);
+  window.addEventListener("malaga:diagnostic-preference",cancel);
+  map.once("unload",()=>{
+    cancel();
+    clearInterval(timer);
+    clearTimeout(first);
+    document.removeEventListener("visibilitychange",cancel);
+    window.removeEventListener("malaga:diagnostic-preference",cancel);
+  });
+}
+
+export function monitorSurface(layer,action) {
+  if (!localDiagnostics) return;
+  const surface=layer.getLayers?.()[0] ?? layer;
+  let start=performance.now(), failed=false;
+  surface.on("loading",()=>{start=performance.now();failed=false;});
+  surface.on("tileerror error",()=>{
+    if (!failed) record("map",action,"failed",{fault:"asset"});
+    failed=true;
+  });
+  surface.on("load",()=>{
+    if (!failed && start!=null) record("map",action,"ok",{ms:Math.round(performance.now()-start)});
+    start=null;
+  });
+}

@@ -81,11 +81,13 @@ test.describe("camera interruption",()=>{
     await page.goto("./");
     await enterGuide(page);
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await page.getByRole("button",{name:/Show location/}).tap();
-    await page.waitForTimeout(200);
+    // Prepare the gesture before starting the flight. A layout read and a
+    // new debugging session can outlast the flight on software WebGL.
     const box=await page.locator("#atlas").boundingBox();
     const cx=box.x+box.width/2,cy=box.y+box.height/2;
     const cdp=await context.newCDPSession(page);
+    await page.getByRole("button",{name:/Show location/}).tap();
+    await page.waitForTimeout(200);
     for (const radius of [20,35,50,65]){
       await cdp.send("Input.dispatchTouchEvent",{
         type:radius===20 ? "touchStart" : "touchMove",

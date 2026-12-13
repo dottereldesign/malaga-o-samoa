@@ -1,5 +1,12 @@
 const $=s=>document.querySelector(s);
 const date=ms=>new Date(ms).toLocaleString();
+const mix=["mix","Ocean / Map / Icons",v=>v.join(" / ")];
+const settings=[
+  ["scene","View",s=>[s.mix?.join("/"),s.renderer,s.mood,s.live?"live":"",s.zoom!=null?"z"+s.zoom/10:"",s.preview?"preview":""].filter(Boolean).join(" · ")],
+  ["scene","Waves",s=>s.waves?.join(" / ")||"—"],
+  ["scene","Weather",s=>s.sky?.map((v,i)=>i===5?v/10+"×":v+"%").join(" / ")||"—"],
+];
+const frameColumns=[["frames","Intervals"],["late","Over 50 ms"],["worstMs","Worst gap (ms)"]];
 function table(node,columns,rows){
   node.replaceChildren();
   if(!rows.length){node.textContent="No observations.";return;}
@@ -60,7 +67,8 @@ function reportLab({current,reports},summary){
 }
 async function refresh(){
   if(document.hidden)return;
-  const token=++revision,params=new URLSearchParams(new FormData($("#filters")));if(!params.get("screen"))params.delete("screen");
+  const token=++revision,params=new URLSearchParams(new FormData($("#filters")));
+  for (const [key,value] of [...params]) if (!value) params.delete(key);
   try{
     const response=await fetch("v1/summary?"+params,{cache:"no-store"});
     if(!response.ok)throw new Error();
@@ -72,6 +80,14 @@ async function refresh(){
     else $("#lab-status").textContent="Lab reports unavailable.";
     $("#status").textContent=r.events?r.sessions+" reporting sessions · "+r.events+" events · Last received "+date(r.latestReceivedMs):"No events in this window. Open the guide on localhost with local recording enabled.";
     activity(r);
+    table($("#pressure"),[["screen","Screen"],["action","Measurement"],["observations","Samples"],["over100","≥100 ms"],["over250","≥250 ms"],["maxMs","Worst (ms)"]],r.pressure);
+    table($("#profiles"),[["release","Build"],["engine","Engine"],["motion","Motion"],["style","Style"],mix,
+      ["mood","Weather"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
+      ["maxP95","Worst window p95 (ms)"],["lastMs","Last seen",date],["waves","Waves",v=>v.join(" / ")],
+      ["sky","Weather settings",v=>v.map((n,i)=>i===5?n/10+"×":n+"%").join(" / ")]],r.mapProfiles);
+    table($("#layers"),[["action","Measurement"],["result","Result"],["reports","Reports"],["maxMs","Max (ms)"],...frameColumns,["lastMs","Last seen",date]],r.mapHealth);
+    table($("#map-log"),[["at","Time",date],["release","Build"],["action","Action"],["result","Result"],["fault","Fault"],
+      ["ms","Time (ms)"],["metric","Metric"],["value","Value"],...settings],r.mapLog);
     const frames=r.timings.filter(row=>row.metric==="frame_p95");
     const chart=$("#frames");
     chart.replaceChildren();
@@ -81,12 +97,12 @@ async function refresh(){
         const line=document.createElement("label"),meter=document.createElement("meter");
         const value=row.p95??row.max;
         meter.min=0;meter.max=highest;meter.value=value;
-        line.append((row.style||"Map")+" · "+(row.p95===null?"max ":"p95 ")+value+" ms · "+row.observations+" observations",meter);
+        line.append([row.release,row.style||"Map",row.action,row.motion,row.engine,(row.p95===null?"max ":"p95 ")+value+" ms",row.observations+" observations"].join(" · "),meter);
         chart.append(line);
       }
     }
     table($("#startup"),[["elapsedMs","Since navigation (ms)"],["screen","Screen"],["action","Milestone"],["result","Outcome"],["ms","Recorded time (ms)"]],r.startup);
-    table($("#motion"),[["style","Style"],["motion","Motion"],["metric","Metric"],["observations","Count"],["sample","Sampling rate",v=>Math.round(v*100)+"%"],["max","Max"],["p75","p75"],["p95","p95"]],r.timings.filter(row=>row.screen==="map"));
+    table($("#motion"),[["release","Release"],["style","Style"],["action","Action"],["motion","Motion"],["metric","Metric"],["observations","Count"],["max","Max"],["p75","p75"],["p95","p95"]],r.timings.filter(row=>row.screen==="map"));
     table($("#hourly"),[["hourMs","Hour",date],["events","Events"],["failures","Failures"],["sessions","Sessions"]],r.hourly);
     table($("#times"),[["release","Release"],["screen","Screen"],["action","Action"],["style","Style"],["metric","Metric"],["observations","Count"],["max","Max"],["p75","p75"],["p95","p95"]],r.slowInteractions);
     table($("#errors"),[["release","Release"],["screen","Screen"],["action","Action"],["fault","Family"],["result","Outcome"],["occurrences","Reports"],["sessions","Sessions"],["firstMs","First seen",date],["lastMs","Last seen",date]],r.errors);
@@ -97,6 +113,14 @@ async function refresh(){
   }catch{if(token===revision){$("#status").textContent="Collector unavailable. Check the local server and database.";$("#content").hidden=true;}}
 }
 for(const name of "boot welcome onboarding map handbook saved menu settings membership search directory trip-tools currency radio diagnostics worker".split(" "))$("select[name=screen]").add(new Option(name,name));
+for(const [name,count] of Object.entries({ocean:30,land:20,icons:40})) {
+  const select=$("#filters").elements[name];
+  for(let i=1;i<=count;i++) select.add(new Option(String(i).padStart(2,"0"),String(i)));
+  select.onchange=()=>{if(select.value) $("#filters").elements.screen.value="map";};
+}
+$("#filters").elements.screen.onchange=e=>{
+  if(e.target.value!=="map") for(const name of ["ocean","land","icons"]) $("#filters").elements[name].value="";
+};
 $("#filters").onsubmit=e=>{e.preventDefault();refresh();};
 let timer;
 function watching(){clearInterval(timer);if(!document.hidden){refresh();timer=setInterval(refresh,60000);}}
@@ -115,6 +139,6 @@ $("#lookup").onsubmit=async e=>{
     if(!response.ok)throw new Error();
     const report=await response.json();
     if(revision!==lookupRevision)return;
-    table(target,[["at","Local time",date],["relativeMs","Relative to report (ms)"],["release","Release"],["screen","Screen"],["action","Action"],["result","Outcome"],["ms","Milliseconds"],["fault","Fault"]],report.timeline);
+    table(target,[["at","Local time",date],["relativeMs","Relative to report (ms)"],["release","Release"],["screen","Screen"],["action","Action"],["result","Outcome"],["ms","Milliseconds"],["metric","Metric"],["value","Value"],["fault","Fault"],...settings],report.timeline);
   }catch{if(revision===lookupRevision)target.textContent="Incident lookup unavailable.";}
 };

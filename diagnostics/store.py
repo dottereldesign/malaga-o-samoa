@@ -9,7 +9,7 @@ from pathlib import Path
 
 DAY = 86_400_000
 LIMIT = 50_000
-columns = "id session release at received screen action result ms style metric value incident sample motion engine fault bundle line column".split()
+columns = "id session release at received screen action result ms style metric value incident sample motion engine fault bundle line column scene frames late worst".split()
 
 
 def read_rows(db, sql, params=()):
@@ -34,7 +34,8 @@ def main():
         db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8-sig"))
         db.execute("BEGIN IMMEDIATE")
         existing = {row["name"] for row in db.execute("PRAGMA table_info(events)")}
-        for name, kind in (("bundle", "TEXT"), ("line", "INTEGER"), ("column", "INTEGER")):
+        for name, kind in (("bundle", "TEXT"), ("line", "INTEGER"), ("column", "INTEGER"),
+                           ("scene", "TEXT"), ("frames", "INTEGER"), ("late", "INTEGER"), ("worst", "INTEGER")):
             if name not in existing:
                 db.execute("ALTER TABLE events ADD COLUMN " + name + " " + kind)
         db.execute("DELETE FROM events WHERE at < ?", (cutoff,))
@@ -44,6 +45,8 @@ def main():
                 if event["at"] < cutoff:
                     continue
                 event["received"] = now
+                if "scene" in event:
+                    event["scene"] = json.dumps(event["scene"], separators=(",", ":"), sort_keys=True)
                 db.execute("INSERT OR IGNORE INTO events (" + ",".join(columns) +
                            ") VALUES (" + ",".join("?" for _ in columns) + ")",
                            [event.get(key) for key in columns])
@@ -60,6 +63,10 @@ def main():
         for field in ["screen", "release", "engine","style"]:
             if args.get(field):
                 clauses.append(field + "=?")
+                params.append(args[field])
+        for i, field in enumerate(["ocean", "land", "icons"]):
+            if field in args:
+                clauses.append(f"json_extract(scene,'$.mix[{i}]')=?")
                 params.append(args[field])
         where = " FROM events WHERE " + " AND ".join(clauses)
         def rows(projection, suffix="", extra=()):
@@ -85,6 +92,31 @@ def main():
         if op in ["summary","errors"]:
             result["errors"] = rows("release,screen,action,result,fault,bundle,line,column,count(*) AS occurrences,count(DISTINCT session) AS sessions,min(at) AS firstMs,max(at) AS lastMs"," AND result IN ('failed','denied','timeout','unavailable') GROUP BY release,screen,action,result,fault,bundle,line,column ORDER BY sessions DESC,occurrences DESC LIMIT 50")
         if op in ["summary","slow"]:
+            # Keep animation windows separate from wave draw intervals. Only
+            # group matching releases, browsers, motion preferences and mixes.
+            result["mapHealth"] = rows(
+                "action,result,count(*) AS reports,max(ms) AS maxMs,max(worst) AS worstMs,"
+                "sum(frames) AS frames,sum(late) AS late,max(at) AS lastMs",
+                " AND screen='map' GROUP BY action,result ORDER BY lastMs DESC")
+            result["mapProfiles"] = rows(
+                "release,engine,motion,style,action,json_extract(scene,'$.mix') AS mix,"
+                "json_extract(scene,'$.mood') AS mood,json_extract(scene,'$.renderer') AS renderer,"
+                "json_extract(scene,'$.waves') AS waves,json_extract(scene,'$.sky') AS sky,"
+                "count(*) AS windows,sum(frames) AS frames,sum(late) AS late,max(worst) AS worstMs,"
+                "max(value) AS maxP95,max(at) AS lastMs",
+                " AND screen='map' AND metric='frame_p95' AND frames IS NOT NULL "
+                "GROUP BY release,engine,motion,style,action,mix,mood,renderer,waves,sky ORDER BY maxP95 DESC,lastMs DESC LIMIT 100")
+            for item in result["mapProfiles"]:
+                for field in ("mix", "waves", "sky"):
+                    if item[field]:
+                        item[field] = json.loads(item[field])
+            result["mapLog"] = rows(
+                "at,release,engine,motion,style,scene,action,result,ms,metric,value,frames,late,worst,fault",
+                " AND screen='map' ORDER BY at DESC,rowid DESC LIMIT 60")
+            result["pressure"] = rows(
+                "screen,action,count(*) AS observations,max(ms) AS maxMs,sum(ms>=100) AS over100,"
+                "sum(ms>=250) AS over250",
+                " AND action IN ('long-task','input') AND ms IS NOT NULL GROUP BY screen,action ORDER BY maxMs DESC")
             groups = {}
             for row in rows("release,screen,action,metric,value,ms,style,motion,sample,engine"," AND (ms IS NOT NULL OR value IS NOT NULL)"):
                 key = (row["release"],row["screen"],row["action"],row["style"],row["motion"],row["engine"],row["metric"] or "duration",row["sample"] or 1)
@@ -106,10 +138,13 @@ def main():
                 result.update(status="unknown_incident",timeline=[])
             else:
                 anchor=match[0]
-                result["timeline"] = rows("at,release,screen,action,result,ms,metric,value,fault,style,bundle,line,column"," AND session=? AND at BETWEEN ? AND ? ORDER BY at DESC,rowid DESC LIMIT 100",
+                result["timeline"] = rows("at,release,screen,action,result,ms,metric,value,fault,style,bundle,line,column,scene,frames,late,worst"," AND session=? AND at BETWEEN ? AND ? ORDER BY at DESC,rowid DESC LIMIT 100",
                                           (anchor["session"],anchor["at"]-300000,anchor["at"]))[::-1]
                 for item in result["timeline"]:
                     item["relativeMs"] = item["at"] - anchor["at"]
+        for item in result.get("mapLog", []) + result.get("timeline", []):
+            if item["scene"]:
+                item["scene"] = json.loads(item["scene"])
         return result
 
 

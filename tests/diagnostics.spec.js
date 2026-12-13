@@ -1,5 +1,55 @@
 import {test,expect} from "@playwright/test";
 import {enterGuide} from "./support/guide.js";
+import {validEvent} from "../diagnostics/schema.js";
+
+test("map measurements reach the local centre and the performance dashboard",async({page,request})=>{
+  test.setTimeout(90000);
+  const invalid=[],errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{
+    if(r.url().endsWith("__diagnostics/v1/events")) {
+      for(const e of r.postDataJSON().events) if(!validEvent(e)) invalid.push(e);
+    }
+  });
+  await page.addInitScript(()=>{
+    localStorage.setItem("sou-radio-enabled","off");
+    localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false}));
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.locator(".weather-open").click();
+  await page.locator("#weather-0").fill("45");
+  await page.locator(".sky-done").click();
+  await page.locator(".wave-open").click();
+  await page.locator("#wave-density").fill("145");
+  await page.locator(".wave-done").click();
+  await page.locator("#atlas").hover();
+  await page.mouse.wheel(0,-75);
+  await page.waitForTimeout(6200);
+  await page.locator("#settings").click();
+  await page.getByRole("button",{name:"Command centre"}).click();
+  await page.locator("[data-refresh]").click();
+  await expect(page.locator("[data-coverage]")).toContainText("sessions",{timeout:15000});
+  expect(invalid).toEqual([]);
+  const report=async()=> (await request.get("./__diagnostics/v1/summary?screen=map&style=studio")).json();
+  await expect.poll(async()=> (await report()).mapHealth.map(r=>r.action),{timeout:25000}).toEqual(
+    expect.arrayContaining(["frame","wave-tune","weather-tune","ocean-load","land-load","input","wave-ready"]));
+  const data=await report();
+  expect(data.mapLog.some(r=>r.scene?.waves?.[1]===145 && r.scene?.sky?.[0]===45)).toBeTruthy();
+  expect(data.mapProfiles.some(r=>r.mix.join("/")==="23/11/38")).toBeTruthy();
+  await page.goto("./__diagnostics/command");
+  await expect(page.locator("#profiles")).toContainText("23 / 11 / 38");
+  await expect(page.locator("#layers")).toContainText("weather-tune");
+  await page.locator('[name="ocean"]').selectOption("23");
+  await page.locator('[name="land"]').selectOption("11");
+  await page.locator('[name="icons"]').selectOption("38");
+  const filtered=page.waitForResponse(r=>r.url().includes("ocean=23&land=11&icons=38"));
+  await page.locator("#filters button").click();
+  expect((await filtered).ok()).toBeTruthy();
+  await expect(page.locator("#profiles")).toContainText("23 / 11 / 38");
+  expect(errors).toEqual([]);
+});
 
 test("local command centre recovers queued incidents after a collector outage", async ({page,request}) => {
   await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
@@ -90,7 +140,7 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
       const now = Date.now(), session = crypto.randomUUID();
       const traffic = tx.objectStore("traffic"), queue = tx.objectStore("queue");
       traffic.clear();
-      traffic.put({id:"budget",at:now,bytes:19880});
+      traffic.put({id:"budget",at:now,bytes:8*1024*1024-600});
       queue.clear();
       for (let i=0;i<208;i++) queue.put({id:crypto.randomUUID(),session,at:now-1000+i,
         screen:"map",action:"open",result:"ok",engine:"chromium",motion:"reduced",release:"local"});

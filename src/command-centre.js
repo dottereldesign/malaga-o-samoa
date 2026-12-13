@@ -11,6 +11,12 @@ export function openCentre(body, back) {
       <a class="primary" data-dashboard target="_blank" rel="noopener">Open performance dashboard</a></header>
     <section><h3>This device</h3><label class="sound-row">Record local diagnostics<input type="checkbox" data-enabled disabled></label>
       <p data-queue role="status"></p><button class="secondary" data-refresh>Refresh</button></section>
+    <section><h3>Map and effects · 24 hours</h3>
+      <p data-coverage></p><div data-charts></div>
+      <p data-map-summary></p>
+      <details><summary>Recent map measurements</summary><ol data-map-log></ol></details>
+    </section>
+    <section><h3>App responsiveness</h3><p>Slowest observed interactions and main thread tasks · last 24 hours</p><ul data-pressure></ul></section>
     <section><h3>Offline guide</h3><p data-offline></p><ul data-packs></ul>
       <button class="secondary" data-retry disabled>Retry offline downloads</button></section>
     <section><h3>Incident report</h3><button class="secondary" data-report disabled>Create incident code</button><p data-code role="status"></p></section>
@@ -30,6 +36,41 @@ export function openCentre(body, back) {
       li.textContent = line;
       return li;
     }));
+  }
+  function report(data) {
+    const charts=get("[data-charts]");
+    charts.replaceChildren();
+    get("[data-coverage]").textContent=data
+      ? `${data.sessions} sessions across all builds · ${data.hourly.length} active hours. Bars show the share of gaps over 50 ms.`
+      : "Local report unavailable. Recent activity below shows this tab.";
+    const rows=data?.mapHealth || [];
+    for(const [action,name] of [["frame","Camera"],["idle-frames","Stationary map"],["wave-frames","Wave draws"]]) {
+      const entry=rows.find(e=>e.action===action && e.frames);
+      const line=document.createElement("label");
+      line.textContent=name+" · ";
+      if(entry) {
+        const meter=document.createElement("meter");
+        meter.max=entry.frames;
+        meter.value=entry.late;
+        line.append(`${entry.late} / ${entry.frames} slow · worst ${entry.worstMs} ms`,meter);
+      } else line.append("No samples");
+      charts.append(line);
+    }
+    const count=match=>rows.filter(match).reduce((sum,r)=>sum+r.reports,0);
+    const labels={"ocean-load":"Ocean","land-load":"Terrain","wave-ready":"Wave startup",forecast:"Forecast","forecast-cache":"Cached forecast"};
+    const stats=rows.filter(r=>labels[r.action] && r.result==="ok" && r.maxMs!=null)
+      .map(r=>labels[r.action]+" "+r.maxMs+" ms");
+    get("[data-map-summary]").textContent=data ?
+      `${count(r=>r.action==="wave-scale")} wave resolution reductions · ${count(r=>["failed","unavailable","denied","timeout"].includes(r.result))} failure reports`+
+      (stats.length?". Slowest loads recorded — "+stats.join(", "):""):"";
+    items("[data-map-log]",(data?.mapLog||[]).slice(0,15).map(describe));
+    items("[data-pressure]",data?.pressure?.length ? data.pressure.slice(0,8).map(r=>
+      `${r.screen} · ${r.action==="input"?"click to second frame":"long task"} · ${r.maxMs} ms max · ${r.over100} of ${r.observations} ≥100 ms`) : ["No observations available"]);
+  }
+  function describe(e) {
+    return [new Date(e.at).toLocaleTimeString(),e.screen,e.action,e.result,e.fault,
+      e.ms!=null && e.ms+" ms",e.metric && e.metric+" "+e.value,
+      e.scene?.mix && "Ocean / Map / Icons "+e.scene.mix.join("/"),e.scene?.mood,e.scene?.renderer].filter(Boolean).join(" · ");
   }
   async function render() {
     const current = ++revision;
@@ -55,9 +96,12 @@ export function openCentre(body, back) {
         ? ` · ${(pack.cachedBytes / 1e6).toFixed(2)}/${(pack.bytes / 1e6).toFixed(2)} MB` : "";
       return `${name} · ${pack.cached}/${pack.total}${size}`;
     }));
-    items("[data-events]", device.recent.slice(0, 12).map(e =>
-      `${new Date(e.at).toLocaleTimeString()} · ${e.screen} / ${e.action} · ${e.result}${e.ms === undefined ? "" : " · " + e.ms + " ms"}`));
+    items("[data-events]", device.recent.slice(0, 12).map(describe));
     get("[data-empty]").hidden = device.recent.length > 0;
+    const data=await fetch(import.meta.env.BASE_URL+"__diagnostics/v1/summary",{
+      cache:"no-store",signal:listeners.signal,
+    }).then(r=>r.ok?r.json():null).catch(()=>null);
+    if (live() && current===revision) report(data);
   }
   async function update(action) {
     try { await action(); if (live()) await render(); }

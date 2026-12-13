@@ -1,4 +1,5 @@
-import {isRecording, localDiagnostics, record, recordingKey, setRecording} from "./diagnostics.js";
+import {diagnosticScreen, isRecording, localDiagnostics, record, recordingKey, setRecording} from "./diagnostics.js";
+import {validEvent} from "../diagnostics/schema.js";
 const day = 86400000;
 const key = recordingKey;
 const endpoint = new URL(import.meta.env.BASE_URL + "__diagnostics/v1/events", location.origin);
@@ -96,14 +97,18 @@ async function deliver(version) {
   try {
     const batch = await edit((store, rows) => {
       if (!enabled || generation !== version) return [];
-      const keep = bounded(rows.concat(current));
+      // A stale client or malformed observation must not block the whole queue.
+      const all=rows.concat(current);
+      const valid=all.filter(e=>validEvent(e));
+      countDrops(all.length-valid.length);
+      const keep = bounded(valid);
       const ids = new Set(keep.map(e=>e.id));
       for (const row of rows) if (!ids.has(row.id)) store.delete(row.id);
       for (const row of current) if (ids.has(row.id)) store.put(row);
       outstanding = keep.length > 20;
       return keep.slice(0,20);
     });
-    retry = batch === null ? bounded(current) : [];
+    retry = batch === null ? bounded(current.filter(e=>validEvent(e))) : [];
     const candidates = [...(batch ?? retry.slice(0,20))];
     if (dropNotice && dropNotice.at <= Date.now()-day) dropNotice = undefined;
     if (!dropNotice && unreportedDrops) {
@@ -122,7 +127,7 @@ async function deliver(version) {
       const now = Date.now();
       const live = rows.filter(r => r.at > now-day).sort((a,b) => a.at-b.at);
       for (const row of rows) if (row.at <= now-day) store?.delete(row.id);
-      const remaining = 20480-live.reduce((sum,r) => sum+r.bytes, 0);
+      const remaining = 8*1024*1024-live.reduce((sum,r) => sum+r.bytes, 0);
       // Reserve only the prefix that fits so a single urgent incident can
       // still be delivered near the end of the daily allowance.
       events = candidates.slice(0,20);
@@ -218,6 +223,37 @@ export function observe() {
   observing=true;
   enabled = isRecording();
   startVitals();
+  // Never include event targets, control text, queries or resource URLs.
+  document.addEventListener("click",event=>{
+    if (!enabled || !event.isTrusted || document.hidden) return;
+    const screen=diagnosticScreen(), start=performance.now(), version=generation;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (version===generation && !document.hidden) record(screen,"input","ok",{ms:Math.round(performance.now()-start)});
+    }));
+  },true);
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes("longtask")) {
+    const observer = new PerformanceObserver(list=>{
+      if (!enabled || document.hidden) return;
+      const screen=diagnosticScreen();
+      for (const entry of list.getEntries()) record(screen,"long-task","ok",{ms:Math.round(entry.duration)});
+    });
+    observer.observe({type:"longtask"});
+  }
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes("resource")) {
+    const observer = new PerformanceObserver(list=>{
+      if (!enabled || document.hidden) return;
+      for (const entry of list.getEntries()) {
+        if(entry.duration<500 || !entry.name.startsWith(location.origin+"/") ||
+           !["script","css","link","img","audio"].includes(entry.initiatorType)) continue;
+        record(diagnosticScreen(),"resource","ok",{ms:Math.round(entry.duration)});
+      }
+    });
+    observer.observe({type:"resource"});
+  }
+  window.addEventListener("error",event=>{
+    if (enabled && event.target instanceof Element && event.target.matches("img,script,link[rel=stylesheet],audio"))
+      record(diagnosticScreen(),"resource","failed",{fault:"asset"});
+  },true);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void flush();
     else schedule();

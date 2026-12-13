@@ -13,6 +13,11 @@ const event=()=>({id:randomUUID(),session:randomUUID(),release:"local",at:Date.n
 test("reporting only accepts bounded, sanitized events",()=>{
   const e=event();
   assert.ok(validEvent(e));
+  const frame={...e,scene:{mix:[23,11,38],mood:"overcast",renderer:"webgl",waves:[20,95,90,200,50]},frames:35,late:2,worst:130};
+  assert.ok(validEvent(frame));
+  for(const scene of [{text:"note"},{mix:[31,1,1]},{waves:[1,2,3,4,"text"]},{mood:"unknown"},{location:[1,1]}])
+    assert.equal(validEvent({...frame,scene}),false);
+  assert.equal(validEvent({...frame,late:36}),false);
   for(const extras of [{url:"/secret"},{at:Date.now()-day-5},{session:"visitor"},{ms:Infinity},{sample:0},{screen:"user input"},{metric:"count",value:undefined}])assert.equal(validEvent({...e,...extras}),false);
 });
 test("local collector, report and incident share one durable, deduplicated SQLite store",async()=>{
@@ -38,6 +43,15 @@ test("local collector, report and incident share one durable, deduplicated SQLit
     assert.equal(summary.events,2);assert.equal(summary.sessions,1);assert.equal(summary.timings[0].p95,null);
     assert.deepEqual(summary.screenCoverage,[{release:"local",screen:"map",events:2,sessions:1,failures:0}]);
     const timeline=await (await fetch(root+"v1/incidents/"+incident)).json();assert.equal(timeline.timeline.length,2);
+    const window={...event(),style:"studio",scene:{mix:[23,11,38],renderer:"webgl"},frames:29,late:3,worst:108};
+    assert.equal((await post([window])).status,200);
+    const report=await (await fetch(root+"v1/summary?style=studio")).json();
+    assert.deepEqual(report.mapLog[0].scene,window.scene);
+    assert.equal(report.mapProfiles[0].late,3);
+    assert.equal(report.mapHealth[0].worstMs,108);
+    assert.equal((await (await fetch(root+"v1/summary?ocean=23&land=11&icons=38")).json()).events,1);
+    assert.equal((await (await fetch(root+"v1/summary?ocean=2")).json()).events,0);
+    assert.equal((await fetch(root+"v1/summary?icons=41")).status,400);
     assert.equal((await fetch(root+"v1/incidents/"+randomUUID())).status,404);
     assert.equal((await post([{...e,location:"private"}])).status,400);
     assert.equal((await fetch(root+"v1/errors",{headers:{origin:"https://elsewhere.example"}})).status,403);

@@ -219,6 +219,7 @@ function moveCardLine(row,index,duration) {
 }
 function showCardSection(tab, offset=0) {
   if (tab.getAttribute("aria-selected") === "true") return;
+  record("map","card-tab","ok",{metric:"count",value:Number(tab.dataset.index)+1});
   const card = $("#card");
   const active = card.querySelector('[role="tab"][aria-selected="true"]');
   const direction = Number(tab.dataset.index) > Number(active.dataset.index) ? 1 : -1;
@@ -613,7 +614,7 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.tourUpgrade !== undefined) {
     record("membership","open");
-    modal(`<h2>Upgrade to membership</h2><p><strong>$4.95 / month</strong></p>
+    modal(`<h2 data-plan-summary>Upgrade to membership</h2><p><strong>$4.95 / month</strong></p>
       <p>Subscriptions aren’t open yet. You can finish the tour and start exploring with the free guide.</p>
       <button class="primary" data-close>Back to plans</button>`);
     return;

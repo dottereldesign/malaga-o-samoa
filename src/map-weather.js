@@ -1,4 +1,5 @@
 import {icon} from "./icons.js";
+import {mapContext,record} from "./diagnostics.js";
 import {readPreference,writePreference} from "./preferences.js";
 import {towns,forecast} from "./island-forecast.js";
 import "./map-weather.css";
@@ -165,7 +166,7 @@ export function setupWeather(sky,frame) {
       if(i===2) custom[1]=Math.min(custom[1],custom[2]-5);
       render();
     };
-    input.onchange=save;
+    input.onchange=saveTuning;
   });
   for(const button of editor.querySelectorAll(".sky-modes button")) {
     button.onclick=()=>{
@@ -177,6 +178,10 @@ export function setupWeather(sky,frame) {
     };
   }
   const id=()=>live?"live":presets[index][0];
+  function saveTuning(){
+    save();
+    record("map","weather-tune");
+  }
   const town=()=>towns[frame.querySelector("#islands [aria-pressed=true]")?.dataset.island] || towns.Upolu;
   let point,loading=false,enabled,request=0,timer,rainReady=false;
   const visible=()=>enabled && !explore.hidden && !document.hidden && !document.querySelector("#app[data-intro]");
@@ -185,6 +190,7 @@ export function setupWeather(sky,frame) {
     // In Live, only override the particular sliders the visitor has touched.
     const values=base.map((v,i)=>edits[id()]?.[i] ?? Math.round(v/5)*5);
     const [cloud,size,sun,rain,speed]=values;
+    if(enabled) mapContext({mood,live,sky:[...values,...zoomValues().map(Math.round)]});
     layer.dataset.mood=mood;
     layer.style.setProperty("--cover",cloud/100);
     layer.style.setProperty("--cloud-size",size/100);
@@ -228,11 +234,15 @@ export function setupWeather(sky,frame) {
     loading=true;
     point=null;
     render();
+    const started=performance.now();
     const result=await forecast(town());
     if(token!==request) return;
     point=result;
     loading=false;
     render();
+    record("map",result?.cached || result?.reused?"forecast-cache":"forecast",
+      result ? result.cached?"stale":"ok" : navigator.onLine?"unavailable":"offline",
+      {ms:Math.round(performance.now()-started),...(!result?{fault:"network"}:{})});
     timer=setTimeout(refresh,result?Math.max(30000,result.time+3600000-Date.now()):600000);
   }
   function select(step) {
@@ -240,24 +250,25 @@ export function setupWeather(sky,frame) {
     index=(index+step+presets.length)%presets.length;
     live=false;
     save(); refresh(); render();
+    record("map","weather-scene");
   }
   $(".sky-picker button").onclick=()=>select(-1);
   $(".sky-picker button:nth-child(3)").onclick=()=>select(1);
-  liveButton.onclick=()=>{ live=!live; save(); refresh(); render(); };
+  liveButton.onclick=()=>{ live=!live; save(); refresh(); render(); record("map","weather-scene"); };
   inputs.forEach((input,i)=>{
     input.oninput=()=>{
       const overrides=edits[id()] ??= fields.map(()=>null);
       overrides[i]=input.valueAsNumber;
       render();
     };
-    input.onchange=save;
+    input.onchange=saveTuning;
   });
   $(".sky-reset").onclick=()=>{
     const effects=$("#sky-zoom").hidden;
     if(effects) delete edits[id()];
     else custom=null;
-    save();
     render();
+    saveTuning();
     (effects ? inputs[0] : zoomInputs[reduced.matches?1:0]).focus({preventScroll:true});
   };
   function close(focus=false) {

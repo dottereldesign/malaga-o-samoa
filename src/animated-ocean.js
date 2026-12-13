@@ -1,6 +1,8 @@
 import {DomUtil} from "leaflet";
 import {createSea} from "./wave-renderer.js";
 import {waveSettings} from "./wave-settings.js";
+import {isRecording,localDiagnostics,mapContext,record} from "./diagnostics.js";
+import {frameReport} from "./map-metrics.js";
 
 // Share one context when paging through the ten looks. Only the active
 // layer can own the canvas. Removed layers leave no timer or listener.
@@ -9,7 +11,7 @@ async function prepare(entry) {
   const images=await Promise.all(["spectrum","water-detail","coast-distance"].map(async name=>{
     const image=new Image();
     image.src=import.meta.env.BASE_URL+"assets/map-studio/ocean/"+name+".png";
-    await image.decode();
+    await image.decode().catch(()=>{throw Error("texture");});
     return image;
   }));
   const canvas=document.createElement("canvas");
@@ -33,6 +35,14 @@ export function animateSea(map,layer,look) {
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
   let timer, lastTick, elapsed=0, frame, width, height, context;
   let pixels=510000, late=0;
+  const active=()=>localDiagnostics && app.dataset.ocean==="sea-"+look.key;
+  const gaps=[];
+  let reportAfter=5000,started,ready=false;
+  function report() {
+    if(active() && gaps.length>=5) frameReport("wave-frames",gaps);
+    gaps.length=0;
+    started=undefined;
+  }
 
   // A bounded, slightly overscanned window into the Leaflet overlay. The
   // coordinates are in island widths from its centre, never screen space.
@@ -64,24 +74,40 @@ export function animateSea(map,layer,look) {
       else late=Math.max(0,late-1);
       if(late>9 && pixels>150000){
         pixels=Math.max(150000,pixels*.67);
+        if(active()) record("map","wave-scale","ok",{metric:"pixels",value:Math.round(pixels)});
         geometryDirty=true; late=0;
       }
       if(!geometryDirty || measure()){
+        if(isRecording() && speed && lastTick!=null && gap>0) {
+          started??=now;
+          gaps.push(gap);
+          if(now-started>=reportAfter || gaps.length>=1800) {
+            report();
+            reportAfter=30000;
+          }
+        }
         lastTick=speed ? now : null;
         controlsDirty=false;
         // Integrate the speed rather than multiplying the whole clock.
         // A mid-wave speed change should never jump to another phase.
         elapsed+=Math.min(gap,100)*speed/1000;
         if(!context.draw(look,frame,elapsed,width,height,settings.values)) {
-          settings.setUnavailable(true);
+          lost();
           return;
         }
         if(context.canvas.parentNode!==layer) layer.append(context.canvas);
+        if(!ready && active()) {
+          ready=true;
+          mapContext({renderer:speed?"webgl":"paused"});
+          record("map","wave-ready","ok",{ms:Math.round(performance.now()-loadStart)});
+        }
       }
     }
     if(speed) timer=requestAnimationFrame(paint);
   }
   function retune() {
+    report();
+    if(active() && context) mapContext({renderer:motion.matches || !settings.values.speed?"paused":"webgl"});
     controlsDirty=true;
     if(!running || motion.matches) sync();
     if(!running || !context || owner!==token) return;
@@ -98,17 +124,24 @@ export function animateSea(map,layer,look) {
     }
   }
   function pause(){
+    report();
     running=false;
     cancelAnimationFrame(timer);
     lastTick=null;
   }
-  function lost(){
+  function lost(error){
     // A frozen sea won't draw another frame to detect a lost context.
     if(owner!==token) return;
     pause();
+    if(active()) {
+      mapContext({renderer:"fallback"});
+      record("map",error?.type==="webglcontextlost" || ready?"wave-context":"wave-ready","failed",
+        {fault:error?.message==="texture"?"texture":error instanceof Error?"shader":"webgl"});
+    }
     context=null;
     settings.setUnavailable(true);
   }
+  let loadStart;
   async function sync(){
     if(stopped) return;
     const poster=motion.matches && !settings.customized;
@@ -120,20 +153,22 @@ export function animateSea(map,layer,look) {
     }
     if(running) return;
     running=true;
+    loadStart=performance.now();
+    if(!ready && active()) mapContext({renderer:"loading"});
     clearTimeout(releaseTimer);
     owner=token;
     const entry=renderer ??= {};
     try {
       context=await (entry.pending ??= prepare(entry));
-    } catch {
+    } catch(error) {
       if(renderer===entry) renderer=null;
-      if(!stopped) lost();
+      if(!stopped) lost(error);
       return;
     }
     if(stopped || !running || owner!==token) return;
     settings.setUnavailable(!context);
     if(!context) {
-      pause();
+      lost();
       return;
     }
     context.canvas.addEventListener("webglcontextlost",lost,{once:true});
@@ -147,6 +182,8 @@ export function animateSea(map,layer,look) {
   document.addEventListener("visibilitychange",sync);
   motion.addEventListener("change",retune);
   settings.addEventListener("input",retune);
+  function clearSample(){gaps.length=0;started=undefined;}
+  window.addEventListener("malaga:diagnostic-preference",clearSample);
   map.on("move resize",moved);
   sync();
   return ()=>{
@@ -157,6 +194,7 @@ export function animateSea(map,layer,look) {
     document.removeEventListener("visibilitychange",sync);
     motion.removeEventListener("change",retune);
     settings.removeEventListener("input",retune);
+    window.removeEventListener("malaga:diagnostic-preference",clearSample);
     context?.canvas.removeEventListener("webglcontextlost",lost);
     if(context?.canvas.parentNode===layer) context.canvas.remove();
     if(owner===token){
