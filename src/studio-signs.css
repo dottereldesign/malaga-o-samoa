@@ -112,15 +112,36 @@
 }
 [data-pins^="pin-sign-"] .map-cluster[data-digits="2"] > .cluster-face { font-size: 13px; }
 [data-pins^="pin-sign-"] .map-cluster[data-digits="3"] > .cluster-face { font-size: 10px; }
-[data-pins^="pin-sign-"] .map-cluster.chosen > .cluster-face::after {
-  inset: -3px;
-  border-radius: var(--pin-round);
+/* Reuse the sign's alpha so the rim follows every notch, post and hanger.
+   The face's drop shadow keeps this layer behind both artwork and counts. */
+[data-pins^="pin-sign-"] :is(.placepin,.map-cluster).chosen > .pin-face::after {
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: inherit;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 0 .65px #fffbd3) drop-shadow(0 0 .8px #ffdb79)
+          drop-shadow(0 0 1px #ffc452) drop-shadow(0 0 3px #ff850b);
+  opacity: .86;
+  animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-pins^="pin-sign-"] :is(.placepin,.map-cluster).chosen > .pin-face::after {
+    animation: sign-gold 1.6s ease-in-out;
+  }
   [data-pins="pin-sign-swing"] .placepin.chosen .pin-face {
     transform-origin: 50% 9%;
     animation: sign-settle .85s ease-in-out;
   }
+}
+@keyframes sign-gold {
+  0% { opacity: .1; }
+  29% { opacity: .82; }
+  40% { opacity: .6; }
+  55% { opacity: 1; }
+  100% { opacity: .86; }
 }
 @keyframes sign-settle {
   0% { rotate: 0deg; }
