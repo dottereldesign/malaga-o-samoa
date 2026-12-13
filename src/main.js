@@ -203,7 +203,11 @@ function selectPlace(p, fit = false) {
   if (fit) maps.fit(p.island);
 }
 const cardSections = [["details","Details"],["story","Story"],["visit","Info"]];
-function showCardSection(tab) {
+function slidePanel(panel, from, to, duration) {
+  const frame = x => ({transform:`translateX(${x}%)`,visibility:"visible"});
+  panel.animate([frame(from),frame(to)],{duration,easing:"cubic-bezier(.22,.75,.22,1)"});
+}
+function showCardSection(tab, offset=0) {
   if (tab.getAttribute("aria-selected") === "true") return;
   const card = $("#card");
   const active = card.querySelector('[role="tab"][aria-selected="true"]');
@@ -222,10 +226,68 @@ function showCardSection(tab) {
   }
   next.scrollTop = 0;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const timing = {duration:420,easing:"cubic-bezier(.22,.75,.22,1)"};
-  previous.animate([{transform:"translateX(0)",visibility:"visible"},
-    {transform:`translateX(${-direction*100}%)`,visibility:"visible"}],timing);
-  next.animate([{transform:`translateX(${direction*100}%)`},{transform:"translateX(0)"}],timing);
+  const duration = 420 - Math.abs(offset)*2;
+  slidePanel(previous,offset,-direction*100,duration);
+  slidePanel(next,offset+direction*100,0,duration);
+}
+
+function enableCardSwipe(pages) {
+  const panels = [...pages.children];
+  const tabs = pages.nextElementSibling.querySelectorAll("[role=tab]");
+  let drag;
+  pages.onpointerdown = event => {
+    if (!event.isPrimary || event.button!==0 || event.target.closest("button,a,input")) return;
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, time:event.timeStamp,
+      index:panels.findIndex(panel=>!panel.inert), width:pages.clientWidth};
+    pages.setPointerCapture(event.pointerId);
+  };
+  pages.onpointermove = event => {
+    if (event.pointerId!==drag?.id) return;
+    const dx = event.clientX-drag.x;
+    if (drag.offset==null) {
+      const dy = event.clientY-drag.y;
+      if (Math.max(Math.abs(dx),Math.abs(dy))<7) return;
+      if (Math.abs(dx)<=Math.abs(dy)) { drag=null; return; }
+      for (const panel of panels) panel.getAnimations().forEach(a=>a.cancel());
+    }
+    const direction = dx<0 ? 1 : -1;
+    const neighbor = panels[drag.index+direction];
+    if (drag.neighbor!==neighbor) {
+      if (drag.neighbor) clearPreview(drag.neighbor);
+      if (neighbor) neighbor.scrollTop=0;
+      drag.neighbor=neighbor;
+    }
+    // Resist pulling beyond Details or Info without wrapping the tab order.
+    const distance = Math.min(100,Math.abs(dx)*100/drag.width);
+    drag.offset = -direction*(neighbor ? distance : 10*distance/(distance+30));
+    panels[drag.index].style.transform = `translateX(${drag.offset}%)`;
+    if (neighbor) {
+      neighbor.style.visibility="visible";
+      neighbor.style.transform=`translateX(${drag.offset+direction*100}%)`;
+    }
+  };
+  function clearPreview(panel) {
+    panel.style.transform="";
+    panel.style.visibility="";
+  }
+  function release(event) {
+    if (event.pointerId!==drag?.id) return;
+    const {index,offset,neighbor,time,width}=drag;
+    drag=null;
+    if (offset==null) return;
+    clearPreview(panels[index]);
+    if (neighbor) clearPreview(neighbor);
+    const direction = offset<0 ? 1 : -1;
+    const distance = Math.abs(offset)*width/100;
+    const flick = distance>=28 && distance>0.5*(event.timeStamp-time);
+    if (event.type==="pointerup" && neighbor && (Math.abs(offset)>=25 || flick)) {
+      showCardSection(tabs[index+direction],offset);
+    } else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      slidePanel(panels[index],offset,0,280);
+      if (neighbor) slidePanel(neighbor,offset+direction*100,direction*100,280);
+    }
+  }
+  pages.onpointerup = pages.onpointercancel = pages.onlostpointercapture = release;
 }
 $("#card").addEventListener("keydown",event => {
   const button = event.target.closest("[role=tab]");
@@ -275,6 +337,7 @@ function renderCard() {
     ${cardSections.map(([key,label],i) => `<button role="tab" data-index="${i}" id="tab-${key}" data-detail="${key}"
       aria-controls="panel-${key}" aria-selected="${i===0}" tabindex="${i===0 ? 0 : -1}">${label}</button>`).join("")}
   </div>`;
+  enableCardSwipe($("#card .card-pages"));
   $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
 }
 function updateNav() {

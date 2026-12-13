@@ -318,6 +318,8 @@ dialog,
   --edge: clamp(14px, 5cqw, 21px);
 }
 .card-pages { position: relative; overflow: clip; }
+.card-pages, .card-panel, .card-copy { touch-action: pan-y pinch-zoom; }
+.card-pages { user-select: none; -webkit-user-select: none; }
 .card-panel {
   position: absolute;
   inset: 0;

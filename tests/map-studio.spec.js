@@ -122,6 +122,45 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.every(el=>!el.getAnimations().length))).toBe(true);
 });
 
+test("Map studio follows card swipes, snaps back and allows vertical reading", async ({page,browserName}) => {
+  test.skip(browserName!=="chromium","Touch injection uses CDP");
+  await page.goto("./");
+  await enterGuide(page);
+  await findPlace(page,"Papapapaitai Falls");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const box = await page.locator(".card-pages").boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const send = (type,x=0,y=0) => touch.send("Input.dispatchTouchEvent", {
+    type, touchPoints: type==="touchEnd" ? [] : [{id:1,x:box.x+box.width/2+x,y:box.y+box.height*.65+y}],
+  });
+  const active = page.locator("#card [aria-selected=true]");
+  async function swipe(dx,expected) {
+    await send("touchStart");
+    await send("touchMove",dx);
+    if (expected==="Story" && dx<0) {
+      await expect.poll(async()=>Math.round((await page.locator("#panel-details").boundingBox()).x-box.x)).toBe(dx);
+      expect((await page.locator("#panel-story").boundingBox()).x).toBeCloseTo(box.x+box.width+dx,0);
+    }
+    await send("touchEnd");
+    await expect(active).toHaveText(expected);
+    await expect.poll(()=>page.locator(".card-pages").evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+  }
+  await swipe(120,"Details");
+  await swipe(-18,"Details");
+  await swipe(-130,"Story");
+  const story = page.locator("#panel-story");
+  await story.evaluate(el=>el.querySelector("p").style.minHeight="600px");
+  await send("touchStart");
+  for(let i=1;i<=6;i++) await send("touchMove",i,-15*i);
+  await send("touchEnd");
+  await expect.poll(()=>story.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  await expect(active).toHaveText("Story");
+  await swipe(-130,"Info");
+  await swipe(-120,"Info");
+  await swipe(130,"Story");
+  await swipe(130,"Details");
+});
+
 test("Map studio slides one island highlight independently of the marker style", async ({page}) => {
   await page.goto("./");
   await enterGuide(page);
