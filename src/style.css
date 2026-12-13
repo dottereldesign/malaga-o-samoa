@@ -330,7 +330,6 @@ dialog,
 .card-panel[inert] { visibility: hidden; }
 .card-reading { overflow-y: auto; top: 16px; padding-top: 6px; }
 .card-reading:focus-visible { outline-offset: -4px; }
-.card-reading h3 { margin: 0 0 8px; font-size: 21px; line-height: 1.15; }
 .card-reading p { margin: 0; font: 400 .93rem/1.55 var(--sans); }
 .card-tabs {
   position: relative;

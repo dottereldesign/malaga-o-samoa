@@ -90,6 +90,8 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   const card = page.locator("#card");
   const panel = page.getByRole("tabpanel");
   await expect(tabs).toHaveText(["Details","Story","Info"]);
+  await expect(card.locator("#panel-details h2")).toHaveText("Papapapaitai Falls");
+  await expect(card.locator(".card-reading > p:first-child")).toHaveCount(2);
   await expect(panel).toContainText("Tiavi highlands");
   const initial = await card.boundingBox();
   const row = await page.locator(".card-tabs").boundingBox();

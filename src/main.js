@@ -331,7 +331,7 @@ function renderCard() {
     ${cardSaveButton(has)}</div>
     <small class="location">${p.region}</small><p>${p.intro}</p></div></div>
   ${cardSections.slice(1).map(([key]) => `<div class="card-panel card-reading" id="panel-${key}" role="tabpanel"
-    aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><h3>${p.name}</h3><p>${p[key]}</p></div>`).join("")}
+    aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><p>${p[key]}</p></div>`).join("")}
   </div>
   <div class="card-tabs" role="tablist" aria-label="${p.name}">
     ${cardSections.map(([key,label],i) => `<button role="tab" data-index="${i}" id="tab-${key}" data-detail="${key}"
