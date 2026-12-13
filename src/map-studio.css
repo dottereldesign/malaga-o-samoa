@@ -44,7 +44,7 @@
 @container (max-height: 540px) { .studio-sky { visibility: hidden; } }
 
 /* Keep the entire map visible while comparing layers. */
-.studio-toolbar, .studio-looks, #app[data-map-style="studio"] #islands {
+.studio-toolbar, .studio-looks {
   color: #153e38;
   background: #fffdf5fa;
   border: 1px solid #ffffffdc;
@@ -127,18 +127,6 @@
   width: 54px;
   min-height: 52px;
   font: 650 10px/1.1 var(--sans);
-}
-#app[data-map-style="studio"] #islands {
-  padding: 3px;
-  min-height: 44px;
-  border-radius: 24px;
-}
-#app[data-map-style="studio"] #islands button {
-  min-width: clamp(68px,21cqw,94px);
-  font-size: 14px;
-}
-#app[data-map-style="studio"] #islands button[aria-pressed=true] {
-  color: #fffdf5; background: #093f36;
 }
 #app[data-map-style="studio"] .map-actions {
   right: 12px;
@@ -353,4 +341,9 @@
   .studio-pager button { min-height: 40px; }
   .studio-looks, #app[data-map-style="studio"] :is(.island-controls,.map-actions) { bottom: 6px; }
   #explore[data-card-open] .studio-toolbar { display: none; }
+}
+
+@container (max-width: 364px) {
+  #app[data-map-style="studio"] .studio-looks { left: 5px; width: 45px; }
+  #app[data-map-style="studio"] .map-actions { right: 5px; }
 }

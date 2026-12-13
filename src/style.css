@@ -169,12 +169,45 @@ header {
 #map-icon-picker output { font: 600 12px var(--sans); font-variant-numeric: tabular-nums; }
 .map-picker-label { margin-inline-end: 6px; color: #52665c; font: 500 11px/1.2 var(--sans); }
 #islands {
-  display: flex; gap: 2px; padding: 3px; background: #eef0f3; color: #55616a;
-  border-radius: 9px; box-shadow: 0 2px 8px #13274840;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: clamp(168px, 50cqw, 204px);
+  padding: 3px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px #13274840;
 }
-#islands button { min-width: 72px; padding: 7px 10px; border-radius: inherit; color: inherit; font: 650 12px/1.3 var(--serif); }
-#islands [aria-pressed="true"] { background: #ba1025; color: white; }
-#islands button:focus-visible { outline-offset: -3px; }
+#islands::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: inherit;
+  background: #000;
+  pointer-events: none;
+}
+#islands:has(button:last-child[aria-pressed=true])::before { transform: translateX(100%); }
+#islands button {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: 650 14px/1.3 var(--serif);
+  /* Invert each letter as the sliding black pill passes underneath. */
+  color: #fff;
+  mix-blend-mode: difference;
+}
+#islands button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) {
+  #islands::before { transition: transform 500ms cubic-bezier(.22,.8,.25,1); }
+}
+@media (forced-colors: active) {
+  #islands button { mix-blend-mode: normal; }
+  #islands button[aria-pressed=true] { text-decoration: underline; }
+}
 .service-credit { padding: 4px 0; color: var(--emerald); text-decoration: underline; font: 500 12px/1.4 var(--sans); }
 .leaflet-marker-icon:is(.placepin, .map-cluster) {
   display: grid;

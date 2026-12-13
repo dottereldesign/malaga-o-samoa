@@ -43,7 +43,7 @@ The locally bundled cartography uses the Samoa polygons in **Natural Earth 1:10m
 
 Map studio starts with Reef shelf (13), Sunlit canopy (01) and Split cedar (37) unless you’ve saved another selection. The arrows cycle independently through 30 oceans, 20 maps and 40 icon sets. Tap a layer name to see its previews, or open **Looks** to apply a coordinated set. **Illustrated** contains 01–10 and **Natural** contains 11–20. **Ocean → Animated** adds 21–30. Under **Icons**, **Signs** contains 21–30 and **Timber** contains 31–40. Settings → Original maps retains Watercolour Relief, Kingdom Hexes and Golden Hour, with separate preferences for the two relief maps.
 
-The arrows beside the island switch preview ten timber finishes without changing the pins. Each Timber marker set starts with matching wood. The guide remembers your most recent manual pairing. Tap a place and use **Details**, **Story** and **Info** on its card. The widest zoom fits both islands in the space above the card.
+The island switch keeps the same black and white design across all map styles. Tap a place and use **Details**, **Story** and **Info** on its card. The widest zoom fits both islands in the space above the card.
 
 Natural uses Mapzen elevations, the geoBoundaries coastline and [ESA WorldCover land cover and Sentinel-2 composites](https://esa-worldcover.org/en/data-access) to render the islands. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sunlight, waves, water colours and weather are artistic interpretations.
 

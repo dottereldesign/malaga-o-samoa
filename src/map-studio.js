@@ -6,7 +6,6 @@ import {STUDIO_OCEANS} from "./studio-ocean-catalog.js";
 import {studioMarker} from "./studio-markers.js";
 import {setupWaveEditor} from "./wave-editor.js";
 import "./map-studio.css";
-import "./island-switch.css";
 
 const layers = [
   {key:"ocean", title:"Ocean", items:STUDIO_OCEANS, defaultId:"sea-reef"},
@@ -64,38 +63,6 @@ function sample({ocean,land,pins}, key) {
   </span>`;
 }
 
-function setupSwitch(announce) {
-  const buttons = document.querySelectorAll(".timber-step");
-  const switcher = document.getElementById("islands");
-  const timber = STUDIO_MARKERS.slice(30,40);
-  const key = "malaga-studio-switch";
-  let pins, finish;
-  function paint() {
-    if (finish) switcher.dataset.timber = finish.id.slice("pin-sign-".length);
-    else delete switcher.dataset.timber;
-  }
-  for (const [i,button] of buttons.entries()) {
-    button.innerHTML = icon(i ? "chevronRight" : "chevronLeft",18);
-    button.onclick = () => {
-      const from = finish ? timber.indexOf(finish) : i ? -1 : 0;
-      const index = (from+(i ? 1 : -1)+timber.length)%timber.length;
-      finish = timber[index];
-      writePreference(key,pins.id+"|"+finish.id);
-      paint();
-      announce(number(index)+" / 10 · "+finish.name);
-    };
-  }
-  return (enabled,markers) => {
-    for (const button of buttons) button.hidden = !enabled;
-    if (markers !== pins) {
-      pins = markers;
-      const saved = readPreference(key);
-      finish = timber.find(item => saved === pins.id+"|"+item.id) ?? timber.find(item => item === pins);
-    }
-    paint();
-  };
-}
-
 export function setupStudio(settings, onChange) {
   const toolbar = document.querySelector(".studio-toolbar");
   const feedback = document.querySelector(".studio-feedback");
@@ -111,7 +78,6 @@ export function setupStudio(settings, onChange) {
   const collections = dialog.querySelector(".studio-collections");
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
-  const renderSwitch = setupSwitch(announce);
   let renderWaves;
   let category, hideName, sharedCollection;
   const extraCollection = {};
@@ -249,7 +215,6 @@ export function setupStudio(settings, onChange) {
   }
 
   function render(enabled) {
-    renderSwitch(enabled,chosen.pins);
     const look = enabled && chosen.ocean.waves;
     if (look && !renderWaves) renderWaves = setupWaveEditor();
     renderWaves?.(look);

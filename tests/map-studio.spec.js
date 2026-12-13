@@ -111,33 +111,25 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.every(el=>!el.getAnimations().length))).toBe(true);
 });
 
-test("Map studio previews ten island switches and matches timber markers", async ({page}) => {
+test("Map studio slides one island highlight independently of the marker style", async ({page}) => {
   await page.goto("./");
   await enterGuide(page);
   const board = page.locator("#islands");
-  const next = page.locator(".timber-step").last();
-  await expect(board).toHaveAttribute("data-timber","split");
-  const woods = new Set();
-  for (let i=0;i<10;i++) {
-    await next.click();
-    woods.add(await board.evaluate(async el=>{
-      const image=new Image();
-      image.src=getComputedStyle(el).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
-      await image.decode();
-      return image.src;
-    }));
-  }
-  expect(woods.size).toBe(10);
-  expect(await selection(page)).toEqual(["Reef shelf","Sunlit canopy","Split cedar"]);
-  await page.locator(".timber-step").first().click();
-  await expect(board).toHaveAttribute("data-timber","koa");
-  await page.reload();
-  await enterGuide(page);
-  await expect(board).toHaveAttribute("data-timber","koa");
+  const buttons = board.locator("button");
+  await expect(buttons).toHaveCount(2);
+  await expect(board).toHaveCSS("background-color","rgb(255, 255, 255)");
+  const offset = () => board.evaluate(el=>new DOMMatrix(getComputedStyle(el,"::before").transform).m41);
+  const width = (await buttons.first().boundingBox()).width;
+  expect(await offset()).toBeCloseTo(width,1);
   await controls(page,"pins").last().click();
-  await expect(board).toHaveAttribute("data-timber","charcoal");
-  await board.locator("button").first().click();
-  await expect(board.locator("button").first()).toHaveAttribute("aria-pressed","true");
+  await expect(board).toHaveCSS("background-image","none");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await buttons.first().click();
+  await expect(buttons.first()).toHaveAttribute("aria-pressed","true");
+  await expect.poll(offset).toBe(0);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await buttons.last().click();
+  expect(await offset()).toBeCloseTo(width,1);
 });
 
 test("Map studio cycles three independent layers, preserving a selected place and camera", async ({page}) => {
