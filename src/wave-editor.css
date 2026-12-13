@@ -1,4 +1,4 @@
-.wave-open {
+:is(.wave-open,.weather-open) {
   position: absolute;
   z-index: 600;
   bottom: 72px;
@@ -17,7 +17,7 @@
   font: 650 10px/1.1 var(--sans);
   box-shadow: 0 2px 4px #021e3219, 0 7px 22px #021e322b;
 }
-.wave-open[data-custom]::after {
+:is(.wave-open,.weather-open)[data-custom]::after {
   content: "";
   position: absolute;
   top: 6px; right: 6px;
@@ -25,9 +25,9 @@
   border-radius: 50%;
   background: var(--emerald);
 }
-#explore[data-tuning] :is(.wave-open,.studio-looks,.island-controls,.map-actions),
+#explore[data-tuning] :is(:is(.wave-open,.weather-open),.studio-looks,.island-controls,.map-actions),
 #explore[data-tuning] #card { visibility: hidden; transition: none; }
-#wave-editor {
+:is(#wave-editor,#weather-editor) {
   position: absolute;
   z-index: 5;
   inset: auto 10px 10px;
@@ -99,30 +99,30 @@
   box-shadow: 0 1px 4px #073d3733;
 }
 @media (hover:hover) {
-  .wave-open:hover { background: #e1eee6; }
+  :is(.wave-open,.weather-open):hover { background: #e1eee6; }
   .wave-heading .wave-done:hover { background: #00664c; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wave-reduced:has(+ .wave-error[hidden]) { display: block; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #wave-editor { animation: wave-slide .38s cubic-bezier(.22,.75,.22,1); }
+  :is(#wave-editor,#weather-editor) { animation: wave-slide .38s cubic-bezier(.22,.75,.22,1); }
   @keyframes wave-slide { from { transform: translateY(100%); opacity: 0; } }
 }
 @container (max-width: 350px) {
-  .wave-open { left: 6px; width: 45px; }
-  #wave-editor { inset-inline: 6px; padding-inline: 11px; }
+  :is(.wave-open,.weather-open) { left: 6px; width: 45px; }
+  :is(#wave-editor,#weather-editor) { inset-inline: 6px; padding-inline: 11px; }
   .wave-row { font-size: 12px; gap: 6px; }
   .wave-heading h2 { font-size: 17px; }
 }
 @container (max-height: 530px) {
-  .wave-open { bottom: 64px; }
-  #wave-editor { bottom: 6px; padding-block: 2px 5px; }
+  :is(.wave-open,.weather-open) { bottom: 64px; }
+  :is(#wave-editor,#weather-editor) { bottom: 6px; padding-block: 2px 5px; }
   .wave-row { min-height: 36px; }
   .wave-row input { height: 36px; }
 }
 @container (max-height: 365px) {
-  #wave-editor { left: auto; width: min(62%,280px); padding-inline: 10px; max-height: calc(100% - 68px); }
+  :is(#wave-editor,#weather-editor) { left: auto; width: min(62%,280px); padding-inline: 10px; max-height: calc(100% - 68px); }
   .wave-heading { gap: 2px; min-height: 40px; }
   .wave-heading h2 { font-size: 16px; }
   .wave-heading svg { display: none; }

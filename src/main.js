@@ -501,6 +501,8 @@ function results() {
 }
 const creditGroups = () => [
   ["Map & visitor services", [
+    ["MET Norway · Locationforecast", "https://api.met.no/weatherapi/locationforecast/2.0/documentation",
+      `Weather forecasts adapted into animated scenes · ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`],
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
     ["Map studio & Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
       "© OpenStreetMap contributors · ODbL 1.0"],

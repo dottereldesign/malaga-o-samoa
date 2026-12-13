@@ -8,6 +8,7 @@ import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 import { oceanLayer } from "./ocean.js";
 import { studioOceanLayer } from "./studio-oceans.js";
+import {setupWeather} from "./map-weather.js";
 import { studioMarker } from "./studio-markers.js";
 import { STUDIO_LANDS } from "./studio-lands.js";
 
@@ -99,6 +100,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   sky.style.zIndex = "450";
   sky.style.pointerEvents = "none";
   sky.append(frame.querySelector(".map-atmosphere"));
+  const weather = setupWeather(sky,frame);
   function positionSky() {
     if (sky.hidden || map.getZoom() === undefined) return;
     L.DomUtil.setPosition(sky, map.containerPointToLayerPoint([0, 0]));
@@ -145,7 +147,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     reliefEnabled = next.style === "watercolour" || next.style === "golden-hour";
     syncDetail();
-    sky.hidden = next.style !== "golden-hour";
+    sky.hidden = !["studio","golden-hour"].includes(next.style);
+    weather(next.style==="studio");
     sizeSky();
     positionSky();
   }

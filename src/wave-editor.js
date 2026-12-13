@@ -96,7 +96,7 @@ export function setupWaveEditor() {
     current = look && waveSettings(look);
     open.hidden = !current;
     if (!current) {
-      close();
+      if (!editor.hidden) close();
       return;
     }
     title.textContent = look.name;
