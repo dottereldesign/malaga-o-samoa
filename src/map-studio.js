@@ -8,8 +8,8 @@ import "./map-studio.css";
 
 const layers = [
   {key:"ocean", title:"Ocean", items:STUDIO_OCEANS, defaultId:"sea-reef"},
-  {key:"land", title:"Map", items:STUDIO_LANDS, defaultId:"land-mist"},
-  {key:"pins", title:"Icons", items:STUDIO_MARKERS, defaultId:"pin-teak"},
+  {key:"land", title:"Map", items:STUDIO_LANDS, defaultId:"land-canopy"},
+  {key:"pins", title:"Icons", items:STUDIO_MARKERS, defaultId:"pin-sign-split"},
 ];
 // Looks are curated combinations. The independent layer galleries can
 // include extra finishes without changing a traveller's saved mix.
@@ -56,8 +56,8 @@ const gull = `<svg width="18" height="23" viewBox="0 0 18 23" fill="currentColor
 function sample({ocean,land,pins}, key) {
   const face = type => `<span class="placepin"><span class="pin-face">${studioMarker(type,pins.id)}</span></span>`;
   const detail = key === "pins" ? face("Beach") + face("Freshwater pool") : key === "looks" ? face("Beach") : "";
-  return `<span class="studio-sample" aria-hidden="true" style="background-color:${ocean.color};background-image:url('${ocean.thumb}')">
-    ${key !== "ocean" ? `<img src="${land.thumb}" alt="" decoding="async">` : ""}
+  return `<span class="studio-sample${ocean.waves ? " wave-preview" : ""}" aria-hidden="true" style="background-color:${ocean.color};background-image:url('${ocean.thumb}')">
+    ${key !== "ocean" || ocean.waves ? `<img src="${land.thumb}" alt="" decoding="async">` : ""}
     ${detail ? `<span class="marker-preview" data-pins="${pins.id}">${detail}</span>` : ""}
   </span>`;
 }
@@ -77,7 +77,8 @@ export function setupStudio(settings, onChange) {
   const collections = dialog.querySelector(".studio-collections");
   const grid = dialog.querySelector(".studio-grid");
   const chosen = {};
-  let category, hideName, sharedCollection, iconCollection;
+  let category, hideName, sharedCollection;
+  const extraCollection = {};
   for (const {key,items,defaultId} of layers) {
     const saved = readPreference(preference(key));
     chosen[key] = items.find(item => item.id === saved) ?? items.find(item => item.id === defaultId);
@@ -114,12 +115,14 @@ export function setupStudio(settings, onChange) {
 
   function showCollection(index) {
     const {key,items} = category;
-    // Remember icon-only pages separately so the other tabs stay on
-    // the last shared collection while comparing signs and timber.
+    // Animated water and sign collections are specific to their layers.
     if (index < sharedCollections) sharedCollection = index;
-    if (key === "pins") iconCollection = index >= sharedCollections ? index : null;
+    extraCollection[key] = index >= sharedCollections ? index : null;
     for (const [i,button] of [...collections.children].entries()) {
       button.hidden = i * collectionSize >= items.length;
+      if (i === sharedCollections) {
+        button.querySelector("span").textContent = key === "ocean" ? "Animated" : "Signs";
+      }
       button.setAttribute("aria-pressed",i === index);
     }
     grid.dataset.layer = key;
@@ -151,9 +154,11 @@ export function setupStudio(settings, onChange) {
     if (!dialog.open) {
       // Open the gallery at the current style. Once open, keep the same
       // collection across tabs even when the traveller has mixed styles.
-      const pinsIndex = Math.floor(STUDIO_MARKERS.indexOf(chosen.pins) / collectionSize);
-      iconCollection = pinsIndex >= sharedCollections ? pinsIndex : null;
-      const useMix = category.key === "looks" || (category.key === "pins" && iconCollection !== null);
+      for (const {key,items} of layers) {
+        const index = Math.floor(items.indexOf(chosen[key]) / collectionSize);
+        extraCollection[key] = index >= sharedCollections ? index : null;
+      }
+      const useMix = category.key === "looks" || extraCollection[category.key] != null;
       sharedCollection = (useMix ? layers : [category]).some(({key,items}) => {
         const index = items.indexOf(chosen[key]);
         return index >= collectionSize && index < looks.length;
@@ -164,7 +169,7 @@ export function setupStudio(settings, onChange) {
       trigger.focus({preventScroll:true});
       dialog.showModal();
     }
-    showCollection(category.key === "pins" ? iconCollection ?? sharedCollection : sharedCollection);
+    showCollection(extraCollection[category.key] ?? sharedCollection);
     tabs.children[categoryIndex].focus({preventScroll:true});
   }
 

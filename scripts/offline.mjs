@@ -14,8 +14,8 @@ const groups = {core: [], art: [], water: [], atmosphere: [], radio: [], studio:
 // Include the default map, its offshore water and shimmer, plus the
 // original fallback artwork for interrupted optional style downloads.
 const coreStudio = new Set([
-  "land/mist.webp", "ocean/reef.webp", "ocean/offshore-reef.webp", "ocean/light-spindrift.webp",
-  "land/thumbs/mist.webp", "ocean/thumbs/reef.webp",
+  "ocean/reef.webp", "ocean/offshore-reef.webp", "ocean/light-spindrift.webp",
+  "land/thumbs/canopy.webp", "ocean/thumbs/reef.webp",
   "land/canopy.webp", "ocean/sunwake.webp", "ocean/light-sparkle.webp",
 ]);
 for (const name of (await readdir(dist, {recursive: true})).sort()) {

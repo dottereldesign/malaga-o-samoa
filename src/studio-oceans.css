@@ -55,6 +55,22 @@
   visibility: hidden;
 }
 .studio-natural.ready::before { visibility: visible; }
+.studio-motion { isolation: isolate; }
+.studio-motion::before { z-index: -1; }
+.leaflet-container .studio-natural.studio-motion img {
+  width: 150%;
+  height: 375%;
+  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent),
+    linear-gradient(transparent, black 8% 92%, transparent);
+  mask-composite: intersect;
+}
+.studio-motion canvas {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+}
+.studio-motion:has(canvas)::after { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .studio-natural img { transition: opacity 190ms ease-out; }
   .studio-natural.ready::after {

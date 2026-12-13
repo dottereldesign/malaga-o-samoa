@@ -1073,6 +1073,12 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
   background-size: cover;
   background-repeat: no-repeat;
 }
+#app[data-map-style="studio"][data-wave-ocean] .tour-map-camera::before {
+  width: 150%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  mask-image: linear-gradient(transparent, black 10% 90%, transparent);
+}
 #app[data-map-style]:not([data-map-style="kingdom"]) :is(.island-name, .tour-island) {
   color: var(--island-ink);
   text-shadow: 0 1px 3px var(--island-halo);

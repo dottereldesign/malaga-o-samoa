@@ -50,6 +50,7 @@ export function setupMapAppearance(settings, onChange) {
     app.dataset.mapStyle = next.style;
     app.dataset.ocean = next.ocean ?? "";
     app.toggleAttribute("data-natural-ocean", studioEnabled && studio.chosen.ocean.natural);
+    app.toggleAttribute("data-wave-ocean", studioEnabled && !!studio.chosen.ocean.waves);
     app.dataset.land = studioEnabled ? land.id : "";
     app.dataset.pins = next.pins || "";
     app.style.setProperty("--pin-ink", pins.ink);

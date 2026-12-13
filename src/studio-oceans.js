@@ -39,6 +39,7 @@ const Seascape = L.ImageOverlay.extend({
   _initImage() {
     const ocean = this.options.ocean;
     const el = this._image = L.DomUtil.create("div", "studio-surface studio-natural");
+    if (ocean.waves) el.classList.add("studio-motion");
     if (this._zoomAnimated) el.classList.add("leaflet-zoom-animated");
     const image = L.DomUtil.create("img", "", el);
     el.style.setProperty("--offshore", `url("${ocean.offshore}")`);
@@ -61,10 +62,19 @@ const Seascape = L.ImageOverlay.extend({
       if (el !== this._image) return;
       el.classList.add("ready");
       this.fire("load");
+      if (ocean.waves && el === this._image) {
+        // The still is immediately usable even with reduced motion, no
+        // graphics context or a partial offline pack.
+        import("./animated-ocean.js").then(({animateSea})=>{
+          if (el === this._image) this.stopWaves = animateSea(this._map,el,ocean.waves);
+        }).catch(()=>{ /* Keep the registered poster if the module is offline. */ });
+      }
     };
     image.src = this._url;
   },
   onRemove() {
+    this.stopWaves?.();
+    this.stopWaves = null;
     const image = this._image.firstElementChild;
     image.onload = image.onerror = null;
     image.removeAttribute("src");

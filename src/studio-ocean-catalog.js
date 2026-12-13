@@ -1,3 +1,5 @@
+import {waveLooks} from "./wave-looks.js";
+
 const directory = import.meta.env.BASE_URL + "assets/map-studio/ocean/";
 
 // The ink follows the luminance of the water at the two island labels.
@@ -23,7 +25,10 @@ export const STUDIO_OCEANS = [
   ["copper", "Copper dusk", "#573e41"],
   ["twilight", "Afterglow", "#655881"],
   ["midnight", "Moon passage", "#081d3f"],
-].map(entry => ocean(entry, true)));
+].map(entry => ocean(entry, true)), waveLooks.map(waves => ({
+  ...ocean([waves.key,waves.name,waves.color,waves.effects[0] > 0.5],true),
+  waves,
+})));
 
 function ocean([key, name, color, light], natural) {
   return {

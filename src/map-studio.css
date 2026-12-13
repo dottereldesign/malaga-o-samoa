@@ -315,6 +315,11 @@
 .marker-preview .placepin { display: grid; place-items: center; width: 36px; height: 36px; }
 .studio-grid[data-layer="looks"] .marker-preview { transform: translate(20%,20%) scale(.62); }
 .studio-grid[data-layer="pins"] .studio-sample > img { object-fit: cover; transform: scale(1.4); }
+.studio-sample.wave-preview { background-size: 110% auto; background-repeat: no-repeat; }
+.studio-sample.wave-preview > img,
+.studio-grid[data-layer="pins"] .wave-preview > img {
+  height: auto; top: 50%; transform: translateY(-50%);
+}
 .studio-check {
   display: grid; place-items: center;
   position: absolute; top: 7px; right: 7px;
