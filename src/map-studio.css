@@ -44,6 +44,11 @@
 @container (max-height: 540px) { .studio-sky { visibility: hidden; } }
 
 /* Keep the entire map visible while comparing layers. */
+/* Keep the toolbar's measured height so previewing a look doesn't change zoom limits. */
+#atlas[data-preview] :is(.studio-toolbar,.studio-feedback,.studio-looks,.wave-open,.weather-open,#ocean-picker) {
+  visibility: hidden;
+}
+#atlas[data-preview] #map-icon-picker { display: none; }
 .studio-toolbar, .studio-looks {
   color: #153e38;
   background: #fffdf5fa;

@@ -36,6 +36,8 @@ import {
   Luggage,
   CalendarDays,
   GripVertical,
+  Eye,
+  EyeOff,
 } from "lucide";
 const shapes = {
   map: MapIcon,
@@ -74,6 +76,8 @@ const shapes = {
   luggage: Luggage,
   calendar: CalendarDays,
   grip: GripVertical,
+  eye: Eye,
+  eyeOff: EyeOff,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 const markup = new Map();

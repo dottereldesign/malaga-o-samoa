@@ -9,6 +9,16 @@ export function setupMapAppearance(settings, onChange) {
   const choices = [...settings.querySelectorAll('[name="map-appearance"]')];
   const select = settings.querySelector("#ocean-choice");
   const picker = document.getElementById("ocean-picker");
+  const atlas = document.getElementById("atlas");
+  const tools = document.getElementById("toggle-map-tools");
+  function setPreview(preview) {
+    atlas.toggleAttribute("data-preview",preview);
+    tools.innerHTML = icon(preview ? "eyeOff" : "eye",22);
+    tools.title = preview ? "Show map design controls" : "Hide map design controls";
+    tools.setAttribute("aria-label",tools.title);
+  }
+  setPreview(false);
+  tools.onclick = () => setPreview(!atlas.hasAttribute("data-preview"));
   const tour = document.querySelector(".tour-map-camera img");
   const preference = "malaga-map-appearance";
   const collectionKey = "malaga-map-collection";

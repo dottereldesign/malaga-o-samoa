@@ -326,7 +326,7 @@ test.describe("touch map controls", () => {
   test("pinch zoom works with stacked icon controls", async ({ page, context }) => {
     await page.goto("./");
     await enterGuide(page);
-    await expect(page.locator(".map-actions svg")).toHaveCount(2);
+    await expect(page.locator(".map-actions svg")).toHaveCount(3);
     const filter = page.locator("#activity-filter"), locate = page.locator("#locate");
     await expect(filter).toHaveAccessibleName("Filter places");
     await expect(locate).toHaveAccessibleName(/Show location/);

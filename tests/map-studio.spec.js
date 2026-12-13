@@ -51,6 +51,31 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and respects
   expect(await selection(page)).toEqual(["Reef break","Rainforest","Coir loop"]);
 });
 
+test("Map preview hides only design tools and keeps the same view and effects", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await waitForMap(page);
+  const eye=page.locator("#toggle-map-tools");
+  const land=page.locator("#map .leaflet-image-layer");
+  const before=await land.boundingBox();
+  const mix=await selection(page);
+  const tools=page.locator(".studio-toolbar,.weather-open,.wave-open,.studio-looks");
+  await expect(tools).toHaveCount(4);
+  await expect(eye).toHaveAccessibleName("Hide map design controls");
+  expect((await eye.boundingBox()).y).toBeLessThan((await page.locator("#activity-filter").boundingBox()).y);
+  await eye.click();
+  await expect(eye).toHaveAccessibleName("Show map design controls");
+  for (const tool of await tools.all()) await expect(tool).toBeHidden();
+  for (const selector of ["#activity-filter","#locate","#islands",".weather-layer",".studio-surface"]) {
+    await expect(page.locator(selector)).toBeVisible();
+  }
+  expect(await land.boundingBox()).toEqual(before);
+  await eye.click();
+  for (const tool of await tools.all()) await expect(tool).toBeVisible();
+  expect(await selection(page)).toEqual(mix);
+  expect(await land.boundingBox()).toEqual(before);
+});
+
 test("Clouds expand as they fade and return to their original size on zoom out", async ({page}) => {
   await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
   await page.goto("./");
