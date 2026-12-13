@@ -11,6 +11,7 @@ import { mapClusters } from "./map-clusters.js";
 import { oceanLayer } from "./ocean.js";
 import { studioOceanLayer } from "./studio-oceans.js";
 import {setupWeather} from "./map-weather.js";
+import {setupCamera} from "./map-camera.js";
 import { studioMarker } from "./studio-markers.js";
 import { STUDIO_LANDS } from "./studio-lands.js";
 
@@ -18,6 +19,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   // Leaflet checks the destination against maxBounds before it emits any
   // zoom events. Use the destination scale for the canvas padding too.
   const GuideMap = L.Map.extend({
+    // Adjust only the distance ratio supplied by Leaflet's pinch handler.
+    // Its midpoint tracking and two-finger panning remain native.
+    getScaleZoom(scale, fromZoom) {
+      if (this.touchZoom?._zooming && fromZoom===this.touchZoom._startZoom)
+        scale **= this.options.pinchGain ?? 1;
+      return L.Map.prototype.getScaleZoom.call(this,scale,fromZoom);
+    },
     setZoomAround(anchor, zoom, options) {
       updateLimits(Math.max(this.getMinZoom(),Math.min(zoom,this.getMaxZoom())));
       return L.Map.prototype.setZoomAround.call(this,anchor,zoom,options);
@@ -89,6 +97,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   sky.style.pointerEvents = "none";
   sky.append(frame.querySelector(".map-atmosphere"));
   const weather = setupWeather(sky,frame);
+  const camera = setupCamera(map,frame,updateLimits);
   const banks = sky.querySelector(".sky-clouds");
   const CloudOverlay = L.ImageOverlay.extend({
     _initImage() {
@@ -164,6 +173,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     syncDetail();
     sky.hidden = !["studio","golden-hour"].includes(next.style);
     weather.setActive(next.style==="studio");
+    camera(next.style==="studio");
     sizeSky();
     positionSky();
   }

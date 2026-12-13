@@ -45,7 +45,7 @@
 
 /* Keep the entire map visible while comparing layers. */
 /* Keep the toolbar's measured height so previewing a look doesn't change zoom limits. */
-#atlas[data-preview] :is(.studio-toolbar,.studio-feedback,.studio-looks,.wave-open,.weather-open,#ocean-picker) {
+#atlas[data-preview] :is(.studio-toolbar,.studio-feedback,.studio-looks,.wave-open,.weather-open,.camera-open,#ocean-picker) {
   visibility: hidden;
 }
 #atlas[data-preview] #map-icon-picker { display: none; }

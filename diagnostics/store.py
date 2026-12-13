@@ -101,13 +101,13 @@ def main():
             result["mapProfiles"] = rows(
                 "release,engine,motion,style,action,json_extract(scene,'$.mix') AS mix,"
                 "json_extract(scene,'$.mood') AS mood,json_extract(scene,'$.renderer') AS renderer,"
-                "json_extract(scene,'$.waves') AS waves,json_extract(scene,'$.sky') AS sky,"
+                "json_extract(scene,'$.waves') AS waves,json_extract(scene,'$.sky') AS sky,json_extract(scene,'$.camera') AS camera,"
                 "count(*) AS windows,sum(frames) AS frames,sum(late) AS late,max(worst) AS worstMs,"
                 "max(value) AS maxP95,max(at) AS lastMs",
                 " AND screen='map' AND metric='frame_p95' AND frames IS NOT NULL "
-                "GROUP BY release,engine,motion,style,action,mix,mood,renderer,waves,sky ORDER BY maxP95 DESC,lastMs DESC LIMIT 100")
+                "GROUP BY release,engine,motion,style,action,mix,mood,renderer,waves,sky,camera ORDER BY maxP95 DESC,lastMs DESC LIMIT 100")
             for item in result["mapProfiles"]:
-                for field in ("mix", "waves", "sky"):
+                for field in ("mix", "waves", "sky", "camera"):
                     if item[field]:
                         item[field] = json.loads(item[field])
             result["mapLog"] = rows(

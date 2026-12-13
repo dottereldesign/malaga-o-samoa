@@ -59,8 +59,8 @@ test("Map preview hides only design tools and keeps the same view and effects", 
   const land=page.locator("#map .leaflet-image-layer");
   const before=await land.boundingBox();
   const mix=await selection(page);
-  const tools=page.locator(".studio-toolbar,.weather-open,.wave-open,.studio-looks");
-  await expect(tools).toHaveCount(4);
+  const tools=page.locator(".studio-toolbar,.camera-open,.weather-open,.wave-open,.studio-looks");
+  await expect(tools).toHaveCount(5);
   await expect(eye).toHaveAccessibleName("Hide map design controls");
   expect((await eye.boundingBox()).y).toBeLessThan((await page.locator("#activity-filter").boundingBox()).y);
   await eye.click();
@@ -74,6 +74,52 @@ test("Map preview hides only design tools and keeps the same view and effects", 
   for (const tool of await tools.all()) await expect(tool).toBeVisible();
   expect(await selection(page)).toEqual(mix);
   expect(await land.boundingBox()).toEqual(before);
+});
+
+test("Camera profiles start on Silk, remember individual edits and zoom under the pointer",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("malaga-studio-ocean","sea-reef"));
+  await page.goto("./");
+  await enterGuide(page);
+  const open=page.locator(".camera-open");
+  const editor=page.locator("#camera-editor");
+  const name=editor.locator("strong");
+  const values=()=>editor.locator("input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
+  const next=editor.getByRole("button",{name:"Next camera profile"});
+  expect((await open.boundingBox()).y).toBeLessThan((await page.locator(".weather-open").boundingBox()).y);
+  await open.click();
+  await expect(name).toHaveText("Silk");
+  await expect(editor.locator("#camera-2")).toBeDisabled();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  for(const profile of ["Drift","Cinematic","Original","Precision","Silk"]) {
+    await next.click();
+    await expect(name).toHaveText(profile);
+  }
+  const land=page.locator("#map .leaflet-image-layer");
+  const start=await land.boundingBox();
+  const frame=await page.locator("#atlas").boundingBox();
+  const x=frame.x+frame.width*.6,y=frame.y+185;
+  await page.mouse.move(x,y);
+  await page.mouse.wheel(0,-100);
+  await expect.poll(async()=> (await land.boundingBox()).width).toBeGreaterThan(start.width);
+  await expect(page.locator("#atlas[data-camera-moving]")).toHaveCount(0);
+  const after=await land.boundingBox();
+  expect((x-after.x)/after.width).toBeCloseTo((x-start.x)/start.width,2);
+  expect((y-after.y)/after.height).toBeCloseTo((y-start.y)/start.height,2);
+  await next.click();
+  const initial=await values();
+  const edits=[120,125,350,75];
+  for(const [i,v] of edits.entries()) await editor.locator("#camera-"+i).fill(String(v));
+  await page.reload();
+  await enterGuide(page);
+  await open.click();
+  await expect(name).toHaveText("Drift");
+  expect(await values()).toEqual(edits);
+  await editor.locator(".camera-reset").click();
+  expect(await values()).toEqual(initial);
+  await editor.getByRole("button",{name:"Previous camera profile"}).click();
+  expect(await values()).toEqual([100,100,300,55]);
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
 });
 
 test("Clouds expand as they fade and return to their original size on zoom out", async ({page}) => {

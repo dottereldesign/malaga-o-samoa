@@ -1,3 +1,4 @@
+import {sliders,updateSlider} from "./map-sliders.js";
 import {icon} from "./icons.js";
 import {mapContext,record} from "./diagnostics.js";
 import {readPreference,writePreference} from "./preferences.js";
@@ -19,15 +20,6 @@ const presets=[
 ];
 const fields=[["Cloud cover",0,100],["Cloud size",50,180],["Sun rays",0,100],["Rain",0,100],["Motion",0,200]];
 const zoomFields=[["Max size",10,50,1],["Fade starts",0,95,1],["Fully gone",5,100,1]];
-const sliders=(items,prefix)=>items.map(([label,min,max,step=5],i)=>`<div class="wave-row"><label for="${prefix}-${i}">${label}</label>
-  <input type="range" id="${prefix}-${i}" min="${min}" max="${max}" step="${step}"><span translate="no" aria-hidden="true"></span></div>`).join("");
-function updateSlider(input,v,text=v+"%") {
-  if(input.valueAsNumber!==v) input.value=v;
-  if(input.getAttribute("aria-valuetext")===text) return;
-  input.style.setProperty("--filled",100*(v-input.min)/(input.max-input.min)+"%");
-  input.setAttribute("aria-valuetext",text);
-  input.nextElementSibling.textContent=text;
-}
 const key="malaga-map-weather-v1";
 const clamp=(n,max=100)=>Math.max(0,Math.min(max,n));
 

@@ -1,4 +1,4 @@
-:is(.wave-open,.weather-open) {
+:is(.wave-open,.weather-open,.camera-open) {
   position: absolute;
   z-index: 600;
   bottom: 72px;
@@ -17,7 +17,7 @@
   font: 650 10px/1.1 var(--sans);
   box-shadow: 0 2px 4px #021e3219, 0 7px 22px #021e322b;
 }
-:is(.wave-open,.weather-open)[data-custom]::after {
+:is(.wave-open,.weather-open,.camera-open)[data-custom]::after {
   content: "";
   position: absolute;
   top: 6px; right: 6px;
@@ -25,9 +25,9 @@
   border-radius: 50%;
   background: var(--emerald);
 }
-#explore[data-tuning] :is(:is(.wave-open,.weather-open),.studio-looks,.island-controls,.map-actions),
+#explore[data-tuning] :is(:is(.wave-open,.weather-open,.camera-open),.studio-looks,.island-controls,.map-actions),
 #explore[data-tuning] #card { visibility: hidden; transition: none; }
-:is(#wave-editor,#weather-editor) {
+:is(#wave-editor,#weather-editor,#camera-editor) {
   position: absolute;
   z-index: 5;
   inset: auto 10px 10px;
@@ -45,7 +45,7 @@
 .wave-heading h2 { margin: 0 auto 0 0; font: 700 19px/1.08 var(--serif); }
 .wave-heading svg { color: var(--emerald); }
 .wave-heading button { min-height: 42px; color: #155947; padding: 0 5px; font: 650 13px var(--sans); }
-.wave-heading .wave-done {
+.wave-heading :is(.wave-done,.camera-done) {
   min-height: 35px;
   padding: 0 15px;
   border-radius: 24px;
@@ -99,34 +99,34 @@
   box-shadow: 0 1px 4px #073d3733;
 }
 @media (hover:hover) {
-  :is(.wave-open,.weather-open):hover { background: #e1eee6; }
-  .wave-heading .wave-done:hover { background: #00664c; }
+  :is(.wave-open,.weather-open,.camera-open):hover { background: #e1eee6; }
+  .wave-heading :is(.wave-done,.camera-done):hover { background: #00664c; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wave-reduced:has(+ .wave-error[hidden]) { display: block; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(#wave-editor,#weather-editor) { animation: wave-slide .38s cubic-bezier(.22,.75,.22,1); }
+  :is(#wave-editor,#weather-editor,#camera-editor) { animation: wave-slide .38s cubic-bezier(.22,.75,.22,1); }
   @keyframes wave-slide { from { transform: translateY(100%); opacity: 0; } }
 }
 @container (max-width: 350px) {
-  :is(.wave-open,.weather-open) { left: 6px; width: 45px; }
-  :is(#wave-editor,#weather-editor) { inset-inline: 6px; padding-inline: 11px; }
+  :is(.wave-open,.weather-open,.camera-open) { left: 6px; width: 45px; }
+  :is(#wave-editor,#weather-editor,#camera-editor) { inset-inline: 6px; padding-inline: 11px; }
   .wave-row { font-size: 12px; gap: 6px; }
   .wave-heading h2 { font-size: 17px; }
 }
 @container (max-height: 530px) {
-  :is(.wave-open,.weather-open) { bottom: 64px; }
-  :is(#wave-editor,#weather-editor) { bottom: 6px; padding-block: 2px 5px; }
+  :is(.wave-open,.weather-open,.camera-open) { bottom: 64px; }
+  :is(#wave-editor,#weather-editor,#camera-editor) { bottom: 6px; padding-block: 2px 5px; }
   .wave-row { min-height: 36px; }
   .wave-row input { height: 36px; }
 }
 @container (max-height: 365px) {
-  :is(#wave-editor,#weather-editor) { left: auto; width: min(62%,280px); padding-inline: 10px; max-height: calc(100% - 68px); }
+  :is(#wave-editor,#weather-editor,#camera-editor) { left: auto; width: min(62%,280px); padding-inline: 10px; max-height: calc(100% - 68px); }
   .wave-heading { gap: 2px; min-height: 40px; }
   .wave-heading h2 { font-size: 16px; }
   .wave-heading svg { display: none; }
-  .wave-heading .wave-done { padding-inline: 10px; }
+  .wave-heading :is(.wave-done,.camera-done) { padding-inline: 10px; }
   .wave-row { gap: 6px; font-size: 12px; min-height: 32px; }
   .wave-row input { height: 32px; }
 }

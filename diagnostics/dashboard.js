@@ -1,7 +1,10 @@
 const $=s=>document.querySelector(s);
 const date=ms=>new Date(ms).toLocaleString();
 const mix=["mix","Ocean / Map / Icons",v=>v.join(" / ")];
+const camera=([profile,wheel,pinch,ms,brake])=>
+  `${["Original","Precision","Silk","Drift","Cinematic"][profile-1]} · wheel ${wheel}% · pinch ${pinch}% · ${ms} ms · deceleration ${brake}%`;
 const settings=[
+  ["scene","Camera",s=>s.camera?camera(s.camera):"—"],
   ["scene","View",s=>[s.mix?.join("/"),s.renderer,s.mood,s.live?"live":"",s.zoom!=null?"z"+s.zoom/10:"",s.preview?"preview":""].filter(Boolean).join(" · ")],
   ["scene","Waves",s=>s.waves?.join(" / ")||"—"],
   ["scene","Weather",s=>s.sky?.map((v,i)=>i===5?v/10+"×":v+"%").join(" / ")||"—"],
@@ -82,7 +85,7 @@ async function refresh(){
     activity(r);
     table($("#pressure"),[["screen","Screen"],["action","Measurement"],["observations","Samples"],["over100","≥100 ms"],["over250","≥250 ms"],["maxMs","Worst (ms)"]],r.pressure);
     table($("#profiles"),[["release","Build"],["engine","Engine"],["motion","Motion"],["style","Style"],mix,
-      ["mood","Weather"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
+      ["camera","Camera",camera],["mood","Weather"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
       ["maxP95","Worst window p95 (ms)"],["lastMs","Last seen",date],["waves","Waves",v=>v.join(" / ")],
       ["sky","Weather settings",v=>v.map((n,i)=>i===5?n/10+"×":n+"%").join(" / ")]],r.mapProfiles);
     table($("#layers"),[["action","Measurement"],["result","Result"],["reports","Reports"],["maxMs","Max (ms)"],...frameColumns,["lastMs","Last seen",date]],r.mapHealth);

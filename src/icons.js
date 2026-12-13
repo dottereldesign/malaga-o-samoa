@@ -38,6 +38,7 @@ import {
   GripVertical,
   Eye,
   EyeOff,
+  Camera,
 } from "lucide";
 const shapes = {
   map: MapIcon,
@@ -78,6 +79,7 @@ const shapes = {
   grip: GripVertical,
   eye: Eye,
   eyeOff: EyeOff,
+  camera: Camera,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 const markup = new Map();
