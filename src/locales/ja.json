@@ -629,5 +629,9 @@
   "Natural": "自然",
   "Signs": "看板",
   "Timber": "木製",
-  "Animated": "波の動き"
+  "Animated": "波の動き",
+  "Details": "詳細",
+  "Info": "情報",
+  "Previous island switch style": "前の島切り替えスタイル",
+  "Next island switch style": "次の島切り替えスタイル"
 }

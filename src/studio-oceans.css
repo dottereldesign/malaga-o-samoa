@@ -47,11 +47,9 @@
 .studio-natural::before {
   content: "";
   z-index: 1;
-  /* The offshore continuation spans five times the near field, covering
-     even the tallest app viewport at minimum zoom without tiling. */
-  width: 625%;
-  height: 1562.5%;
-  background: var(--offshore) center / 100% 100% no-repeat;
+  width: min(625%, 100% + 240cqw);
+  height: min(1562.5%, 100% + 260cqh);
+  background: var(--offshore) center / var(--offshore-size) no-repeat;
   visibility: hidden;
 }
 .studio-natural.ready::before { visibility: visible; }
@@ -69,6 +67,10 @@
   max-width: none;
   max-height: none;
   pointer-events: none;
+  /* Blend to the matching still at the edge of a fast pinch transition. */
+  mask-image: linear-gradient(to right,transparent,black 36px calc(100% - 36px),transparent),
+    linear-gradient(transparent,black 36px calc(100% - 36px),transparent);
+  mask-composite: intersect;
 }
 .studio-motion:has(canvas)::after { display: none; }
 @media (prefers-reduced-motion: no-preference) {

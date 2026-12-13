@@ -55,11 +55,10 @@ export async function auditGuideScreens(page, snapshot) {
   await result.waitFor();
   await snapshot("Guide search");
   await result.click();
-  for(const name of ["Read story","Visitor info"]) {
-    await button(name).click();
-    await page.getByRole("dialog").waitFor();
+  for(const name of ["Story","Info"]) {
+    await page.getByRole("tab",{name}).click();
+    await page.getByRole("tabpanel").waitFor();
     await snapshot(name);
-    await button("Close").click();
   }
   await button("Settings").click();
   await button("Command centre").click();

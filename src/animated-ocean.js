@@ -38,7 +38,7 @@ export function animateSea(map,layer,look) {
   function measure() {
     const w=parseFloat(layer.style.width), h=parseFloat(layer.style.height);
     if (!w || !h) return false;
-    const margin=48;
+    const margin=84;
     const origin=map.containerPointToLayerPoint([-margin,-margin]).subtract(DomUtil.getPosition(layer));
     const size=map.getSize().add([margin*2,margin*2]);
     const density=Math.min(devicePixelRatio||1,1.5,Math.sqrt(pixels/(size.x*size.y)));
@@ -54,7 +54,7 @@ export function animateSea(map,layer,look) {
   function paint(now) {
     if (!running || stopped || owner!==token) return;
     const gap=lastTick==null ? interval : now-lastTick;
-    if(gap>=interval-1){
+    if(geometryDirty || gap>=interval-1){
       // Reduce fill rate under sustained pressure, without changing the
       // animated time scale or scheduling a pile of catch-up frames.
       if(gap>52) late++;
@@ -72,7 +72,15 @@ export function animateSea(map,layer,look) {
     }
     timer=requestAnimationFrame(paint);
   }
-  function moved(){ geometryDirty=true; }
+  function moved(){
+    geometryDirty=true;
+    // Leaflet moves its panes in its own animation frame. A second RAF
+    // can leave the previous viewport on screen for an entire fast swipe.
+    if (running && context && owner===token && !stopped) {
+      cancelAnimationFrame(timer);
+      paint(performance.now());
+    }
+  }
   function pause(){
     running=false;
     cancelAnimationFrame(timer);
@@ -107,13 +115,13 @@ export function animateSea(map,layer,look) {
   observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
   document.addEventListener("visibilitychange",sync);
   motion.addEventListener("change",sync);
-  map.on("move zoom resize viewreset",moved);
+  map.on("move resize",moved);
   sync();
   return ()=>{
     stopped=true;
     pause();
     observer.disconnect();
-    map.off("move zoom resize viewreset",moved);
+    map.off("move resize",moved);
     document.removeEventListener("visibilitychange",sync);
     motion.removeEventListener("change",sync);
     if(context?.canvas.parentNode===layer) context.canvas.remove();

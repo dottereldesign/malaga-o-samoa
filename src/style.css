@@ -243,6 +243,10 @@ header {
 }
 /* WebKit's synthetic small caps can lose U+02BB when Georgia lacks it. */
 .island-mark { font: inherit; font-variant: normal; font-family: var(--sans); }
+#atlas[data-wide] .island-name span { font-size: 18px; translate: 0 -7px; }
+#atlas[data-wide] :is(.placepin,.map-cluster) > .pin-face { scale: .86; }
+#atlas[data-compact] .island-name span { font-size: 14px; translate: 0 -9px; }
+#atlas[data-compact] :is(.placepin,.map-cluster) > .pin-face { scale: .74; }
 #card,
 dialog,
 #page {
@@ -273,7 +277,55 @@ dialog,
   border-radius: 4px;
   background: #b5a581;
 }
-#card:has(.card-copy) { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+#card:has(.card-pages) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: clip;
+  padding: 0;
+  --edge: clamp(14px, 5cqw, 21px);
+}
+.card-pages { position: relative; overflow: clip; }
+.card-panel {
+  position: absolute;
+  inset: 0;
+  padding: 22px var(--edge) 10px;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.card-panel[inert] { visibility: hidden; }
+.card-reading { overflow-y: auto; top: 16px; padding-top: 6px; }
+.card-reading:focus-visible { outline-offset: -4px; }
+.card-reading h3 { margin: 0 0 8px; font-size: 21px; line-height: 1.15; }
+.card-reading p { margin: 0; font: 400 .93rem/1.55 var(--sans); }
+.card-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  border-top: 1px solid var(--line);
+  margin: 0 var(--edge);
+}
+.card-tabs::before {
+  content: "";
+  position: absolute;
+  top: -1px; left: 0;
+  height: 3px; width: calc(100% / 3);
+  background: var(--emerald);
+  border-radius: 5px;
+  transform: translateX(calc(var(--active,0)*100%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card-tabs::before { transition: transform .42s cubic-bezier(.22,.75,.22,1); }
+}
+.card-tabs button {
+  font: 550 13px/1.25 var(--sans);
+  color: #64665e;
+  padding: 6px 2px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.card-tabs button[aria-selected=true] { color: #00633e; font-weight: 700; }
+.card-tabs button:focus-visible { outline-offset: -4px; }
+.handle { z-index: 1; pointer-events: none; }
 .card-head {
   gap: 10px;
   display: flex;
@@ -353,6 +405,8 @@ h2 {
 }
 .card-copy {
   overflow-y: auto;
+  height: 100%;
+  overscroll-behavior: contain;
   min-height: 0;
   position: relative;
   z-index: 1;
@@ -365,25 +419,23 @@ h2 {
   margin: 10px 0 0;
   max-width: 50%;
 }
-#card:has(.card-copy)::before {
+#panel-details::before {
   content: "";
   position: absolute;
   inset: 0 0 0 53%;
   border-top-right-radius: inherit;
   background: var(--place-art) left center/cover no-repeat;
   mix-blend-mode: multiply;
-  mask-image: linear-gradient(to right, transparent, #000 18%);
+  mask-image: linear-gradient(to right, transparent, #000 18%), linear-gradient(black 88%,transparent);
+  mask-composite: intersect;
   pointer-events: none;
 }
-#card .actions .secondary { background-color: var(--paper); }
 @media (max-width: 420px) {
   .card-copy p { line-height: 1.3; margin-top: 6px; }
 }
-.actions {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+@media (max-width: 359px) {
+  .card-copy p { max-width: 55%; }
+  #panel-details::before { left: 56%; }
 }
 .primary,
 .secondary {
@@ -550,6 +602,8 @@ input {
     min-height: 60px;
   }
   #explore { --sheet-height: 224px; }
+  .card-panel { padding-block: 16px 8px; }
+  .card-reading { padding-top: 2px; }
   #card {
     padding: 15px 16px 12px;
   }
@@ -576,10 +630,7 @@ input {
     width: 34px;
   }
   .mast h1 { width: 166px; }
-  .handle,
-  .card-copy p {
-    display: none;
-  }
+  .handle { display: none; }
   .round {
     height: 30px;
     width: 30px;
@@ -591,9 +642,9 @@ input {
   .card-copy h2 {
     font-size: 22px;
   }
-  .actions {
-    margin-top: 4px;
-  }
+  .card-panel { padding-block: 8px; }
+  .card-reading { top: 0; }
+  .card-tabs button { min-height: 36px; }
   .primary,
   .secondary {
     min-height: 31px;
@@ -894,8 +945,9 @@ input {
 .tour-place { position: relative; padding: 22px; margin: 18px 0; background: #faf9f2; border: 1px solid #d9decb; border-radius: 16px; }
 .tour-place .save { float: right; }
 .tour-place h3 { font: 600 32px var(--serif); margin: 0 0 2px; }
-.tour-place-actions { display: flex; flex-wrap: wrap; gap: 12px; border-top: 1px solid #d9decb; margin-top: 18px; padding-top: 14px; }
-.tour-place-actions span { display: inline-flex; align-items: center; gap: 5px; font: 600 13px var(--sans); }
+.tour-place-actions { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line); margin-top: 18px; }
+.tour-place-actions span { text-align: center; padding-top: 12px; font: 600 13px var(--sans); }
+.tour-place-actions span:first-child { color: #00633e; border-top: 3px solid var(--emerald); padding-top: 9px; }
 @media (max-height: 640px) {
   #tour { --pane-top: 4px; gap: 4px; padding-block: 4px; }
 }

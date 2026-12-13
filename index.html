@@ -115,9 +115,13 @@
               <output aria-live="polite"></output>
               <button type="button" data-cycle="1" aria-label="Next icon style"></button>
             </div>
-            <div id="islands" role="group" aria-label="Choose island">
-              <button data-island="Savaiʻi">Savaiʻi</button>
-              <button data-island="Upolu">Upolu</button>
+            <div class="island-switch">
+              <button class="timber-step" type="button" aria-label="Previous island switch style" hidden></button>
+              <div id="islands" role="group" aria-label="Choose island">
+                <button data-island="Savaiʻi">Savaiʻi</button>
+                <button data-island="Upolu">Upolu</button>
+              </div>
+              <button class="timber-step" type="button" aria-label="Next island switch style" hidden></button>
             </div>
           </div>
         </div>
@@ -187,7 +191,7 @@
               <div class="tour-place">
                 <span class="save"><img src="./assets/frangipani.svg" width="20" height="20" alt="" />Save</span>
                 <h3>Lalomanu</h3><small>Upolu · Beach</small>
-                <div class="tour-place-actions"><span data-glyph="book">Read story</span><span data-glyph="info">Visitor info</span></div>
+                <div class="tour-place-actions"><span>Details</span><span>Story</span><span>Info</span></div>
               </div>
               <p>Tap Save on a place card to keep that stop in Saved. Tap again to remove it.</p>
             </section>

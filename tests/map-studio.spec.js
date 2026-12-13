@@ -1,5 +1,5 @@
 import {expect, test} from "@playwright/test";
-import {enterGuide} from "./support/guide.js";
+import {enterGuide,findPlace} from "./support/guide.js";
 
 test.beforeEach(async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
@@ -42,6 +42,102 @@ test("Map studio starts with Reef shelf, Sunlit canopy and Split cedar and respe
   await page.reload();
   await enterGuide(page);
   expect(await selection(page)).toEqual(["Reef shelf","Sunlit canopy","Charred oak"]);
+});
+
+test("Map studio lets an open card pan up and keeps both islands in the widest view", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await findPlace(page,"Lalomanu");
+  const land = page.locator("#map .leaflet-image-layer");
+  const frame = page.locator("#atlas");
+  const area = await frame.boundingBox();
+  const center = [area.x+area.width/2,area.y+area.height/2];
+  await page.mouse.move(...center);
+  await page.mouse.wheel(0,-75);
+  await expect.poll(async () => (await land.boundingBox()).width).toBeGreaterThan(920);
+  await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
+  const before = await land.boundingBox();
+  await page.mouse.move(85,area.y+area.height-80);
+  await page.mouse.down();
+  await page.mouse.move(85,area.y+area.height-190,{steps:8});
+  await page.waitForTimeout(180);
+  await page.mouse.up();
+  await page.waitForTimeout(380);
+  expect((await land.boundingBox()).y).toBeLessThan(before.y-95);
+  await page.mouse.move(...center);
+  await page.mouse.wheel(0,1400);
+  await expect.poll(async () => (await land.boundingBox()).width).toBeLessThan(405);
+  await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
+  await expect.poll(async () => {
+    const rect = await land.boundingBox();
+    return Math.abs(rect.x + rect.width/2 - center[0]);
+  }).toBeLessThan(6);
+  const overview = await land.boundingBox();
+  expect(overview.width).toBeGreaterThan(360);
+  expect(overview.y).toBeGreaterThan(area.y+60);
+  expect(overview.y+overview.height).toBeLessThan(area.y+area.height-60);
+  await page.mouse.wheel(0,1400);
+  await page.waitForTimeout(200);
+  expect(await land.boundingBox()).toEqual(overview);
+  await expect(page.locator("#card")).toBeVisible();
+});
+
+test("Map studio slides only the place content, with keyboard navigation and no dialogs", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await findPlace(page,"Papapapaitai Falls");
+  const tabs = page.locator("#card [role=tab]");
+  const card = page.locator("#card");
+  const panel = page.getByRole("tabpanel");
+  await expect(tabs).toHaveText(["Details","Story","Info"]);
+  await expect(panel).toContainText("Tiavi highlands");
+  const initial = await card.boundingBox();
+  const row = await page.locator(".card-tabs").boundingBox();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await tabs.nth(1).click();
+  expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.filter(el=>el.getAnimations().length).length)).toBe(2);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(panel).toHaveId("panel-story");
+  await page.keyboard.press("ArrowRight");
+  await expect(panel).toHaveId("panel-visit");
+  await expect(tabs.last()).toBeFocused();
+  expect(await card.boundingBox()).toEqual(initial);
+  expect(await page.locator(".card-tabs").boundingBox()).toEqual(row);
+  await page.keyboard.press("Home");
+  await expect(panel).toContainText("Tiavi highlands");
+  await expect(card.locator("[data-save]")).toBeVisible();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await tabs.last().click();
+  expect(await card.locator(".card-panel").evaluateAll(nodes=>nodes.every(el=>!el.getAnimations().length))).toBe(true);
+});
+
+test("Map studio previews ten island switches and matches timber markers", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  const board = page.locator("#islands");
+  const next = page.locator(".timber-step").last();
+  await expect(board).toHaveAttribute("data-timber","split");
+  const woods = new Set();
+  for (let i=0;i<10;i++) {
+    await next.click();
+    woods.add(await board.evaluate(async el=>{
+      const image=new Image();
+      image.src=getComputedStyle(el).backgroundImage.slice(4,-1).replace(/^["']|["']$/g,"");
+      await image.decode();
+      return image.src;
+    }));
+  }
+  expect(woods.size).toBe(10);
+  expect(await selection(page)).toEqual(["Reef shelf","Sunlit canopy","Split cedar"]);
+  await page.locator(".timber-step").first().click();
+  await expect(board).toHaveAttribute("data-timber","koa");
+  await page.reload();
+  await enterGuide(page);
+  await expect(board).toHaveAttribute("data-timber","koa");
+  await controls(page,"pins").last().click();
+  await expect(board).toHaveAttribute("data-timber","charcoal");
+  await board.locator("button").first().click();
+  await expect(board.locator("button").first()).toHaveAttribute("aria-pressed","true");
 });
 
 test("Map studio cycles three independent layers, preserving a selected place and camera", async ({page}) => {
@@ -180,14 +276,14 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
   await page.setViewportSize({width:360,height:990});
   await checkSurface();
   await page.mouse.move(180,440);
-  for (let i=0; i<3; i++) {
-    const before = (await sea.boundingBox()).width;
-    if (before < 160) break;
-    await page.mouse.wheel(0,900);
-    await expect.poll(async () => (await sea.boundingBox()).width).toBeLessThan(before);
-    await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
-  }
-  await expect.poll(async () => (await sea.boundingBox()).width).toBeLessThan(160);
+  await page.mouse.wheel(0,900);
+  await expect.poll(async () => (await sea.boundingBox()).width).toBeLessThan(380);
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  const overview = await sea.boundingBox();
+  expect(overview.width).toBeGreaterThan(340);
+  await page.mouse.wheel(0,900);
+  await page.waitForTimeout(180);
+  expect((await sea.boundingBox()).width).toBe(overview.width);
   await checkSurface();
   await page.locator("#locate").click();
   await expect(page.locator("#map .leaflet-popup")).toBeVisible();

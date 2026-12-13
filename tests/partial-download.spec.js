@@ -25,6 +25,6 @@ test("an interrupted artwork download leaves Saved and place stories usable offl
   await enterGuide(page);
   await page.getByRole("button",{name:"Saved",exact:true}).click();
   await page.locator("#page").getByText("Saleaula Lava Field",{exact:true}).click();
-  await card.getByRole("button",{name:"Read story"}).click();
-  await expect(page.getByRole("dialog")).toContainText("Matavanu");
+  await card.getByRole("tab",{name:"Story"}).click();
+  await expect(card.getByRole("tabpanel")).toContainText("Matavanu");
 });

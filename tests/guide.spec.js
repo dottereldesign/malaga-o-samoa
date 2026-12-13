@@ -37,9 +37,10 @@ test("islands, place notes, search, saved stops and offline reopening", async ({
   await expect(page.locator(".card-copy p")).toHaveCSS("font-style", "normal");
   await page.locator("#card").getByRole("button", {name: "Save", exact:true}).click();
   await expect(page.locator("#card").getByRole("button", {name:"Saved", exact:true})).toHaveAttribute("aria-pressed","true");
-  await page.getByRole("button", { name: "Read story" }).click();
-  await expect(page.locator("dialog")).toContainText("Matavanu");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("tab", { name: "Story" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("Matavanu");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Details" }).click();
   await page.getByRole("button", { name: "Find a place" }).click();
   await page.getByRole("searchbox").fill("Lufilufi");
   await page.getByRole("button", { name: /Piula Cave Pool Upolu/ }).click();
@@ -407,7 +408,8 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   const targetX = frame.x + frame.width * .45;
   const targetY = frame.y + frame.height * .4;
   const startX = frame.x + 35;
-  const startY = frame.y + 60;
+  // Leave room for the map studio toolbar.
+  const startY = frame.y + 110;
   for (let swipe = 0; swipe < 6; swipe++) {
     const box = await pin.boundingBox();
     const dx = targetX - box.x - box.width / 2;
@@ -644,6 +646,8 @@ test("red tabs follow the selected island even with an older saved style", async
 });
 
 test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {
+  // This assertion checks the vector glyph inside a round marker.
+  await page.addInitScript(() => localStorage.setItem("malaga-studio-pins","pin-ivory"));
   await page.goto("./");
   await enterGuide(page);
   await page.getByRole("button", {name: "Filter places"}).click();
@@ -1259,7 +1263,7 @@ test("the guide overview fits mobile screens and uses the app emerald", async ({
   await expect(page.getByRole("button", {name: "Skip tour"})).toHaveCount(0);
   await enterGuide(page);
   await findPlace(page, "Lalomanu");
-  await expect(page.locator("[data-detail=story]")).toHaveCSS("background-color", emerald);
+  await expect(page.locator(".card-tabs").evaluate(el=>getComputedStyle(el,"::before").backgroundColor)).resolves.toBe(emerald);
 });
 
 test("the membership comparison fits short screens and finishes the tour", async ({ page, context }) => {
@@ -1666,8 +1670,8 @@ test("guide translations cover stories, handbook content and localized search of
   await page.locator('#results [data-place="lalomanu"]').click();
   await page.locator('#card [data-detail="story"]').click();
   const story = Object.keys(french).find(text => text.startsWith("The open sides of a beach fale"));
-  await expect(page.locator("dialog")).toContainText(french[story]);
-  await page.locator("dialog [data-close]").click();
+  await expect(page.locator("#panel-story")).toContainText(french[story]);
+  await page.locator("#tab-details").click();
   await page.locator('#nav [data-tab="Handbook"]').click();
   await expect(page.locator(".history-entry").first()).toContainText(french["Pottery beneath the lagoon"]);
   await page.locator('[data-section="Language"]').click();

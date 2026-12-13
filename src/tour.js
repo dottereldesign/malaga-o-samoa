@@ -70,9 +70,6 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     }
   }
   const navButtons = icons.map(item => item.closest("button"));
-  for (const label of tour.querySelectorAll("[data-glyph]")) {
-    label.insertAdjacentHTML("afterbegin", icon(label.dataset.glyph, 15));
-  }
   locate.insertAdjacentHTML("afterbegin", icon("locate", 17));
 
   const camera = tour.querySelector(".tour-map-camera");

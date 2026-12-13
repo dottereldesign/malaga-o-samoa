@@ -1,5 +1,6 @@
 import L from "leaflet";
 import bounds from "./bounds.json";
+import {WaterTiles, WaterHighlights} from "./ocean.js";
 import { STUDIO_OCEANS, highlightUrl } from "./studio-ocean-catalog.js";
 import "./studio-oceans.css";
 
@@ -18,7 +19,7 @@ const light = {
   "sea-stars": ["stars", .94, 8, 0, 0],
 };
 
-const Glints = L.GridLayer.extend({
+const Glints = WaterHighlights.extend({
   createTile() {
     const [key, opacity, period, dx, dy] = this.options.light;
     const tile = L.DomUtil.create("div", "studio-glints");
@@ -36,6 +37,13 @@ const Glints = L.GridLayer.extend({
 // ImageOverlay now handles both transforms, including fractional pinch zoom.
 // Only the artwork extends beyond that rectangle, never the camera offset.
 const Seascape = L.ImageOverlay.extend({
+  _reset() {
+    L.ImageOverlay.prototype._reset.call(this);
+    // Preserve the original geographic scale but paint only the area a
+    // viewport can reach. At close zoom the full surround exceeds 20,000px.
+    const {style} = this._image;
+    style.setProperty("--offshore-size", parseFloat(style.width)*6.25+"px "+parseFloat(style.height)*15.625+"px");
+  },
   _initImage() {
     const ocean = this.options.ocean;
     const el = this._image = L.DomUtil.create("div", "studio-surface studio-natural");
@@ -90,14 +98,14 @@ export function studioOceanLayer(id, onReady) {
     if (onReady) view.once("load", onReady);
     return view;
   }
-  const surface = L.tileLayer(ocean.url, {
+  const surface = new WaterTiles(ocean.url, {
     errorTileUrl: STUDIO_OCEANS[0].url,
     tileSize: 1024, minNativeZoom: 9, maxNativeZoom: 9, maxZoom: 11,
-    zIndex: 0, keepBuffer: 0, className: "studio-surface",
+    zIndex: 0, className: "studio-surface",
   });
   if (onReady) surface.once("load", onReady);
   const sparkle = new Glints({
-    tileSize: 512, minZoom: 7, maxZoom: 11, zIndex: 1, keepBuffer: 0,
+    tileSize: 512, minZoom: 6, maxZoom: 11, zIndex: 1,
     light: light[ocean.id],
   });
   return L.layerGroup([surface, sparkle]);

@@ -629,5 +629,9 @@
   "Natural": "Naturel",
   "Signs": "Panneaux",
   "Timber": "Bois",
-  "Animated": "Animés"
+  "Animated": "Animés",
+  "Details": "Détails",
+  "Info": "Infos",
+  "Previous island switch style": "Style précédent du sélecteur d’île",
+  "Next island switch style": "Style suivant du sélecteur d’île"
 }

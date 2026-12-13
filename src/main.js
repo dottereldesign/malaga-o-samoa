@@ -202,6 +202,41 @@ function selectPlace(p, fit = false) {
   renderCard();
   if (fit) maps.fit(p.island);
 }
+const cardSections = [["details","Details"],["story","Story"],["visit","Info"]];
+function showCardSection(tab) {
+  if (tab.getAttribute("aria-selected") === "true") return;
+  const card = $("#card");
+  const previous = card.querySelector('[role="tabpanel"]:not([inert])');
+  const next = document.getElementById(tab.getAttribute("aria-controls"));
+  for (const button of card.querySelectorAll("[role=tab]")) {
+    button.setAttribute("aria-selected", String(button === tab));
+    button.tabIndex = button === tab ? 0 : -1;
+  }
+  card.querySelector(".card-tabs").style.setProperty("--active",tab.dataset.index);
+  for (const panel of card.querySelectorAll("[role=tabpanel]")) {
+    panel.getAnimations().forEach(animation => animation.cancel());
+    panel.inert = panel !== next;
+    panel.setAttribute("aria-hidden", String(panel !== next));
+  }
+  next.scrollTop = 0;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const timing = {duration:420,easing:"cubic-bezier(.22,.75,.22,1)"};
+  previous.animate([{transform:"translateX(0)",visibility:"visible"},
+    {transform:"translateX(-100%)",visibility:"visible"}],timing);
+  next.animate([{transform:"translateX(100%)"},{transform:"translateX(0)"}],timing);
+}
+$("#card").addEventListener("keydown",event => {
+  const button = event.target.closest("[role=tab]");
+  if (!button) return;
+  const buttons = [...button.parentElement.querySelectorAll("[role=tab]")];
+  const index = buttons.indexOf(button);
+  const target = {ArrowLeft:(index+buttons.length-1)%buttons.length,ArrowRight:(index+1)%buttons.length,
+    Home:0,End:buttons.length-1}[event.key];
+  if (target == null) return;
+  event.preventDefault();
+  buttons[target].focus({preventScroll:true});
+  showCardSection(buttons[target]);
+});
 function renderCard() {
   const p = selected,
     has = saved.has(p.id);
@@ -225,12 +260,19 @@ function renderCard() {
       <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
     return;
   }
-  $("#card").innerHTML =
-    `<div class="handle"></div>
+  $("#card").innerHTML = `<div class="handle"></div>
+  <div class="card-pages">
+  <div class="card-panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details">
   <div class="card-copy"><div class="card-head"><h2>${p.name}</h2>
     ${cardSaveButton(has)}</div>
-    <small class="location">${p.region}</small><p>${p.intro}</p></div>
-  <div class="actions"><button class="primary" data-detail="story">${icon("book", 16)} Read story</button><button class="secondary" data-detail="visit">${icon("info", 16)} Visitor info</button></div>`;
+    <small class="location">${p.region}</small><p>${p.intro}</p></div></div>
+  ${cardSections.slice(1).map(([key]) => `<div class="card-panel card-reading" id="panel-${key}" role="tabpanel"
+    aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><h3>${p.name}</h3><p>${p[key]}</p></div>`).join("")}
+  </div>
+  <div class="card-tabs" role="tablist" aria-label="${p.name}">
+    ${cardSections.map(([key,label],i) => `<button role="tab" data-index="${i}" id="tab-${key}" data-detail="${key}"
+      aria-controls="panel-${key}" aria-selected="${i===0}" tabindex="${i===0 ? 0 : -1}">${label}</button>`).join("")}
+  </div>`;
   $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
 }
 function updateNav() {
@@ -551,12 +593,7 @@ document.addEventListener("click", (e) => {
       if (pendingSaves.get(id) === intent) pendingSaves.delete(id);
     });
   }
-  if (d.detail) {
-    const story = d.detail === "story";
-    modal(
-      `<span class="kicker">${story ? "Place story" : "Visitor information"} · ${selected.island}</span><h2>${selected.name}</h2><p>${story ? selected.story : selected.visit}</p>`,
-    );
-  }
+  if (d.detail) showCardSection(b);
   if (d.note !== undefined) {
     const n = notes[Number(d.note)];
     modal(

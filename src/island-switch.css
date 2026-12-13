@@ -1,0 +1,111 @@
+/* The visible plank and sliding inlay are decorative. The two full-height
+   buttons stay put as the island or the chosen timber changes. */
+#app[data-map-style="studio"] .island-switch {
+  display: grid;
+  width: min(298px, 100cqw - 140px);
+  grid-template-columns: 36px minmax(0,1fr) 36px;
+  align-items: center;
+  gap: 3px;
+}
+.timber-step {
+  display: grid; place-items: center;
+  height: 44px; padding: 0;
+  color: #16382d;
+}
+.timber-step svg {
+  box-sizing: content-box;
+  background: #fffdf5f2;
+  padding: 6px;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #051d3680;
+}
+.timber-step:hover svg { background: white; }
+.timber-step:active svg { scale: .94; }
+#app[data-map-style="studio"] .island-switch #islands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  isolation: isolate;
+  position: relative;
+  --inset: 3px;
+  --inlay: #093f36;
+  --marked: #fffdf5;
+  --radius: 20px;
+}
+#app[data-map-style="studio"] .island-switch #islands button {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  text-align: center;
+  color: inherit;
+}
+#app[data-map-style="studio"] .island-switch #islands button[aria-pressed=true] {
+  color: var(--marked);
+  text-shadow: none;
+}
+#app[data-map-style="studio"] #islands[data-timber] {
+  --inset: 9%;
+  --radius: 5px;
+  --marked: #371904;
+  --inlay: linear-gradient(175deg,#fff5cb,#e8bb70);
+  padding: 0 var(--inset);
+  border: none; border-radius: 0; box-shadow: none;
+  background: var(--plank) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 3px #03122491);
+  height: clamp(46px,12.5cqw,52px);
+  color: #fff7dd;
+  text-shadow: 0 1px 2px #220800,0 0 5px #230e06;
+}
+#app[data-map-style="studio"] #islands::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: var(--inset); width: calc(50% - var(--inset));
+  top: 3px; bottom: 3px;
+  border-radius: var(--radius);
+  background: var(--inlay);
+  pointer-events: none;
+}
+#app[data-map-style="studio"] #islands[data-timber]::before {
+  top: 19%; bottom: 19%;
+  box-shadow: 0 2px 3px #210904a6, inset 0 1px 1px #fff9, inset 0 -1px 1px #120c056b;
+}
+#islands:has(button:last-child[aria-pressed=true])::before { transform: translateX(100%); }
+@media (prefers-reduced-motion: no-preference) {
+  #islands::before { transition: transform .5s cubic-bezier(.24,.77,.22,1); }
+  #islands button { transition: color .28s ease, text-shadow .28s ease; }
+}
+#islands[data-timber=ironwood] { --plank: url("./signs/toggles/ironwood.webp"); }
+#islands[data-timber=moss] { --plank: url("./signs/toggles/moss.webp"); }
+#islands[data-timber=sunbleached] { --plank: url("./signs/toggles/sunbleached.webp"); }
+#islands[data-timber=rings] { --plank: url("./signs/toggles/rings.webp"); }
+#islands[data-timber=outrigger] { --plank: url("./signs/toggles/outrigger.webp"); }
+#islands[data-timber=koa] { --plank: url("./signs/toggles/koa.webp"); }
+#islands[data-timber=split] { --plank: url("./signs/toggles/split.webp"); }
+#islands[data-timber=charcoal] { --plank: url("./signs/toggles/charcoal.webp"); }
+#islands[data-timber=sennit] { --plank: url("./signs/toggles/sennit.webp"); }
+#islands[data-timber=canopy] { --plank: url("./signs/toggles/canopy.webp"); }
+#app[data-map-style="studio"] #islands:is([data-timber=sunbleached],[data-timber=rings],[data-timber=sennit]) {
+  color: #311505; text-shadow: 0 1px 2px #fff9;
+  --marked: #fffaf0; --inlay: linear-gradient(#603215,#301809); --radius: 20px;
+}
+#app[data-map-style="studio"] #islands:is([data-timber=moss],[data-timber=canopy]) {
+  --inlay: linear-gradient(#f3f7d7,#c6de99); --marked: #153316; --radius: 16px 3px;
+}
+#app[data-map-style="studio"] #islands[data-timber=outrigger] {
+  --inlay: linear-gradient(#fffef6,#bee9da); --marked:#053f41; --radius: 3px 15px;
+}
+#app[data-map-style="studio"] #islands[data-timber=koa] {
+  --inset: 12%; --inlay: linear-gradient(155deg,#be832f,#fff4ae,#e2a241); --radius: 20px;
+}
+#app[data-map-style="studio"] #islands[data-timber=charcoal] {
+  --inlay: linear-gradient(#ffdda0,#dc8859); --radius: 2px;
+}
+@container (max-width: 364px) {
+  #app[data-map-style="studio"] .island-switch {
+    width: calc(100cqw - 114px); grid-template-columns: 31px minmax(0,1fr) 31px; gap: 1px;
+  }
+  #app[data-map-style="studio"] .island-switch #islands button { font-size: 12px; }
+  #app[data-map-style="studio"] .studio-looks { left: 5px; width: 45px; }
+  #app[data-map-style="studio"] .map-actions { right: 5px; }
+}

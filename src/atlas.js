@@ -18,7 +18,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     attributionControl: false,
     zoomSnap: 0.05,
     zoomDelta: 0.6,
-    minZoom: 7,
+    bounceAtZoomLimits: false,
     maxZoom: 11,
     maxBounds: bounds,
     maxBoundsViscosity: 1,
@@ -265,6 +265,49 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   };
   let fittedSize, fittedFrameHeight, framedIsland, exploredCenter;
   let exploring = false;
+  const wholeGuide = L.latLngBounds(extents.Upolu).extend(L.latLngBounds(extents.Savaiʻi));
+  const projectedSize = map.project(wholeGuide.getSouthEast(),0)
+    .subtract(map.project(wholeGuide.getNorthWest(),0));
+  let overviewOffset = 0, overviewFrame;
+
+  // Leaflet constrains the edges of the full canvas. Allow the centre of
+  // the *visible* viewport to reach either coast, even with a sheet open.
+  function updateLimits(zoom = map.getZoom()) {
+    if (!Number.isFinite(zoom) || !fittedSize) return;
+    const width = projectedSize.x*2**zoom;
+    frame.toggleAttribute("data-wide",width<440);
+    frame.toggleAttribute("data-compact",width<235);
+    const offset = L.point(0,(fittedSize.y - fittedFrameHeight)/2);
+    const half = fittedSize.divideBy(2).add([2,2]);
+    const area = L.latLngBounds(bounds);
+    const corner = point => map.project(point,zoom).add(offset);
+    map.options.maxBounds = L.latLngBounds(
+      map.unproject(corner(area.getNorthWest()).subtract(half),zoom),
+      map.unproject(corner(area.getSouthEast()).add(half),zoom),
+    );
+  }
+  function updateScale() {
+    // Work from projected coordinates, independent of the previous minimum.
+    const toolbar = frame.querySelector(".studio-toolbar")?.offsetHeight || 0;
+    const top = (toolbar ? toolbar+18 : 0) + 36;
+    const bottom = frame.querySelector(".island-controls").offsetHeight + 24;
+    overviewOffset = (top-bottom)/2;
+    const available = Math.max(fittedFrameHeight-top-bottom, fittedFrameHeight*.42);
+    const sideSpace = fittedFrameHeight < 265 ? 72 : 48;
+    const scale = Math.min((fittedSize.x-sideSpace)/projectedSize.x, available/projectedSize.y);
+    const snap = map.options.zoomSnap;
+    map.options.minZoom = Math.min(10,Math.floor(Math.log2(Math.max(1,scale))/snap)*snap);
+    updateLimits();
+  }
+  function showBoth() {
+    if (zooming || afterCrossing || locatingFlight || !frame.clientWidth) return;
+    const zoom = map.getMinZoom();
+    const mid = map.project(wholeGuide.getCenter(),zoom).subtract([0,overviewOffset]);
+    map.setView(cameraCenter(map.unproject(mid,zoom),zoom),zoom,{
+      animate:!matchMedia("(prefers-reduced-motion: reduce)").matches,
+      pan:{duration:.34,easeLinearity:.4},
+    });
+  }
   function visibleCenter() {
     return map.containerPointToLatLng(visibleSize().divideBy(2));
   }
@@ -280,6 +323,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   function beginExploring(event) {
+    cancelAnimationFrame(overviewFrame);
     if (event && (afterZoom || afterCrossing || locatingFlight)) {
       const action = event.pointerType === "touch" ? "camera-touch"
         : event.type === "wheel" ? "camera-wheel"
@@ -297,9 +341,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
     zooming = false;
+    updateLimits();
     const resume = afterZoom;
     afterZoom = undefined;
-    resume?.();
+    if (resume) resume();
+    else if (exploring && !locatingFlight && map.getZoom() <= map.getMinZoom()+.001) {
+      overviewFrame = requestAnimationFrame(showBoth);
+    }
   });
   function cancelArrival() {
     if (afterCrossing) map.off("moveend", afterCrossing);
@@ -342,10 +390,12 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     map.invalidateSize({ pan: false });
     fittedSize = map.getSize();
     fittedFrameHeight = frame.clientHeight;
+    updateScale();
     const overlap = fittedSize.y - fittedFrameHeight;
     return overlap;
   }
   function fit(island, switching = false) {
+    cancelAnimationFrame(overviewFrame);
     if (switching) record("map","island");
     if (switching && (afterCrossing || locatingFlight)) record("map","camera-retarget","cancelled");
     cancelArrival();
@@ -366,23 +416,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
     const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const zoom = animate ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
-    // A tall card can put the camera centre south of the artwork. Include the
-    // whole canvas at each island stop so Leaflet cannot clamp the pan early.
-    const panBounds = L.latLngBounds(bounds);
-    const halfSize = fittedSize.divideBy(2).add([2, 2]);
-    let destination;
-    for (const [name, extent] of Object.entries(extents)) {
-      const islandBounds = L.latLngBounds(extent);
-      const midpoint = map.project(islandBounds.getNorthWest(), zoom)
-        .add(map.project(islandBounds.getSouthEast(), zoom)).divideBy(2);
-      const target = midpoint.add([0, overlap / 2]);
-      panBounds.extend(map.unproject(target.subtract(halfSize), zoom));
-      panBounds.extend(map.unproject(target.add(halfSize), zoom));
-      if (name === island) destination = map.unproject(midpoint, zoom);
-    }
-    // The bounds handler is installed at construction. Update its limits before
-    // the requested move so setMaxBounds cannot start a competing correction pan.
-    map.options.maxBounds = panBounds;
+    updateLimits(zoom);
+    const destination = L.latLngBounds(extents[island]).getCenter();
     function crossToIsland() {
       map.panTo(cameraCenter(destination, zoom), { animate, duration: 0.48, easeLinearity: 0.4 });
     }
@@ -410,15 +445,19 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {
-      // The sheet changes the usable frame without resizing the map canvas.
+      if (fittedFrameHeight === frame.clientHeight) return;
+      const wasWide = map.getZoom() <= map.getMinZoom()+.001;
       fittedFrameHeight = frame.clientHeight;
+      updateScale();
+      if (wasWide || map.getZoom() < map.getMinZoom()) showBoth();
       recordView();
       return;
     }
     if (exploredCenter || clusters.isExpanded()) {
-      const center = exploredCenter;
+      const center = exploredCenter, wasWide = map.getZoom() <= map.getMinZoom()+.001;
       measureFrame();
-      if (center) map.setView(cameraCenter(center, map.getZoom()), map.getZoom(), { animate: false });
+      if (wasWide || map.getZoom() < map.getMinZoom()) showBoth();
+      else if (center) map.setView(cameraCenter(center, map.getZoom()), map.getZoom(), { animate: false });
       return;
     }
     fit(island);
@@ -433,6 +472,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     for (const [marker,category] of services) marker.setIcon(pinIcon(category, "service-pin"));
   }
   function select(p) {
+    const opening = p && !lastSelection;
     const changed = lastGlyph !== guideServiceIcon ? places
       : lastSelection === p ? [] : [lastSelection, p].filter(Boolean);
     lastSelection = p;
@@ -451,6 +491,17 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
         }).openTooltip();
     }
     clusters.select(p && markers.get(p.id));
+    if (opening && !zooming && !locatingFlight && map.getZoom() > map.getMinZoom()+.001) {
+      // Keep the traveller's framing unless the new sheet covers the pin.
+      const point = map.latLngToContainerPoint(p.xy);
+      const height = visibleSize().y;
+      if (point.y > height-58 && point.y <= map.getSize().y) {
+        updateLimits();
+        map.panBy([0,Math.round(point.y-height/2)], {
+          animate:!matchMedia("(prefers-reduced-motion: reduce)").matches, duration:.42,
+        });
+      }
+    }
   }
   function focusPlace(place) {
     record("map","saved-focus");
