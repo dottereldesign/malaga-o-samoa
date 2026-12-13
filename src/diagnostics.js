@@ -23,6 +23,7 @@ export function mapSnapshot() {
   return style ? {style,scene} : {};
 }
 export function diagnosticScreen() {
+  if (document.querySelector("#dialog[open] .stay-list")) return "directory";
   if (document.querySelector(".command-centre")) return "diagnostics";
   if (document.querySelector("#dialog[open] #membership-preview:not([hidden]), #dialog[open] [data-plan-summary]")) return "membership";
   if (document.querySelector(".settings-content")?.isConnected) return "settings";
@@ -56,8 +57,9 @@ export function startDiagnostics() {
   if (!localDiagnostics) return;
   clearTimeout(window.__guideBootTimeout);
   const faults = window.__guideFaults || [];
-  for (const detail of faults.splice(0)) record("boot", "error", "failed", detail);
-  window.__guideFault = detail => { if (recording) record(diagnosticScreen(), "error", "failed", detail); };
+  const report = (screen,detail) => record(screen, detail.asset ? "resource" : "error", "failed", detail);
+  for (const detail of faults.splice(0)) report("boot", detail);
+  window.__guideFault = detail => { if (recording) report(diagnosticScreen(), detail); };
   record("boot", "ready", "ok", {ms:Math.round(performance.now())});
   function connect() {
     if (!recording || receiver) return;

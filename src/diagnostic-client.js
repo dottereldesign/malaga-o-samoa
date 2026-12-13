@@ -1,6 +1,9 @@
 import {diagnosticScreen, isRecording, localDiagnostics, record, recordingKey, setRecording} from "./diagnostics.js";
 import {validEvent} from "../diagnostics/schema.js";
 const day = 86400000;
+const meta = document.querySelector('meta[name="guide-build"]');
+const buildInfo = /^[a-f0-9]{16}$/.test(meta?.content)
+  ? {build:meta.content,dirty:meta.dataset.dirty==="true"} : {};
 const key = recordingKey;
 const endpoint = new URL(import.meta.env.BASE_URL + "__diagnostics/v1/events", location.origin);
 const engine = /Firefox\//.test(navigator.userAgent) ? "gecko"
@@ -70,7 +73,7 @@ function schedule(delay = 2500) {
 }
 export function receive(input) {
   if (!enabled || !localDiagnostics) return;
-  const event = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, engine, motion:motion.matches ? "reduced" : "full", ...input};
+  const event = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, ...buildInfo, engine, motion:motion.matches ? "reduced" : "full", ...input};
   if (recent.length === 60) recent.shift();
   recent.push(event);
   pending.push(event);
@@ -114,8 +117,10 @@ async function deliver(version) {
     if (!dropNotice && unreportedDrops) {
       const value = Math.min(unreportedDrops, 86400000);
       unreportedDrops -= value;
-      dropNotice = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__, engine,
-        motion:motion.matches ? "reduced" : "full", screen:"diagnostics", action:"drop", result:"dropped",
+      // A queue may span multiple builds and motion settings. Keep its
+      // aggregate notice small enough to accompany a priority incident.
+      dropNotice = {id:crypto.randomUUID(), session, release:__GUIDE_RELEASE__,
+        screen:"diagnostics", action:"drop", result:"dropped",
         metric:"count", value, at:Date.now()};
     }
     // Keep the same notice ID across retries. It consumes no space in the
@@ -224,18 +229,27 @@ export function observe() {
   enabled = isRecording();
   startVitals();
   // Never include event targets, control text, queries or resource URLs.
+  // A page can be visible again by the time a suspended frame resumes.
+  // Invalidate in-flight samples without cancelling any app animation.
+  let epoch=0, since=performance.now();
+  const invalidate=()=>{epoch++; since=performance.now();};
+  for (const type of ["visibilitychange","freeze","resume"]) document.addEventListener(type,invalidate);
+  for (const type of ["pagehide","pageshow","malaga:diagnostic-preference"]) window.addEventListener(type,invalidate);
   document.addEventListener("click",event=>{
     if (!enabled || !event.isTrusted || document.hidden) return;
-    const screen=diagnosticScreen(), start=performance.now(), version=generation;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      if (version===generation && !document.hidden) record(screen,"input","ok",{ms:Math.round(performance.now()-start)});
-    }));
+    const screen=diagnosticScreen(), start=performance.now(), version=epoch;
+    const current=()=>enabled && version===epoch && !document.hidden;
+    requestAnimationFrame(()=>{
+      if (current()) requestAnimationFrame(()=>{
+        if (current()) record(screen,"input","ok",{ms:Math.round(performance.now()-start)});
+      });
+    });
   },true);
   if (window.PerformanceObserver?.supportedEntryTypes?.includes("longtask")) {
     const observer = new PerformanceObserver(list=>{
       if (!enabled || document.hidden) return;
       const screen=diagnosticScreen();
-      for (const entry of list.getEntries()) record(screen,"long-task","ok",{ms:Math.round(entry.duration)});
+      for (const entry of list.getEntries()) if(entry.startTime>=since) record(screen,"long-task","ok",{ms:Math.round(entry.duration)});
     });
     observer.observe({type:"longtask"});
   }
@@ -243,17 +257,14 @@ export function observe() {
     const observer = new PerformanceObserver(list=>{
       if (!enabled || document.hidden) return;
       for (const entry of list.getEntries()) {
-        if(entry.duration<500 || !entry.name.startsWith(location.origin+"/") ||
+        if(entry.startTime<since || entry.duration<500 || !entry.name.startsWith(location.origin+"/") ||
            !["script","css","link","img","audio"].includes(entry.initiatorType)) continue;
         record(diagnosticScreen(),"resource","ok",{ms:Math.round(entry.duration)});
       }
     });
     observer.observe({type:"resource"});
   }
-  window.addEventListener("error",event=>{
-    if (enabled && event.target instanceof Element && event.target.matches("img,script,link[rel=stylesheet],audio"))
-      record(diagnosticScreen(),"resource","failed",{fault:"asset"});
-  },true);
+  // index.html owns the capture listener even after boot.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) void flush();
     else schedule();

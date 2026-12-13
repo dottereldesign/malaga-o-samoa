@@ -1,4 +1,6 @@
-import {record, span} from "./diagnostics.js";
+import {isRecording,record} from "./diagnostics.js";
+import {welcomeSpan,interruptWelcome} from "./welcome-clock.js";
+import {audioOutput,warmAudioOutput} from "./audio-output.js";
 import {readPreference, writePreference} from "./preferences.js";
 import {createElement, Play, Pause, SkipForward} from "lucide";
 import "./sou-radio.css";
@@ -31,7 +33,8 @@ export function setupRadio(player, enabled) {
   let pulseDone = Promise.resolve();
   let releaseIntro;
   let index = 0, generation = 0, active = false, loading = false, unavailable = false;
-  let context, gain, timer, fadeFrame;
+  let context, gain, timer, fadeFrame, clockFrame;
+  warmAudioOutput(()=>enabled.checked || readPreference("malaga-nav-sound") !== "off");
 
   function sync() {
     play.disabled = skip.disabled = !enabled.checked;
@@ -56,13 +59,13 @@ export function setupRadio(player, enabled) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (Context && !context) {
       try {
-        context = new Context();
+        context = audioOutput();
         gain = context.createGain();
         gain.connect(context.destination);
         context.createMediaElementSource(audio).connect(gain);
       } catch {
+        gain?.disconnect();
         gain = null;
-        context?.close().catch(() => {});
         context = null;
       }
     }
@@ -93,7 +96,9 @@ export function setupRadio(player, enabled) {
     generation++;
     clearTimeout(timer);
     cancelAnimationFrame(fadeFrame);
+    cancelAnimationFrame(clockFrame);
     audio.oncanplay = audio.onseeked = audio.onerror = null;
+    audio.onstalled = audio.onwaiting = null;
     loading = active = false;
     audio.pause();
     sync();
@@ -102,9 +107,12 @@ export function setupRadio(player, enabled) {
   async function start({restart = false} = {}) {
     if (!enabled.checked || active) return;
     const token = ++generation;
-    const playback = span("radio","play");
+    const playback = welcomeSpan("radio","play");
+    const ready = welcomeSpan("radio","audio-ready");
+    const clock = welcomeSpan("radio","audio-clock");
     const track = tracks[index];
     const intro = !!releaseIntro;
+    let cue, stalled = false;
     const reload = unavailable || audio.getAttribute("src") !== trackURL(index);
     loading = active = true;
     unavailable = false;
@@ -119,6 +127,8 @@ export function setupRadio(player, enabled) {
       unavailable = true;
       stop();
       if (releaseIntro) {
+        // Exclude time spent deciding whether to retry from start-up latency.
+        interruptWelcome();
         retry.hidden = false;
         unlock.inert = false;
       }
@@ -130,17 +140,34 @@ export function setupRadio(player, enabled) {
       clearTimeout(timer);
       loading = false;
       volume(track.level, intro);
+      cue?.();
       playback();
       if (intro) {
         record("radio","audio-progress");
         allowIntro("music");
+        // Observe the first advancing media clock after the silent pre-roll.
+        // Never delay music, the bars or the flag to collect this sample.
+        if (isRecording() && !document.hidden) {
+          const initial = audio.currentTime, deadline = performance.now()+2000;
+          const check = () => {
+            if (token!==generation || document.hidden || !isRecording()) return;
+            if (!audio.paused && !audio.seeking && audio.currentTime > initial) clock();
+            else if (performance.now() < deadline) clockFrame=requestAnimationFrame(check);
+            else clock("timeout",{fault:"audio-stalled"});
+          };
+          clockFrame=requestAnimationFrame(check);
+        }
       }
     }
 
     try {
       if (reload) audio.src = trackURL(index);
-      audio.onerror = () => fail(navigator.onLine ? "failed" : "offline","audio");
-      timer = setTimeout(() => fail("timeout","audio-start"), 12000);
+      audio.onerror = () => {
+        const fault = ({2:"audio-network",3:"audio-decode",4:"audio-format"})[audio.error?.code] || "audio";
+        fail(navigator.onLine ? "failed" : "offline",fault);
+      };
+      audio.onstalled = audio.onwaiting = () => { if (loading) stalled=true; };
+      timer = setTimeout(() => fail("timeout",stalled ? "audio-stalled" : "audio-start"), 12000);
       const resume = prepareOutput();
       volume(0);
       // Unlock playback in the actual tap. Prime the decoder in silence
@@ -150,15 +177,17 @@ export function setupRadio(player, enabled) {
       await Promise.all([resume,playing]);
       if (token !== generation) return;
       if (intro) {
-        record("radio","audio-ready");
+        ready();
         await pulseDone;
         if (token !== generation) return;
+        cue = welcomeSpan("radio","audio-cue");
         audio.currentTime = track.cue;
       }
       audio.oncanplay = audio.onseeked = audible;
       audible();
     } catch (error) {
-      fail(error?.name === "NotAllowedError" ? "denied" : "failed","audio-start");
+      if (error?.name === "NotAllowedError") fail("denied","audio-blocked");
+      else fail("failed",error?.name === "NotSupportedError" ? "audio-format" : "audio-start");
     }
   }
 
@@ -183,10 +212,10 @@ export function setupRadio(player, enabled) {
       stop();
       audio.removeAttribute("src");
       audio.load();
-      context?.suspend().catch(() => {});
     }
   };
   unlock.querySelector("[data-radio-silent]").onclick = () => {
+    record("radio","audio-interrupt","cancelled");
     enabled.checked = false;
     stop();
     unlock.inert = true;

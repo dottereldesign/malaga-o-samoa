@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {findPlace, enterGuide, startWelcome, tapPortrait} from "../tests/support/guide.js";
 import {labDirectory, persistReport} from "../diagnostics/lab.js";
 import {auditGuideScreens} from "./audit-screens.mjs";
+import {labFailures} from "./performance-budgets.mjs";
 
 const directory = labDirectory();
 const temp = await mkdtemp(path.join(tmpdir(), "samoa-lighthouse-"));
@@ -17,7 +18,8 @@ let server, browser, driver;
 try {
   const buildDir = path.join(temp,"dist");
   await cp(process.env.MALAGA_BUILD_DIR || "dist",buildDir,{recursive:true});
-  const release = JSON.parse(await readFile(path.join(buildDir,"guide-release.json"),"utf8")).commit;
+  const {commit:release,dirty} = JSON.parse(await readFile(path.join(buildDir,"guide-release.json"),"utf8"));
+  const build = (await readFile(path.join(buildDir,"index.html"),"utf8")).match(/name="guide-build" content="([a-f0-9]{16})"/)?.[1];
   server = await preview({logLevel:"error",build:{outDir:buildDir},preview:{port:0,host:"127.0.0.1"}});
   const url = "http://127.0.0.1:" + server.httpServer.address().port + server.config.base;
   browser = await puppeteer.launch({headless:true, executablePath:chromium.executablePath()});
@@ -157,8 +159,13 @@ try {
     await measure("Returning visit","navigation");
     await context.close();
   }
-  const report = {schema:1,source:"synthetic",at:new Date().toISOString(),release,profile,rows};
+  const budgetFailures = labFailures(rows);
+  const report = {schema:1,source:"synthetic",at:new Date().toISOString(),release,build,dirty,profile,rows,budgetFailures};
   console.log(await persistReport(directory,report));
+  if (budgetFailures.length) {
+    console.error(budgetFailures.join("\n"));
+    process.exitCode=1;
+  }
 } finally {
   await browser?.close();
   if (server) { server.httpServer.closeAllConnections(); await new Promise(resolve=>server.httpServer.close(resolve)); }

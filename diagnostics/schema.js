@@ -1,14 +1,16 @@
 export const screens = "boot welcome onboarding map handbook saved menu settings membership search directory trip-tools currency radio diagnostics worker".split(" ");
 export const actions = "boot open input transition render frame error resource save remove reorder install activate sync retry drop incident health vitals play ready select search filter zoom pan locate language fetch commit upgrade flag-prepare flag-paint radio-reveal continue-ready logo-tap audio-progress audio-ready cluster island card-open card-close saved-focus dock camera-input camera-touch camera-wheel camera-key camera-retarget".split(" ");
 actions.push(..."long-task idle-frames wave-frames wave-ready wave-scale wave-context wave-tune weather-tune weather-scene forecast forecast-cache ocean-load land-load style-change preview card-tab".split(" "));
-actions.push("camera-tune");
+actions.push("camera-tune","register","pulse-prepare","pulse-play","guide-ready","audio-cue","audio-clock","audio-interrupt");
 const options = {
   screen: screens, action: actions,
   result: "ok failed cancelled denied timeout offline dropped unavailable stale".split(" "),
   style: ["kingdom","watercolour","golden-hour","studio"],
   metric: "duration frame_p95 lcp inp cls count queue_age pixels".split(" "),
   engine: ["chromium","webkit","gecko","other"], motion: ["full","reduced"],
-  fault: "runtime promise asset storage quota network worker audio audio-start audio-provider unknown webgl shader texture".split(" "),
+  fault: "runtime promise asset storage quota network worker audio audio-start audio-provider audio-decode audio-network audio-format audio-blocked audio-stalled unknown webgl shader texture".split(" "),
+  asset: ["image","script","link","audio","source","other"],
+  dirty: [true,false], online: [true,false], controlled: [true,false],
 };
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const vector=(values,maxima)=>Array.isArray(values)&&values.length===maxima.length&&values.every((n,i)=>integer(n,0,maxima[i]));
@@ -25,10 +27,11 @@ const sceneChecks={
 };
 export const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export const bundleName = /^[a-z][a-zA-Z0-9.-]{0,47}-[\w-]{8}\.js$/;
-const allowed = new Set(["scene","frames","late","worst","bundle","line","column","id","session","release","at","ms","sample","value","incident",...Object.keys(options)]);
+const allowed = new Set(["build","scene","frames","late","worst","bundle","line","column","id","session","release","at","ms","sample","value","incident",...Object.keys(options)]);
 export const day = 86_400_000;
 export function validEvent(e, now = Date.now()) {
   if (!e || typeof e !== "object" || Object.keys(e).some(k => !allowed.has(k))) return false;
+  if ("build" in e && (typeof e.build!=="string" || !/^[a-f0-9]{16}$/.test(e.build))) return false;
   if ("scene" in e && (e.screen!=="map" || !e.scene || typeof e.scene!=="object" || Array.isArray(e.scene) ||
       Object.entries(e.scene).some(([k,v])=>!Object.hasOwn(sceneChecks,k)||!sceneChecks[k](v)))) return false;
   if (["frames","late","worst"].some(k=>k in e) && !(e.metric==="frame_p95" && integer(e.frames,1,100000) &&

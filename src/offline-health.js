@@ -1,4 +1,4 @@
-import {isRecording, record} from "./diagnostics.js";
+import {isRecording, localDiagnostics, record} from "./diagnostics.js";
 const unknown = state => ({state, coreReady:false, release:null, packs:{}});
 function worker() {
   try { return navigator.serviceWorker?.controller; } catch { return null; }
@@ -16,18 +16,57 @@ function query(type, timeout) {
   });
 }
 export const offlineHealth = () => query("offline-health", 1800);
-export const retryOfflinePacks = () => query("offline-retry", 45000);
+
+async function prepare(type) {
+  const target = worker();
+  const health = await query(type, 45000);
+  // A replacement may have taken control while this request was in flight.
+  if (target && target === worker()) {
+    const result = health.state === "ready" ? "ok" : health.coreReady ? "stale" : "unavailable";
+    record("worker","health",result,health.commit ?
+      {build:health.release,release:health.commit,dirty:health.dirty} : {});
+  }
+  return health;
+}
+export const retryOfflinePacks = () => prepare("offline-retry");
+
 export function installOfflineRecovery() {
-  try {
-    if (!navigator.serviceWorker) return;
-    const prepare = () => {
-      if (!worker()) return;
-      if (!isRecording()) { worker().postMessage({type:"offline-prepare"}); return; }
-      query("offline-prepare", 45000).then(health => record("worker","health",
-        health.state === "ready" ? "ok" : health.coreReady ? "stale" : "unavailable"));
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", prepare);
-    window.addEventListener("online", () => worker()?.postMessage({type:"offline-retry"}));
-    prepare();
-  } catch { /* The guide remains usable when service workers are disabled. */ }
+  let service;
+  try { service = navigator.serviceWorker; } catch { return; }
+  if (!service) return;
+  const script = new URL(import.meta.env.BASE_URL + "sw.js", location.href).href;
+  let registering = false;
+  async function register() {
+    if (registering) return;
+    registering = true;
+    try {
+      await service.register(script);
+      record("worker","register");
+    } catch {
+      record("worker","register","failed",{fault:"worker"});
+    } finally {
+      registering = false;
+    }
+  }
+  if (localDiagnostics) service.addEventListener("message", ({source,data}) => {
+    if (source?.scriptURL !== script || data?.type !== "offline-lifecycle") return;
+    const {action,result,fault,build,release,dirty} = data;
+    if (!["install","activate"].includes(action) || !["ok","failed"].includes(result)) return;
+    record("worker",action,result,{build,release,dirty,...(fault ? {fault} : {})});
+  });
+  function backgroundRepair(type) {
+    if (isRecording()) void prepare(type);
+    else {
+      try { worker()?.postMessage({type}); } catch { /* Controller retired. */ }
+    }
+  }
+  const onControl = () => { if (worker()) backgroundRepair("offline-prepare"); };
+  service.addEventListener("controllerchange",onControl);
+  window.addEventListener("online", () => {
+    if (worker()) backgroundRepair("offline-retry");
+    else void register(); // First visit interrupted before an install completed.
+  });
+  onControl();
+  if (document.readyState === "complete") void register();
+  else window.addEventListener("load",register,{once:true});
 }

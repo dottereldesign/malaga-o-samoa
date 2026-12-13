@@ -2,11 +2,17 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {guideRelease} from "./guide-release.mjs";
+import {execFileSync} from "node:child_process";
 
 const dist = path.resolve(process.argv[2] || "dist");
 const template = await readFile(new URL("./offline-worker.js", import.meta.url), "utf8");
 const commit = guideRelease();
-await writeFile(path.join(dist, "guide-release.json"), JSON.stringify({commit}));
+let dirty = false;
+if (!process.env.GITHUB_SHA) {
+  try { dirty = !!execFileSync("git",["status","--porcelain","--","src","public","index.html","scripts","diagnostics","vite.config.js","package*.json"],{encoding:"utf8"}).trim(); }
+  catch { dirty = true; }
+}
+await writeFile(path.join(dist, "guide-release.json"), JSON.stringify({commit,dirty}));
 const hash = createHash("sha256").update(template);
 const files = {};
 const sizes = {};
@@ -30,5 +36,13 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";
   groups[group].push(file);
 }
-const manifest = {release:hash.digest("hex").slice(0, 16), files, sizes, groups};
+// Hash before stamping the HTML to avoid a circular dependency. Cache
+// integrity always describes the bytes that will actually be served.
+const release = hash.digest("hex").slice(0,16);
+const index = path.join(dist,"index.html");
+const html = (await readFile(index,"utf8")).replace("__GUIDE_BUILD__",release).replace("__GUIDE_DIRTY__",String(dirty));
+await writeFile(index,html);
+sizes["index.html"] = Buffer.byteLength(html);
+files["index.html"] = "sha256-" + createHash("sha256").update(html).digest("base64");
+const manifest = {release, commit, dirty, files, sizes, groups};
 await writeFile(path.join(dist, "sw.js"), template.replace("/* BUILD_MANIFEST */ null", () => JSON.stringify(manifest)));

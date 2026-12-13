@@ -14,12 +14,12 @@ export function monitorCamera(map) {
   const visible=()=>isRecording() && !document.hidden && !document.querySelector("#explore[hidden], #app[data-intro], dialog[open], #menu-sheet.open");
   let finish, sampling, lastMove=0;
   function sample(action) {
-    if (sampling===action || !visible()) return;
+    if (sampling?.action===action || !visible()) return;
     const context=mapSnapshot(), gaps=[], start=performance.now();
     let previous=start;
-    sampling=action;
+    const windowToken=sampling={action};
     function tick() {
-      if (sampling!==action) return;
+      if (sampling!==windowToken) return;
       const now=performance.now();
       gaps.push(now-previous);
       previous=now;
@@ -44,7 +44,9 @@ export function monitorCamera(map) {
   };
   const timer=setInterval(idle,30000);
   const first=setTimeout(idle,3500);
-  const cancel=()=>{sampling=null;};
+  const cancel=()=>{sampling=null;finish=null;};
+  window.addEventListener("pagehide",cancel);
+  document.addEventListener("freeze",cancel);
   document.addEventListener("visibilitychange",cancel);
   window.addEventListener("malaga:diagnostic-preference",cancel);
   map.once("unload",()=>{
@@ -52,6 +54,8 @@ export function monitorCamera(map) {
     clearInterval(timer);
     clearTimeout(first);
     document.removeEventListener("visibilitychange",cancel);
+    window.removeEventListener("pagehide",cancel);
+    document.removeEventListener("freeze",cancel);
     window.removeEventListener("malaga:diagnostic-preference",cancel);
   });
 }

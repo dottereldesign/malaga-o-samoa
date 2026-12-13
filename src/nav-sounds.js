@@ -1,6 +1,7 @@
 import {originalTones, playTourTone} from "./tour-tones.js";
 import {loadMenuBank, menuSamples, playMenuSample} from "./menu-samples.js";
 import {readPreference, writePreference} from "./preferences.js";
+import {audioOutput} from "./audio-output.js";
 
 // A short pitched body and a soft, filtered tap give each control the same tactile character.
 // Frequencies are in Hz, duration in seconds, and level is linear peak gain.
@@ -79,7 +80,7 @@ export function setupNavSounds(toggle) {
     const request = ++sequence;
     try {
       if (!context) {
-        context = new Context();
+        context = audioOutput();
         output = context.createGain();
         output.connect(context.destination);
         // Smooth the noise at the source to keep the attack soft on headphones.
@@ -92,7 +93,9 @@ export function setupNavSounds(toggle) {
           samples[i] = previous * Math.min(1, i / (context.sampleRate * .002)) * Math.exp(-6 * i / samples.length);
         }
       }
-      if (context.state !== "running") await context.resume();
+      // Schedule the click against the audio clock in the gesture itself.
+      // A suspended clock starts at the correct note when resume completes.
+      if (context.state !== "running") context.resume().catch(()=>{});
       const now = context.currentTime;
       if (!toggle.checked || request !== sequence) return;
       // Leaflet can forward a keyboard activation as a second click.

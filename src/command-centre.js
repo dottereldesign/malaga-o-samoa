@@ -41,7 +41,7 @@ export function openCentre(body, back) {
     const charts=get("[data-charts]");
     charts.replaceChildren();
     get("[data-coverage]").textContent=data
-      ? `${data.sessions} sessions across all builds · ${data.hourly.length} active hours. Bars show the share of gaps over 50 ms.`
+      ? `${data.sessions} sessions across all builds · ${data.hourly.length} active hour buckets · ${data.emptyHours ?? 0} empty · ${data.receivedOverFiveMinutesLate} late events. Bars show the share of gaps over 50 ms.`
       : "Local report unavailable. Recent activity below shows this tab.";
     const rows=data?.mapHealth || [];
     for(const [action,name] of [["frame","Camera"],["idle-frames","Stationary map"],["wave-frames","Wave draws"]]) {

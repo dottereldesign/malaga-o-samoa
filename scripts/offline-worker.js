@@ -6,7 +6,32 @@ const name = prefix + manifest.release;
 const activatedKey = new URL(".offline-activation", scope).href;
 const key = file => new URL(file, scope).href + "?content=" + encodeURIComponent(manifest.files[file]);
 let filling;
+let retryPending = false;
 let lastAttempt = 0;
+
+// A new worker may be observed by many tabs. Report from the worker that
+// actually ran the task, to one local client, rather than counting each tab's
+// state transitions (including normal retirement) as separate attempts.
+async function lifecycle(action, operation) {
+  let fault;
+  try {
+    await operation();
+  } catch (error) {
+    fault = error.name === "QuotaExceededError" ? "quota" :
+      error.name === "TypeError" || error.message === "asset_http_error" ? "asset" : "worker";
+    throw error;
+  } finally {
+    if (["localhost","127.0.0.1","[::1]"].includes(self.location.hostname)) {
+      try {
+        const tabs = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+        tabs.find(tab => tab.url.startsWith(scope))?.postMessage({
+          type:"offline-lifecycle", action, result:fault ? "failed" : "ok", fault,
+          build:manifest.release, release:manifest.commit, dirty:manifest.dirty,
+        });
+      } catch { /* Diagnostics never decide whether an installation succeeds. */ }
+    }
+  }
+}
 
 async function reusable(previous, file) {
   if (!previous) return;
@@ -63,17 +88,21 @@ async function fill(cache, queue, required) {
 
 self.addEventListener("install", event => {
   // Waiting workers activate after the incumbent's tabs close.
-  event.waitUntil((async () => {
+  event.waitUntil(lifecycle("install", async () => {
     const cache = await caches.open(name);
-    await fill(cache, await missingFiles(cache, manifest.groups.core), true);
-  })().catch(async error => {
-    await caches.delete(name);
-    throw error;
+    try {
+      await fill(cache, await missingFiles(cache, manifest.groups.core), true);
+    } catch (error) {
+      // Rollbacks can share a previously activated cache. Never remove that
+      // working copy just because repairing a missing item failed.
+      if (!await cache.match(activatedKey)) await caches.delete(name);
+      throw error;
+    }
   }));
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
+  event.waitUntil(lifecycle("activate", async () => {
     const older = await olderCaches();
     await Promise.all(older.slice(0, -1).map(k => caches.delete(k)));
     // An incumbent v1 worker has released all tabs at this point.
@@ -82,11 +111,16 @@ self.addEventListener("activate", event => {
     }
     await (await caches.open(name)).put(activatedKey,new Response(String(Date.now())));
     await self.clients.claim();
-  })());
+  }));
 });
 
 function recover(force = false) {
-  if (filling) return filling;
+  if (filling) {
+    // Reconnection can race a failing fetch. Coalesce retries into a single
+    // scan after the outstanding batch drains.
+    if (force) retryPending = true;
+    return filling;
+  }
   if (!force && Date.now() - lastAttempt < 60000) return Promise.resolve();
   lastAttempt = Date.now();
   filling = (async () => {
@@ -96,7 +130,13 @@ function recover(force = false) {
     await fill(cache, manifest.groups.core.filter(file => missing.has(file)), true);
     const extras = [...manifest.groups.radio, ...manifest.groups.atmosphere, ...manifest.groups.art];
     await fill(cache, extras.filter(file => missing.has(file)), false);
-  })().catch(() => {}).finally(() => { filling = undefined; });
+  })().catch(() => {}).finally(() => {
+    filling = undefined;
+    if (retryPending) {
+      retryPending = false;
+      return recover(true);
+    }
+  });
   return filling;
 }
 
@@ -110,7 +150,8 @@ async function health() {
   }
   const coreReady = packs.core.cached === packs.core.total;
   const complete = Object.values(packs).every(p => p.cached === p.total);
-  return {release:manifest.release, state:complete ? "ready" : "partial", coreReady, packs};
+  return {release:manifest.release, commit:manifest.commit, dirty:manifest.dirty,
+    state:complete ? "ready" : "partial", coreReady, packs};
 }
 
 self.addEventListener("message", event => {

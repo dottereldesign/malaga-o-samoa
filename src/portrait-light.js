@@ -22,16 +22,21 @@ async function readPortrait() {
   const response = await fetch(import.meta.env.BASE_URL + "assets/character/master.svg");
   if (!response.ok) throw new Error("Missing character master");
   const svg = new DOMParser().parseFromString(await response.text(),"image/svg+xml");
-  const curve = selector => new Path2D(svg.querySelector(selector).getAttribute("d"));
+  const curve = selector => svg.querySelector(selector).getAttribute("d");
   const silhouette = svg.querySelector("#silhouette");
-  const lenses = curve("#near-lens path");
-  lenses.addPath(curve("#far-lens path"));
-  return {silhouette, lenses, outline:curve("#silhouette"), linework:curve("#ink")};
+  const paths = [curve("#silhouette"),curve("#ink"),curve("#near-lens path"),curve("#far-lens path")];
+  return {silhouette, paths, ...portraitPaths(paths)};
+}
+
+export function portraitPaths(paths) {
+  const [outline,linework,lenses,far] = paths.map(path=>new Path2D(path));
+  lenses.addPath(far);
+  return {outline,linework,lenses};
 }
 
 export function surface(size) {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
+  const canvas = typeof document === "undefined" ? new OffscreenCanvas(size,size) : document.createElement("canvas");
+  if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
   const g = canvas.getContext("2d");
   g.scale(size/side,size/side);
   g.translate(-left,-top);
@@ -59,4 +64,15 @@ export function pulseLayers(size,{outline,linework}) {
   const etched = luminous(size,linework,[[4,"#ff8013",10,.65],[1.8,"#ffcf66",3,1]]);
   const aura = luminous(size,outline,[[23,"#fb8908",60,.39],[14,"#ffb322",26,.64],[6,"#ffdb79",10,.9]]);
   return {rim,etched,aura};
+}
+
+export function welcomeMasks(portrait) {
+  const layers = pulseLayers(480,portrait);
+  for (const canvas of Object.values(layers)) {
+    // Leave the lenses clear so the live SVG reflections show through.
+    const ctx = canvas.getContext("2d");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fill(portrait.lenses);
+  }
+  return layers;
 }

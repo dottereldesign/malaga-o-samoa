@@ -83,6 +83,21 @@ test("expiry, concurrency and small-cohort statistics stay consistent across fre
     assert.equal(report.timings[0].p75,75);
     assert.equal(report.timings[0].p95,95);
     assert.equal(report.timings[0].release,"local");
+    const input = {id:randomUUID(),session:seed.session,release:"local",at:Date.now(),
+      screen:"directory",action:"input",result:"ok",ms:40,build:"1234567890abcdef",dirty:true};
+    assert.equal(validEvent({...input,build:"private/path"}),false);
+    assert.equal(validEvent({...input,asset:"private filename"}),false);
+    assert.equal(validEvent({...input,dirty:"yes"}),false);
+    await query("ingest",{},[input,
+      {...input,id:randomUUID(),build:"abcdef1234567890",ms:90},
+      {...input,id:randomUUID(),action:"transition",ms:4500},
+      {...input,id:randomUUID(),action:"resource",result:"failed",asset:"image",online:true,controlled:false,fault:"asset"}]);
+    const grouped=await query("summary",{screen:"directory"});
+    assert.equal(grouped.builds.length,2);
+    assert.equal(grouped.errors[0].asset,"image");
+    assert.equal(grouped.errors[0].controlled,0);
+    assert.equal(grouped.slowInteractions.length,2);
+    assert.ok(grouped.slowInteractions.every(t=>t.action==="input" && t.observations===1));
     assert.equal((await query("health",{screen:"saved"})).status,"empty");
   }finally{
     if(prior===undefined)delete process.env.MALAGA_DIAGNOSTICS_DB;else process.env.MALAGA_DIAGNOSTICS_DB=prior;

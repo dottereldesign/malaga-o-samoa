@@ -1,4 +1,5 @@
 import { normalizeSearch } from "./guide-rules.js";
+import { isRecording, record, span } from "./diagnostics.js";
 import stays from "./stays.json";
 
 export const featuredStays = stays.filter(stay => stay.featured);
@@ -20,6 +21,18 @@ function sourceLink(url, label) {
   return link;
 }
 
+// The same review date appears on many rows. Share one formatter per
+// active language, including when the directory is opened from a map pin.
+let dateLocale, dateFormat;
+function formatReviewDate(iso) {
+  const lang = document.documentElement.lang || "en";
+  if (lang !== dateLocale) {
+    dateFormat = new Intl.DateTimeFormat(lang, {dateStyle:"medium", timeZone:"UTC"});
+    dateLocale = lang;
+  }
+  return dateFormat.format(new Date(iso + "T00:00:00Z"));
+}
+
 export function stayDetail(stay) {
   const row = document.createElement("article");
   row.className = "stay-detail";
@@ -32,8 +45,7 @@ export function stayDetail(stay) {
     if (stay.ratesReviewed) {
       const reviewed = document.createElement("time");
       reviewed.dateTime = stay.ratesReviewed;
-      reviewed.textContent = new Intl.DateTimeFormat(document.documentElement.lang || "en", {dateStyle:"medium", timeZone:"UTC"})
-        .format(new Date(stay.ratesReviewed + "T00:00:00Z"));
+      reviewed.textContent = formatReviewDate(stay.ratesReviewed);
       const credit = element("small", "Prices checked ");
       credit.append(reviewed);
       row.append(credit);
@@ -58,6 +70,7 @@ export function stayDetail(stay) {
 }
 
 export function fillStayDirectory(container, island) {
+  const rendered = span("directory","render");
   const stays = staysOn(island);
   const search = document.createElement("input");
   search.type = "search";
@@ -66,21 +79,39 @@ export function fillStayDirectory(container, island) {
   const list = document.createElement("div");
   const rows = stays.map(stay => ({name: normalizeSearch(stay.name), node: stayDetail(stay)}));
   const empty = element("p", "No stays match this name.");
-  function render() {
-    const needle = normalizeSearch(search.value);
-    const matches = rows.filter(row => row.name.includes(needle));
-    const visible = new Set(matches.map(row => row.node));
-    if (!visible.size) visible.add(empty);
-    for (const node of [...list.children]) {
-      if (!visible.has(node)) node.remove();
-    }
-    let next = list.firstChild;
-    for (const node of visible) {
-      if (node === next) next = next.nextSibling;
-      else list.insertBefore(node, next);
-    }
-  }
-  search.addEventListener("input", render);
+  list.append(...rows.map(row => row.node));
   container.append(search, list);
-  render();
+  rendered();
+
+  let filterTimer, slowest = 0;
+  search.addEventListener("input", () => {
+    const start = isRecording() ? performance.now() : null;
+    const needle = normalizeSearch(search.value);
+    // Walk backwards so the next matching sibling is always known. Leave
+    // retained rows in place and keep the original order when clearing.
+    let next = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const {name, node} = rows[i];
+      if (name.includes(needle)) {
+        if (!node.parentNode) list.insertBefore(node, next);
+        next = node;
+      } else if (node.parentNode) node.remove();
+    }
+    if (next) empty.remove();
+    else if (!empty.parentNode) list.append(empty);
+
+    // Report one worst synchronous update per typing burst, without query
+    // text, result names or a stream of individual keystrokes.
+    if (start !== null) {
+      slowest = Math.max(slowest, Math.round(performance.now() - start));
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(() => {
+        record("directory", "filter", "ok", {ms: slowest});
+        slowest = 0;
+      }, 400);
+    }
+  });
+  list.addEventListener("click", event => {
+    if (event.target.closest("a")) record("directory", "select");
+  });
 }

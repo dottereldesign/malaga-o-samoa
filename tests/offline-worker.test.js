@@ -17,11 +17,16 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   const portrait = "assets/character/master.svg";
   const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
-  let broken = cloud;
+  let broken = cloud, holdFailure;
   const server = createServer(async (req, res) => {
     const relative = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     requests.push(relative);
-    if (relative === broken) { res.writeHead(503); res.end(); return; }
+    if (relative === broken) {
+      const fail = () => { res.writeHead(503); res.end(); };
+      if (holdFailure) holdFailure(fail);
+      else fail();
+      return;
+    }
     try {
       const data = await readFile(path.join(dir, relative));
       res.setHeader("Cache-Control", "no-store");
@@ -30,10 +35,26 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     } catch { res.writeHead(404); res.end(); }
   });
   let browser;
-  async function release(label) {
-    await writeFile(path.join(dir, "index.html"), '<title>' + label + '</title><script>navigator.serviceWorker.register("sw.js")</script>');
+  async function release(label, quotaFailure = false) {
+    await writeFile(path.join(dir, "index.html"), `<title>${label}</title><script>
+      navigator.serviceWorker.addEventListener("message", ({data}) => {
+        if (data?.type === "offline-lifecycle") window.events.push(data);
+      });
+      window.events = [];
+      navigator.serviceWorker.register("sw.js");
+    </script>`);
     await writeFile(path.join(dir, "app.js"), label);
     execFileSync(process.execPath, ["scripts/offline.mjs", dir]);
+    if (quotaFailure) {
+      const worker = path.join(dir,"sw.js");
+      await writeFile(worker,`
+        const put = Cache.prototype.put;
+        Cache.prototype.put = function(key,response) {
+          if (String(key).includes("app.js?")) throw new DOMException("Test quota","QuotaExceededError");
+          return put.call(this,key,response);
+        };
+      ` + await readFile(worker,"utf8"));
+    }
   }
   try {
     await mkdir(path.dirname(path.join(dir,cloud)),{recursive:true});
@@ -55,12 +76,20 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.waitForFunction(() => window.events.length >= 2);
+    assert.deepEqual(await page.evaluate(() => window.events.map(e => [e.action,e.result])),
+      [["install","ok"],["activate","ok"]]);
     const query = (p, type) => p.evaluate(type => new Promise(resolve => {
       const channel = new MessageChannel();
       channel.port1.onmessage = e => { channel.port1.close(); resolve(e.data); };
       navigator.serviceWorker.controller.postMessage({type},[channel.port2]);
     }),type);
     const partial = await query(page, "offline-retry");
+    assert.match(partial.release,/^[a-f0-9]{16}$/);
+    assert.equal(typeof partial.dirty,"boolean");
+    assert.equal(await page.evaluate(() => window.events.every(e =>
+      e.build === window.events[0].build && e.release === window.events[0].release)),true);
+    assert.equal(await page.evaluate(() => window.events[0].build),partial.release);
     assert.equal(partial.coreReady,true);
     assert.equal(partial.state,"partial");
     assert.deepEqual(partial.packs.atmosphere,{cached:0,total:1,bytes:5,cachedBytes:0});
@@ -69,8 +98,17 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     await page.reload();
     assert.equal(await page.title(),"one");
     await context.setOffline(false);
+    // An online event can arrive while a previous request is still failing.
+    // The second retry must run after that failure, with no extra user tap.
+    const failedResponse = new Promise(resolve => { holdFailure = resolve; });
+    const interrupted = query(page,"offline-retry");
+    const fail = await failedResponse;
+    const reconnected = query(page,"offline-retry");
+    assert.equal((await query(page,"offline-health")).state,"partial");
     broken = null;
-    assert.equal((await query(page, "offline-retry")).state,"ready");
+    holdFailure = null;
+    fail();
+    for (const health of await Promise.all([interrupted,reconnected])) assert.equal(health.state,"ready");
     assert.ok(requests.includes(portrait));
     assert.ok(!requests.includes(study));
     assert.ok(!requests.includes(studioChunk));
@@ -98,6 +136,11 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     });
     assert.equal((await query(page, "offline-health")).coreReady,false);
     assert.equal((await query(page, "offline-retry")).coreReady,true);
+    await page.evaluate(() => localStorage.setItem("malaga-saved",'["lalomanu"]'));
+    const other = await context.newPage();
+    await other.goto(url);
+    const attempts = async () => (await Promise.all([page,other].map(p => p.evaluate(() =>
+      window.events.map(e => [e.action,e.result,e.fault ?? null]))))).flat();
     await release("two");
     broken = "app.js";
     const updateState = (target = page) => target.evaluate(async () => {
@@ -114,10 +157,18 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     assert.equal(await updateState(),"redundant");
     assert.equal(await page.evaluate(()=>fetch("app.js").then(r=>r.text())),"one");
     broken = null;
+    await release("two",true);
+    assert.equal(await updateState(),"redundant");
+    assert.equal((await query(other,"offline-health")).coreReady,true);
+    assert.equal(await other.evaluate(()=>fetch("app.js").then(r=>r.text())),"one");
+    assert.equal(await other.evaluate(() => localStorage.getItem("malaga-saved")),'["lalomanu"]');
+    assert.equal((await page.evaluate(() => caches.keys())).length,1);
+    await release("two");
     assert.equal(await updateState(),"installed");
     assert.equal((await query(page,"offline-health")).release,partial.release);
-    const other = await context.newPage();
-    await other.goto(url);
+    assert.deepEqual(await attempts(),[
+      ["install","failed","asset"],["install","failed","quota"],["install","ok",null],
+    ]);
     assert.equal(await other.title(),"one");
     await other.close();
     await page.close();
@@ -128,7 +179,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     assert.equal(await fresh.title(),"two");
     const newer = (await query(fresh,"offline-health")).release;
     assert.notEqual(newer,partial.release);
-    await fresh.evaluate(() => localStorage.setItem("malaga-saved",'["lalomanu"]'));
+    assert.equal(await fresh.evaluate(() => localStorage.getItem("malaga-saved")),'["lalomanu"]');
     await release("one");
     assert.equal(await updateState(fresh),"installed");
     await fresh.close();

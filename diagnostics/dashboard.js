@@ -38,7 +38,7 @@ function reportLab({current,reports},summary){
     const seen=rows.find(r=>r.screen===screen);
     return seen?{...seen,state:"Observed"}:{screen,sessions:0,events:0,failures:null,state:"No observations"};
   }));
-  $("#coverage").textContent=`Build ${current} · ${sessions} current-build sessions · ${summary.hourly.length} active hour buckets across reported builds. Current-build screens: ${rows.map(r=>r.screen).join(", ")||"none observed"}.`;
+  $("#coverage").textContent=`Commit ${current} · ${sessions} sessions · ${summary.hourly.length} active hour buckets across reported builds · ${summary.emptyHours} empty · ${summary.receivedOverFiveMinutesLate} events over five minutes late. Observed screens for this commit include ${rows.map(r=>r.screen).join(", ")||"none yet"}.`;
   const previous=summary.releases.find(r=>r.release!==current)?.release;
   const lost=(summary.screenCoverage??[]).filter(r=>r.release===previous&&!rows.some(c=>c.screen===r.screen));
   const changes=lost.map(r=>({what:r.screen,change:"Previously observed; no reports in this window"}));
@@ -46,7 +46,10 @@ function reportLab({current,reports},summary){
     if(!summary.errors.some(p=>p.release===previous&&p.screen===r.screen&&p.action===r.action&&p.fault===r.fault&&p.result===r.result))
       changes.push({what:r.screen+" / "+r.action,change:r.result+" in "+r.sessions+" sessions; absent from comparison reports"});
   }
-  for(const r of summary.timings.filter(r=>r.release===current&&r.p75!=null)){
+  // A Git revision may contain unrelated local builds. Avoid picking an
+  // arbitrary fingerprint as the comparison cohort in that case.
+  const comparable=[current,previous].every(id=>summary.builds.filter(b=>b.release===id).length===1);
+  for(const r of summary.timings.filter(r=>comparable&&r.release===current&&r.p75!=null)){
     const p=summary.timings.find(p=>p.release===previous&&p.p75!=null&&["screen","action","metric","engine","style","motion","sample"].every(k=>p[k]===r[k]));
     if(p&&p.p75<r.p75)changes.push({what:r.screen+" / "+r.action+" / "+r.metric,change:"p75 "+p.p75+" → "+r.p75});
   }
@@ -54,6 +57,9 @@ function reportLab({current,reports},summary){
   else $("#difference").textContent="A comparison needs observations from both builds.";
   const [latest,prior]=reports;
   $("#lab-status").textContent=latest?`Build ${latest.release} · ${date(latest.at)} · ${latest.profile}. Navigation results are medians of three runs. ${prior?"Comparison build "+prior.release+".":"Awaiting another measured build with the same profile."}`:"No local Lighthouse reports. Run npm run audit:guide after building the guide.";
+  if(latest?.build) $("#lab-status").textContent+=" Fingerprint "+latest.build+(latest.dirty?" (local edits).":".");
+  if(latest?.budgetFailures) $("#lab-status").textContent+=latest.budgetFailures.length
+    ? " Outside budget · "+latest.budgetFailures.join(" · ") : " All timing checks passed.";
   const median=(rows,key)=>{
     const values=rows.map(r=>r[key]).filter(Number.isFinite).sort((a,b)=>a-b);
     return values.length?values[Math.floor(values.length/2)]:null;
@@ -84,7 +90,7 @@ async function refresh(){
     $("#status").textContent=r.events?r.sessions+" reporting sessions · "+r.events+" events · Last received "+date(r.latestReceivedMs):"No events in this window. Open the guide on localhost with local recording enabled.";
     activity(r);
     table($("#pressure"),[["screen","Screen"],["action","Measurement"],["observations","Samples"],["over100","≥100 ms"],["over250","≥250 ms"],["maxMs","Worst (ms)"]],r.pressure);
-    table($("#profiles"),[["release","Build"],["engine","Engine"],["motion","Motion"],["style","Style"],mix,
+    table($("#profiles"),[["release","Build"],["build","Fingerprint"],["engine","Engine"],["motion","Motion"],["style","Style"],mix,
       ["camera","Camera",camera],["mood","Weather"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
       ["maxP95","Worst window p95 (ms)"],["lastMs","Last seen",date],["waves","Waves",v=>v.join(" / ")],
       ["sky","Weather settings",v=>v.map((n,i)=>i===5?n/10+"×":n+"%").join(" / ")]],r.mapProfiles);
@@ -107,10 +113,10 @@ async function refresh(){
     table($("#startup"),[["elapsedMs","Since navigation (ms)"],["screen","Screen"],["action","Milestone"],["result","Outcome"],["ms","Recorded time (ms)"]],r.startup);
     table($("#motion"),[["release","Release"],["style","Style"],["action","Action"],["motion","Motion"],["metric","Metric"],["observations","Count"],["max","Max"],["p75","p75"],["p95","p95"]],r.timings.filter(row=>row.screen==="map"));
     table($("#hourly"),[["hourMs","Hour",date],["events","Events"],["failures","Failures"],["sessions","Sessions"]],r.hourly);
-    table($("#times"),[["release","Release"],["screen","Screen"],["action","Action"],["style","Style"],["metric","Metric"],["observations","Count"],["max","Max"],["p75","p75"],["p95","p95"]],r.slowInteractions);
-    table($("#errors"),[["release","Release"],["screen","Screen"],["action","Action"],["fault","Family"],["result","Outcome"],["occurrences","Reports"],["sessions","Sessions"],["firstMs","First seen",date],["lastMs","Last seen",date]],r.errors);
+    table($("#times"),[["release","Release"],["build","Fingerprint"],["screen","Screen"],["action","Action"],["style","Style"],["metric","Metric"],["observations","Count"],["max","Max"],["p75","p75"],["p95","p95"]],r.slowInteractions);
+    table($("#errors"),[["release","Release"],["build","Fingerprint"],["screen","Screen"],["action","Action"],["fault","Family"],["asset","Asset type"],["online","Online"],["controlled","Controlled"],["build","Fingerprint"],["result","Outcome"],["occurrences","Reports"],["sessions","Sessions"],["firstMs","First seen",date],["lastMs","Last seen",date]],r.errors);
     table($("#delivery"),[["action","Action"],["result","Outcome"],["reports","Reports"],["count","Count reported"]],r.delivery);
-    table($("#releases"),[["release","Release"],["events","Events"],["sessions","Sessions"]],r.releases);
+    table($("#releases"),[["release","Release"],["build","Fingerprint"],["dirty","Local edits",v=>v==null?"Unknown":v?"Yes":"No"],["events","Events"],["sessions","Sessions"]],r.builds??r.releases);
     $("#incidents").replaceChildren();for(const item of r.incidents){const a=document.createElement("a");a.href="#lookup";a.onclick=()=>{$("#code").value=item.incident;$("#lookup").requestSubmit();};a.textContent=date(item.at)+" · "+item.incident;$("#incidents").append(a,document.createElement("br"));}
     if(!r.incidents.length)$("#incidents").textContent="No incident reports.";
   }catch{if(token===revision){$("#status").textContent="Collector unavailable. Check the local server and database.";$("#content").hidden=true;}}
@@ -142,6 +148,6 @@ $("#lookup").onsubmit=async e=>{
     if(!response.ok)throw new Error();
     const report=await response.json();
     if(revision!==lookupRevision)return;
-    table(target,[["at","Local time",date],["relativeMs","Relative to report (ms)"],["release","Release"],["screen","Screen"],["action","Action"],["result","Outcome"],["ms","Milliseconds"],["metric","Metric"],["value","Value"],["fault","Fault"],...settings],report.timeline);
+    table(target,[["at","Local time",date],["relativeMs","Relative to report (ms)"],["release","Release"],["build","Fingerprint"],["screen","Screen"],["action","Action"],["result","Outcome"],["ms","Milliseconds"],["metric","Metric"],["value","Value"],["fault","Fault"],...settings],report.timeline);
   }catch{if(revision===lookupRevision)target.textContent="Incident lookup unavailable.";}
 };

@@ -1,5 +1,19 @@
 # Local diagnostics
 
+## Reading results after the foundation update
+
+Use `npm run build` before measuring a release. The generated page and worker carry the same 16-digit content fingerprint alongside the Git commit and a local-edit flag. The development server and older events may lack a fingerprint. The CLI's `builds` list separates these groups. The dashboard compares timing percentiles only when each commit has a single observed build. An empty hour bucket means no observations, including partial boundary hours. It does not prove an outage.
+
+Click timing runs from capture to the second visible animation frame. Navigation away, freezing, visibility changes and recording changes discard pending probes. The slow list omits gesture, choreography and audio spans. Their durations remain available in timings or the startup sequence. A missing duration may indicate an interrupted measurement. Audio clock movement measures playback progression and cannot establish when the speaker became audible.
+
+The worker reports install and activation outcomes once per attempt to an available local tab. Registration is a separate per-page operation. If no local tab is listening the report can be missed. Check core readiness and optional pack health before interpreting an install failure. Asset reports capture type, online status and worker control where available. They exclude resource URLs and search text.
+
+## Regression checks
+
+The existing publishing job runs `npm run check:budgets` after building. The uncompressed limits are 4.5 MB for core files, 1.3 MB for JavaScript and 17 MB for the offline packs combined. They guard against accidentally bundling unused assets. Browser checks cover the welcome sequence, fallback artwork, interrupted clicks and directory search. Run `npm test` and `npm run test:browser` locally after building.
+
+Run `npm run audit:guide` separately on an idle machine. The mobile Lighthouse run saves the report before returning a failing status for a missing measurement or a breached timing budget. Thresholds are 4 seconds for median cold LCP, 2 seconds for median returning LCP, 0.1 layout shift and 200 ms to the next frame for accommodation search, and 150 ms for the 95th percentile frame gap during island switching or opening a saved place. These are regression guardrails for the simulated profile. Reproduce timing regressions in isolation before drawing conclusions about phones.
+
 Start the guide with `npm run dev`, or build it and use `npm run preview`. Open it through localhost or 127.0.0.1. The collector shares the Vite port. Python 3 with its standard SQLite module must be available as `python` on Windows or `python3` on macOS/Linux. Set `MALAGA_PYTHON` to an executable path if needed.
 
 Open **Settings → Command centre** for the current browser. The workstation dashboard is at `/malaga-o-samoa/__diagnostics/command` on the same local server. The localhost guide records by default. Turn **Record local diagnostics** off in Settings to pause it. Public GitHub Pages and browsers on separate phones cannot write to this workstation. A new installation starts with an empty report.

@@ -1,6 +1,7 @@
 import {record} from "./diagnostics.js";
 import { flagPainter } from "./flag-paint.js";
-import {left, top, side, portraitSource, pulseLayers, pulseSeconds, warmPulse} from "./portrait-light.js";
+import {left, top, side, portraitSource, welcomeMasks, pulseSeconds, warmPulse} from "./portrait-light.js";
+import {welcomeSpan} from "./welcome-clock.js";
 
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
 function strip(width, period, drawing, y = 813) {
@@ -13,28 +14,61 @@ function strip(width, period, drawing, y = 813) {
 
 const doubleGleam = strip(98, 2.6, '<path d="M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z"/>');
 
+async function prepareMasks() {
+  const end = welcomeSpan("welcome","pulse-prepare");
+  const portrait = portraitSource();
+  let worker;
+  try {
+    // Start module loading alongside the SVG request. Rasterize all nine
+    // blurred strokes before the tap, outside the main rendering thread.
+    if (typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined") {
+      try {
+        worker = new Worker(new URL("./pulse-worker.js",import.meta.url),{type:"module"});
+      } catch { /* Use the same 2D paths on this thread. */ }
+    }
+    if (worker) {
+      const layers = await new Promise((resolve,reject) => {
+        worker.onerror = event => { event.preventDefault(); resolve(null); };
+        worker.onmessageerror = () => resolve(null);
+        worker.onmessage = ({data}) => resolve(data);
+        portrait.then(({paths})=>worker.postMessage(paths)).catch(reject);
+      });
+      if (layers) {
+        for (const [name,image] of Object.entries(layers)) {
+          const canvas = document.createElement("canvas");
+          canvas.width=image.width;
+          canvas.height=image.height;
+          canvas.getContext("2d").drawImage(image,0,0);
+          image.close();
+          layers[name] = canvas;
+        }
+        end();
+        return layers;
+      }
+    }
+    const layers = welcomeMasks(await portrait);
+    end();
+    return layers;
+  } catch {
+    end("unavailable",{fault:"asset"});
+    return null;
+  } finally { worker?.terminate(); }
+}
+
 function prepareWarmPulse(logo) {
   const portrait = logo.querySelector(".loader-portrait");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   // Prepare only the three masks used by #219 while the logo awaits a tap.
-  const source = motion.matches ? null : portraitSource().then(data => {
-    const layers = pulseLayers(480,data);
-    for (const canvas of Object.values(layers)) {
-      // Leave the lenses clear so the live SVG reflections show through.
-      const ctx = canvas.getContext("2d");
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fill(data.lenses);
-    }
-    return layers;
-  }).catch(() => null);
+  const source = motion.matches ? null : prepareMasks();
   return async () => {
     if (motion.matches) return;
     // The tap just released the CSS gleam. Anchor all light masks
     // to this same tap even if the SVG takes another frame to load.
     const tapTime = performance.now();
+    const end = welcomeSpan("welcome","pulse-play");
     const masks = [], animations = [];
     const stop = () => animations.forEach(animation => animation.cancel());
-    let timeout;
+    let timeout, fallback = false;
     try {
       const [gleam] = portrait.querySelector(".lens-drift").getAnimations();
       if (gleam) gleam.startTime = tapTime;
@@ -46,6 +80,7 @@ function prepareWarmPulse(logo) {
       if (motion.matches) return;
       motion.addEventListener("change",stop);
       if (!layers) {
+        fallback = true;
         const glow = portrait.animate([
           {filter:"drop-shadow(0 1px 1px #0002)"},
           {filter:"drop-shadow(0 0 4px #ff9217a0)",offset:.29},
@@ -83,6 +118,7 @@ function prepareWarmPulse(logo) {
       // The original SVG and gleam also work without canvas acceleration.
       stop();
     } finally {
+      end(motion.matches ? "cancelled" : fallback ? "unavailable" : "ok");
       clearTimeout(timeout);
       motion.removeEventListener("change",stop);
       for (const canvas of masks) {
@@ -94,6 +130,8 @@ function prepareWarmPulse(logo) {
 }
 
 export function startLoader(prepareRadio) {
+  const guideLoaded = welcomeSpan("welcome","guide-ready");
+  let tapped;
   const loader = document.querySelector("#portrait-loader");
   const art = loader.querySelector("#lens-art");
   const flag = loader.querySelector(".loader-flag");
@@ -106,7 +144,11 @@ export function startLoader(prepareRadio) {
   let ready = false;
   let radioRevealed = false;
   function revealStart() {
-    if (ready && radioRevealed && start.hidden) { start.hidden = false; record("welcome","continue-ready","ok",{ms:Math.round(performance.now())}); }
+    if (ready && radioRevealed && start.hidden) {
+      start.hidden = false;
+      tapped?.();
+      tapped = undefined;
+    }
   }
 
   art.insertAdjacentHTML("beforeend", '<g fill="white">' + doubleGleam + '</g>');
@@ -120,6 +162,7 @@ export function startLoader(prepareRadio) {
     return new Promise(resolve => {
       const hintTimer = setTimeout(() => logo.classList.add("show-hint"),1000);
       logo.addEventListener("click", () => {
+        tapped = welcomeSpan("welcome","continue-ready");
         record("welcome","logo-tap");
         clearTimeout(hintTimer);
         logo.disabled = true;
@@ -193,6 +236,7 @@ export function startLoader(prepareRadio) {
     }, alreadyPainted, alreadyPainted ? Promise.resolve() : waitForTap());
   }
   function guideReady() {
+    guideLoaded();
     ready = true;
     revealStart();
   }

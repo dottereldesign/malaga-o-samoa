@@ -43,16 +43,4 @@ async function loadGuide() {
 if ("requestIdleCallback" in window) requestIdleCallback(loadGuide, {timeout:250});
 else setTimeout(loadGuide, 0);
 
-if (import.meta.env.PROD && "serviceWorker" in navigator)
-  window.addEventListener("load", () =>
-    navigator.serviceWorker
-      .register(import.meta.env.BASE_URL + "sw.js")
-      .then(registration => {
-        registration.installing?.addEventListener("statechange", ({target}) => {
-          if (target.state === "installed") record("worker","install");
-          if (target.state === "redundant") record("worker","install","failed",{fault:"worker"});
-        });
-      })
-      .catch(() => record("worker","install","failed",{fault:"worker"})),
-  );
-installOfflineRecovery();
+if (import.meta.env.PROD) installOfflineRecovery();

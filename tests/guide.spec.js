@@ -1416,7 +1416,7 @@ test("a desktop mouse wheel zooms the map around the pointer in both directions"
   await expect.poll(() => terrain.evaluate(image => image.offsetWidth)).toBeLessThan(closer.width);
 });
 
-test("original island names always use Gazette lettering", async ({ page }) => {
+test("retired map preferences leave current island lettering intact", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("malaga-map-collection", "original"));
   await page.addInitScript(() => localStorage.setItem("malaga-island-label", "Compass"));
   await page.goto("./");
@@ -1424,9 +1424,9 @@ test("original island names always use Gazette lettering", async ({ page }) => {
   const names = page.locator("#map .island-name span");
   await expect(names).toHaveText(["Upolu", "Savaiʻi"]);
   for (const name of await names.all()) {
-    await expect(name).toHaveCSS("font-variant-caps", "small-caps");
+    await expect(name).toHaveCSS("font-variant-caps", "normal");
     await expect(name).toHaveCSS("font-weight", "700");
-    await expect(name).toHaveCSS("color", "rgb(6, 47, 54)");
+    await expect(name).toHaveCSS("color", "rgb(255, 248, 233)");
   }
   await expect(page.getByRole("group", { name: "Island name style" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Choose island" })).toBeVisible();

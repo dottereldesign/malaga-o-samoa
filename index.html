@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta name="guide-release" content="__GUIDE_STATIC_RELEASE__" />
+    <meta name="guide-build" content="__GUIDE_BUILD__" data-dirty="__GUIDE_DIRTY__" />
     <meta charset="utf-8" />
     <script>
       if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
@@ -9,6 +10,13 @@
         window.__guideFault = detail => { if (window.__guideFaults.length < 16) window.__guideFaults.push(detail); };
         addEventListener("error", e => {
           const detail = {fault:e.target === window ? "runtime" : "asset"};
+          if (detail.fault === "asset") {
+            // Map surfaces have their own load/error instrumentation.
+            if (e.target?.matches?.("#map .leaflet-image-layer, .studio-surface img")) return;
+            detail.asset = ({IMG:"image",SCRIPT:"script",LINK:"link",AUDIO:"audio",SOURCE:"source"})[e.target?.tagName] || "other";
+            detail.online = navigator.onLine;
+            try { detail.controlled = !!navigator.serviceWorker?.controller; } catch {}
+          }
           if (detail.fault === "runtime" && e.filename) {
             try {
               const url = new URL(e.filename);
@@ -29,6 +37,8 @@
             if (localStorage.getItem("malaga-local-diagnostics") === "off" || !window.__guideFaults.length) return;
             const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"__GUIDE_STATIC_RELEASE__",
               screen:"boot",action:"boot",result:"failed",...window.__guideFaults[0]};
+            const meta = document.querySelector('meta[name="guide-build"]');
+            if (/^[a-f0-9]{16}$/.test(meta.content)) Object.assign(event,{build:meta.content,dirty:meta.dataset.dirty==="true"});
             fetch("%BASE_URL%__diagnostics/v1/events",{method:"POST",headers:{"Content-Type":"application/json"},
               body:JSON.stringify({events:[event]}),redirect:"error"}).catch(() => {});
           } catch {}
