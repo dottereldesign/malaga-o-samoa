@@ -5,7 +5,7 @@ import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { readSaved, changeSaved } from "./saved-store.js";
 import { showCurrency } from "./currency.js";
-import { islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
+import { directionsUrl, islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
 import { rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
 import { showPhrasebook, phraseSources } from "./phrasebook.js";
@@ -203,6 +203,12 @@ function selectPlace(p, fit = false) {
   if (fit) maps.fit(p.island);
 }
 const cardSections = [["details","Details"],["story","Story"],["visit","Info"]];
+let routeOrigin;
+function directionsLink(place) {
+  return `<a class="card-directions" draggable="false" href="${directionsUrl(place.xy,routeOrigin)}" target="_blank" rel="noopener noreferrer">
+    ${icon("external",17)}<span>Google Maps directions<small>${routeOrigin ? "Approximate destination" : "From Apia · Approximate destination"}</small></span>
+  </a>`;
+}
 function slidePanel(panel, from, to, duration) {
   const frame = x => ({transform:`translateX(${x}%)`,visibility:"visible"});
   panel.animate([frame(from),frame(to)],{duration,easing:"cubic-bezier(.22,.75,.22,1)"});
@@ -240,12 +246,19 @@ function enableCardSwipe(pages) {
   const row = pages.nextElementSibling;
   const tabs = row.querySelectorAll("[role=tab]");
   let drag;
+  let swiped=false;
   pages.onpointerdown = event => {
-    if (!event.isPrimary || event.button!==0 || event.target.closest("button,a,input")) return;
+    if (!event.isPrimary || event.button!==0) return;
+    swiped=false;
+    if (event.target.closest("button,input")) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, time:event.timeStamp,
       index:panels.findIndex(panel=>!panel.inert), width:pages.clientWidth};
-    pages.setPointerCapture(event.pointerId);
+    // Leave a tap on the directions link alone until a horizontal drag wins.
+    if (!event.target.closest("a")) pages.setPointerCapture(event.pointerId);
   };
+  pages.addEventListener("click",event=>{
+    if (swiped && event.detail && event.target.closest("a")) event.preventDefault();
+  },true);
   pages.onpointermove = event => {
     if (event.pointerId!==drag?.id) return;
     const dx = event.clientX-drag.x;
@@ -253,6 +266,8 @@ function enableCardSwipe(pages) {
       const dy = event.clientY-drag.y;
       if (Math.max(Math.abs(dx),Math.abs(dy))<7) return;
       if (Math.abs(dx)<=Math.abs(dy)) { drag=null; return; }
+      swiped=true;
+      pages.setPointerCapture(event.pointerId);
       for (const panel of panels) panel.getAnimations().forEach(a=>a.cancel());
     }
     const direction = dx<0 ? 1 : -1;
@@ -277,6 +292,7 @@ function enableCardSwipe(pages) {
     panel.style.visibility="";
   }
   function release(event) {
+    if (event.type==="lostpointercapture" && event.target!==pages) return;
     if (event.pointerId!==drag?.id) return;
     const {index,offset,neighbor,time,width}=drag;
     drag=null;
@@ -339,7 +355,8 @@ function renderCard() {
     ${cardSaveButton(has)}</div>
     <small class="location">${p.region}</small><p>${p.intro}</p></div></div>
   ${cardSections.slice(1).map(([key]) => `<div class="card-panel card-reading" id="panel-${key}" role="tabpanel"
-    aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><p>${p[key]}</p></div>`).join("")}
+    aria-labelledby="tab-${key}" tabindex="0" aria-hidden="true" inert><p>${p[key]}</p>
+    ${key==="visit" ? directionsLink(p) : ""}</div>`).join("")}
   </div>
   <div class="card-tabs" role="tablist" aria-label="${p.name}">
     ${cardSections.map(([key,label],i) => `<button role="tab" data-index="${i}" id="tab-${key}" data-detail="${key}"
@@ -701,6 +718,7 @@ setupNavMotion(async point => {
   maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance());
   setCardOpen(false);
   showTab("Map");
+  routeOrigin=point || undefined;
   maps.setWaypoint(point);
 }, populateMenu);
 new ResizeObserver(() => {

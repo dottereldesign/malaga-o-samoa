@@ -1,3 +1,12 @@
+export const demoPoint = [-13.829, -171.752];
+
+export function directionsUrl(destination, origin=demoPoint) {
+  const params = new URLSearchParams({
+    api:"1", origin:origin.join(","), destination:destination.join(","), travelmode:"driving",
+  });
+  return "https://www.google.com/maps/dir/?"+params;
+}
+
 export function normalizeSearch(text) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[ʻʼ’‘']/g, "").toLowerCase().trim();
 }

@@ -4,6 +4,7 @@ import { stayDetail } from "./stays.js";
 import "leaflet/dist/leaflet.css";
 import bounds from "./bounds.json";
 import { places } from "./content.js";
+import { demoPoint } from "./guide-rules.js";
 import { mapGlyph } from "./map-glyphs.js";
 import { mapClusters } from "./map-clusters.js";
 import { oceanLayer } from "./ocean.js";
@@ -110,6 +111,16 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     },
   });
   new CloudOverlay(null,bounds,{pane:banks.parentElement}).addTo(map);
+  // Pinch and flyTo emit fractional zooms. A wheel zoom supplies its
+  // destination up front, then Leaflet interpolates the overlay in CSS.
+  let islandZoom;
+  function fadeClouds({zoom=map.getZoom()}) {
+    if (islandZoom == null || zoom == null) return;
+    const range=Math.min(1.9,map.getMaxZoom()-islandZoom);
+    const t=Math.max(0,Math.min(1,(zoom-islandZoom)/range));
+    banks.style.setProperty("--cloud-visibility",1-t*t*(3-2*t));
+  }
+  map.on("zoom zoomanim zoomend",fadeClouds);
   const screens = sky.querySelectorAll(".weather-screen,.map-atmosphere");
   function positionSky() {
     if (sky.hidden || map.getZoom() === undefined) return;
@@ -176,7 +187,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       }),
     }).addTo(map);
   }
-  const demoPoint = [-13.829, -171.752];
   const waypointLabel = "You are here";
   const waypoint = L.marker(demoPoint, {
     title: waypointLabel,
@@ -428,6 +438,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const controlSpace = Math.min(100, fittedFrameHeight * .4);
     const overviewZoom = Math.min(...Object.values(extents).map(extent =>
       map.getBoundsZoom(extent, false, L.point(30, overlap + controlSpace))));
+    islandZoom = Math.min(overviewZoom,map.getMaxZoom()-1);
+    fadeClouds({});
     const animate = switching && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const zoom = animate ? Math.min(map.getZoom(), overviewZoom) : overviewZoom;
     updateLimits(zoom);

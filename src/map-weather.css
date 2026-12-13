@@ -56,8 +56,13 @@
   transform-origin:0 0;
   container-type:size;
   overflow:visible;
-  opacity:min(1,calc(.24 + var(--cover)));
+  opacity:calc(var(--cloud-visibility,1) * min(1,.24 + var(--cover)));
   --tint:saturate(.48) brightness(1.13);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated {
+    transition-property:transform,opacity;
+  }
 }
 .sky-clouds i {
   width:min(640px,calc(26cqw * var(--cloud-size)));

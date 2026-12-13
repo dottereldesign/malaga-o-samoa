@@ -1,5 +1,6 @@
 import {record, span} from "./diagnostics.js";
 import { setupLanguage } from "./tour-language.js";
+import { demoPoint } from "./guide-rules.js";
 import { setupMembership } from "./membership.js";
 import bounds from "./bounds.json";
 import { icon } from "./icons.js";
@@ -27,7 +28,6 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   const overview = byId("tour-navigation"), location = byId("tour-location");
   const progress = byId("tour-progress");
   setupMembership(byId("tour-membership"));
-  const example = [-13.829, -171.752];
   let locationShown = false;
   let step = 0;
 
@@ -256,7 +256,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     locate.classList.remove("needs-location");
     camera.classList.remove("focused");
     byId("tour-dot").hidden = true;
-    markLocation(...example, "Apia");
+    markLocation(...demoPoint, "Apia");
     byId("tour-position").textContent = "";
     app.dataset.intro = "assembling";
     nav.inert = explore.inert = true;

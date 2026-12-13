@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { places, notes } from "../src/content.js";
 import { historyEvents } from "../src/history-events.js";
-import { normalizeSearch, islandAtLongitude } from "../src/guide-rules.js";
+import { normalizeSearch, islandAtLongitude, directionsUrl } from "../src/guide-rules.js";
+test("directions go from the Apia waypoint to each guide pin", () => {
+  for (const {xy} of places) {
+    const url=new URL(directionsUrl(xy));
+    assert.equal(url.origin+url.pathname,"https://www.google.com/maps/dir/");
+    assert.deepEqual(Object.fromEntries(url.searchParams),{
+      api:"1",origin:"-13.829,-171.752",destination:xy.join(","),travelmode:"driving",
+    });
+  }
+});
 test("place, phrase and stay searches match Samoan spelling variants", () => {
   for (const name of ["Savaiʻi", " SAVAI‘I ", "Savai’i", "Savai'i", "Savaiʼi", "Savaīi"]) {
     assert.equal(normalizeSearch(name), "savaii");

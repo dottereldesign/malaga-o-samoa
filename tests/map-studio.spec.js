@@ -57,6 +57,7 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
   await enterGuide(page);
   const land = page.locator("#map .leaflet-image-layer");
   const clouds = page.locator(".sky-clouds");
+  const opacity = () => clouds.evaluate(el=>Number(getComputedStyle(el).opacity));
   const aligned = async () => {
     await expect.poll(async()=>clouds.boundingBox()).toEqual(await land.boundingBox());
   };
@@ -65,11 +66,15 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
   const frame = page.locator("#atlas");
   const area = await frame.boundingBox();
   const center = [area.x+area.width/2,area.y+area.height/2];
+  const full = await opacity();
+  expect(full).toBeGreaterThan(0);
   await page.mouse.move(...center);
   await page.mouse.wheel(0,-75);
   await expect.poll(async () => (await land.boundingBox()).width).toBeGreaterThan(920);
   await page.locator(".leaflet-zoom-anim").waitFor({state:"detached"});
   const before = await land.boundingBox();
+  expect(await opacity()).toBeLessThan(full);
+  expect(await opacity()).toBeGreaterThan(0);
   await aligned();
   const bank = clouds.locator("i").nth(1);
   const initialBank = await bank.boundingBox();
@@ -93,6 +98,7 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
     return Math.abs(rect.x + rect.width/2 - center[0]);
   }).toBeLessThan(6);
   const overview = await land.boundingBox();
+  expect(await opacity()).toBeCloseTo(full,3);
   await aligned();
   expect(overview.width).toBeGreaterThan(360);
   expect(overview.y).toBeGreaterThan(area.y+60);
@@ -101,6 +107,8 @@ test("Map studio lets an open card pan up and keeps both islands in the widest v
   await page.waitForTimeout(200);
   expect(await land.boundingBox()).toEqual(overview);
   await expect(page.locator("#card")).toBeVisible();
+  await page.mouse.wheel(0,-1500);
+  await expect.poll(opacity).toBe(0);
 });
 
 test("Map studio slides only the place content, with keyboard navigation and no dialogs", async ({page}) => {
@@ -127,6 +135,11 @@ test("Map studio slides only the place content, with keyboard navigation and no 
   await expect(panel).toHaveId("panel-story");
   await page.keyboard.press("ArrowRight");
   await expect(panel).toHaveId("panel-visit");
+  const directions = panel.getByRole("link",{name:/Google Maps directions/});
+  await expect(directions).toHaveAttribute("target","_blank");
+  const route = new URL(await directions.getAttribute("href"));
+  expect(route.searchParams.get("destination")).toBe("-13.957,-171.782");
+  expect(route.searchParams.get("origin")).toBe("-13.829,-171.752");
   await expect(tabs.last()).toBeFocused();
   expect(await card.boundingBox()).toEqual(initial);
   expect(await page.locator(".card-tabs").boundingBox()).toEqual(row);

@@ -331,6 +331,13 @@ dialog,
 .card-reading { overflow-y: auto; top: 16px; padding-top: 6px; }
 .card-reading:focus-visible { outline-offset: -4px; }
 .card-reading p { margin: 0; font: 400 .93rem/1.55 var(--sans); }
+.card-directions {
+  display: inline-flex; align-items: center; gap: 9px;
+  margin-top: 9px; min-height: 44px;
+  font: 650 .875rem/1.4 var(--sans); color: #00633e; text-decoration: none;
+}
+.card-directions small { display: block; color: #56534d; font: 450 .75rem/1.5 var(--sans); }
+.card-directions:hover span { text-decoration: underline; }
 .card-tabs {
   position: relative;
   display: grid;
