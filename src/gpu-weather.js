@@ -25,25 +25,25 @@ void main(){
   gl_Position=vec4(p.x*2.-1.,1.-2.*p.y,0.,1.);
 }`;
 
-const fragment=`
-precision highp float;
-varying highp vec2 uv;
-uniform sampler2D art,spray;
-uniform vec4 view;
-uniform vec4 strength;
-uniform vec4 phases;
-uniform vec2 shadowOffset;
+const common=`
 uniform int mood;
-uniform bool cloud;
-uniform float opacity;
 vec4 rgba(vec3 rgb,float a){return vec4(rgb*a,a);}
 vec4 over(vec4 top,vec4 bottom){return top+bottom*(1.-top.a);}
 float ramp(float a,float b,float t){return clamp((t-a)/(b-a),0.,1.);}
+`;
+
+const fragment=`
+precision highp float;
+varying highp vec2 uv;
+uniform sampler2D art;
+uniform vec2 shadowOffset;
+uniform float opacity;
+${common}
 float edge(vec2 p){
   return ramp(0.,.14,p.x)*ramp(1.,.86,p.x)*ramp(0.,.16,p.y)*ramp(1.,.76,p.y);
 }
 float alpha(vec2 p){return texture2D(art,p).a*edge(p);}
-vec4 bank(){
+void main(){
   vec4 c=texture2D(art,uv)*edge(uv);
   float l=dot(c.rgb,vec3(.213,.715,.072));
   if(mood==2 || mood==4 || mood==6 || mood==8){
@@ -59,15 +59,23 @@ vec4 bank(){
   vec2 p=uv+vec2(6.,-11.)*shadowOffset;
   vec2 d=shadowOffset*5.;
   float a=.125*(alpha(p+d)+alpha(p-d)+alpha(p+vec2(d.x,-d.y))+alpha(p+vec2(-d.x,d.y)));
-  return over(c,rgba(vec3(0.,.118,.22),a))*opacity;
+  gl_FragColor=over(c,rgba(vec3(0.,.118,.22),a))*opacity;
 }
+`;
+
+// Screen-anchored weather can be composed straight onto the opaque
+// land/sea sample. Only the geographically anchored clouds need blending.
+export const skyFragment=`
+uniform sampler2D art,spray;
+uniform vec4 strength;
+uniform vec4 phases;
+${common}
 vec4 colour(float r,float g,float b,float a){return rgba(vec3(r,g,b)/255.,a);}
 float ray(float deg,float start,float stop){
   return ramp(start,start+1.,deg)*ramp(stop,stop-2.,deg);
 }
-vec4 sky(){
-  vec2 p=view.xy+uv*view.zw;
-  vec2 v=p/strength.xy;
+vec4 sky(vec2 v){
+  vec2 p=v*strength.xy;
   float h=clamp(v.y,0.,1.);
   vec4 top=colour(11.,36.,65.,.733);
   vec4 mid=colour(39.,69.,103.,.212);
@@ -117,17 +125,17 @@ vec4 sky(){
     c=over(colour(233.,248.,255.,strength.w*(a+b-a*b)),c);
   }
   return c;
-}
-void main(){
-  if(cloud)gl_FragColor=bank();
-  else gl_FragColor=sky();
 }`;
 
 export function createAtmosphere(gl,stats) {
   const program=gl.createProgram(),buffer=gl.createBuffer();
   const textures=[];
-  const u={};
-  let pos,ready=false,disposed=false,elapsed=0,last,sheets;
+  const u={},screen={};
+  let pos,ready=false,disposed=false,elapsed=0,last,sheets,time=0;
+  function bind(terrain){
+    for(const name of ["strength","phases","mood","art","spray"])
+      screen[name]=gl.getUniformLocation(terrain,name);
+  }
   const wake=()=>window.dispatchEvent(new Event("malaga:weather-frame"));
   const loaded=sky.layer;
   function dispose(){
@@ -172,7 +180,7 @@ export function createAtmosphere(gl,stats) {
     pos=gl.getAttribLocation(program,"point");
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
-    for(const name of ["rect","view","strength","phases","mood","opacity","cloud","art","spray","shadowOffset"])
+    for(const name of ["rect","mood","opacity","art","shadowOffset"])
       u[name]=gl.getUniformLocation(program,name);
   } catch(error){
     dispose();
@@ -194,9 +202,9 @@ export function createAtmosphere(gl,stats) {
     wake();
   }).catch(dispose);
 
-  function draw(frame,now,{mapWidth:w,mapHeight:h,zoom}){
-    if(disposed || !ready || !sky.enabled || sky.layer!==loaded) return;
-    const {rain,sun,cloud,mood,size,speed,reduced,rainSheets}=sky;
+  function prepare(frame,now,{mapWidth:w,mapHeight:h}){
+    if(disposed || !ready || !sky.enabled || sky.layer!==loaded) return false;
+    const {rain,sun,mood,speed,reduced,rainSheets}=sky;
     if(rainSheets && sheets!==rainSheets){
       upload(3,rainSheets[0]);
       upload(4,rainSheets[1]);
@@ -210,67 +218,75 @@ export function createAtmosphere(gl,stats) {
     }
     if(last!=null && speed && !reduced) elapsed+=Math.max(0,Math.min(now-last,100))*.001;
     last=now;
+    time=reduced?0:elapsed*(Math.max(speed,1)/100);
+    if(!sun && !rain && !["mist","rainbow","overcast","night","dusk","storm"].includes(mood)) return false;
+    gl.uniform1i(screen.mood,moods.indexOf(mood));
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D,textures[4]??textures[0]);
+    gl.uniform1i(screen.spray,7);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D,textures[3]??textures[0]);
+    gl.uniform1i(screen.art,6);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform4f(screen.strength,w,h,sun*.01,rain*.01);
+    const light=Math.floor(time*12)/12;
+    const wet=Math.floor(time*30)/30;
+    gl.uniform4f(screen.phases,(wet/.94)%1,(wet/1.58)%1,alternate(light/12),
+      mood==="storm"?(light/15)%1:alternate(light/(mood==="night"?9:14)));
+    return true;
+  }
+
+  function draw(frame,now,{mapWidth:w,mapHeight:h,zoom}){
+    if(disposed || !ready || !sky.enabled || sky.layer!==loaded || !sky.cloud) return;
+    const {cloud,mood,size,speed,reduced}=sky;
     const rate=Math.max(speed,1)/100;
-    const time=reduced?0:elapsed*rate;
     const depth=Number.isFinite(sky.islandZoom) && sky.range>0
       ? 100*(zoom-sky.islandZoom)/sky.range : sky.depth;
     const fade=clamp((depth-sky.start)/(sky.end-sky.start));
     const visibility=1-fade*fade*(3-2*fade);
-    if(!sun && !rain && (!cloud || !visibility) && mood==="clear") return;
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform1i(u.mood,moods.indexOf(mood));
-    gl.activeTexture(gl.TEXTURE7);
-    gl.bindTexture(gl.TEXTURE_2D,textures[4]??textures[0]);
-    gl.uniform1i(u.spray,7);
-    gl.activeTexture(gl.TEXTURE6);
-    gl.uniform1i(u.art,6);
-    if(sun || rain || ["mist","rainbow","overcast","night","dusk","storm"].includes(mood)){
-      gl.bindTexture(gl.TEXTURE_2D,textures[3]??textures[0]);
-      gl.uniform1i(u.cloud,0);
-      gl.uniform4f(u.rect,0,0,1,1);
-      gl.uniform4f(u.view,0,0,w,h);
-      gl.uniform4f(u.strength,w,h,sun*.01,rain*.01);
-      const light=Math.floor(time*12)/12;
-      const wet=Math.floor(time*30)/30;
-      gl.uniform4f(u.phases,(wet/.94)%1,(wet/1.58)%1,alternate(light/12),
-        mood==="storm"?(light/15)%1:alternate(light/(mood==="night"?9:14)));
+    if(!visibility) return;
+    const width=w/frame[2],height=width*1818/3040;
+    const cx=-frame[0]*width,cy=-frame[1]*width;
+    const diameter=Math.min(640,.26*width*size*.01);
+    const growth=reduced?1:1+(1-visibility)*sky.growth;
+    const sw=diameter*growth;
+    const drift=Math.floor(time*20)/20;
+    let drawing=false;
+    for(let i=0;i<banks.length;i++){
+      const [x,y,sprite,ratio,period,delay,mirror]=banks[i];
+      const extra=i===4?Math.min(.82,clamp((cloud*.01-.56)*2)):1;
+      if(!extra) continue;
+      const t=reduced?0:alternate((drift+delay*rate)/period);
+      const sh=sw/ratio;
+      const left=cx+(x-.5)*width+(reduced?0:(t*.26-.12)*diameter*mirror)-sw/2;
+      const top=cy+(y-.5)*height+(reduced?0:(.05-t*.1)*diameter/ratio)-sh/2;
+      if(left>w || top>h || left+sw<0 || top+sh<0) continue;
+      if(!drawing){
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        gl.enableVertexAttribArray(pos);
+        gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1i(u.mood,moods.indexOf(mood));
+        gl.activeTexture(gl.TEXTURE6);
+        gl.uniform1i(u.art,6);
+        drawing=true;
+      }
+      gl.bindTexture(gl.TEXTURE_2D,textures[sprite]);
+      gl.uniform1f(u.opacity,extra*visibility*Math.min(1,.24+cloud*.01));
+      gl.uniform2f(u.shadowOffset,1/sw,1/sh);
+      gl.uniform4f(u.rect,(left+(mirror<0?sw:0))/w,top/h,sw*mirror/w,sh/h);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     }
-    if(cloud && visibility){
-      const width=w/frame[2],height=width*1818/3040;
-      const cx=-frame[0]*width,cy=-frame[1]*width;
-      const diameter=Math.min(640,.26*width*size*.01);
-      const growth=reduced?1:1+(1-visibility)*sky.growth;
-      const sw=diameter*growth;
-      const drift=Math.floor(time*20)/20;
-      gl.uniform1i(u.cloud,1);
-      for(let i=0;i<banks.length;i++){
-        const [x,y,sprite,ratio,period,delay,mirror]=banks[i];
-        const extra=i===4?Math.min(.82,clamp((cloud*.01-.56)*2)):1;
-        if(!extra) continue;
-        const t=reduced?0:alternate((drift+delay*rate)/period);
-        const sh=sw/ratio;
-        const left=cx+(x-.5)*width+(reduced?0:(t*.26-.12)*diameter*mirror)-sw/2;
-        const top=cy+(y-.5)*height+(reduced?0:(.05-t*.1)*diameter/ratio)-sh/2;
-        if(left>w || top>h || left+sw<0 || top+sh<0) continue;
-        gl.bindTexture(gl.TEXTURE_2D,textures[sprite]);
-        gl.uniform1f(u.opacity,extra*visibility*Math.min(1,.24+cloud*.01));
-        gl.uniform2f(u.shadowOffset,1/sw,1/sh);
-        gl.uniform4f(u.rect,(left+(mirror<0?sw:0))/w,top/h,sw*mirror/w,sh/h);
-        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-      }
+    if(drawing){
+      gl.disable(gl.BLEND);
+      gl.activeTexture(gl.TEXTURE0);
     }
-    gl.disable(gl.BLEND);
-    gl.activeTexture(gl.TEXTURE0);
   }
   function active(){
     return ready && !disposed && sky.enabled && !sky.reduced && sky.speed>0 &&
       (sky.sun || sky.rain || (sky.cloud && sky.depth<sky.end) || ["mist","storm","night"].includes(sky.mood));
   }
-  return {draw,dispose,active};
+  return {bind,prepare,draw,dispose,active};
 }

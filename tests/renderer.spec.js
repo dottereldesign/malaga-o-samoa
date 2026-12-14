@@ -44,6 +44,29 @@ test("renderer settings preserve the map, selection, card and one active surface
   await expect(page.locator(".studio-natural canvas")).toBeVisible();
 });
 
+test("experimental map keeps animating after an interrupted crossing without reuploading art",async ({page})=>{
+  await page.addInitScript(k=>localStorage.setItem(k,"gpu"),key);
+  await page.goto("./");
+  await enterGuide(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await active(page,"gpu");
+  await expect(page.locator(".weather-layer")).toHaveAttribute("data-composited","");
+  const canvas=page.locator(".gpu-surface canvas");
+  const stats=()=>canvas.evaluate(el=>el.__mapStats);
+  const initial=await stats();
+  // Interrupt from the next display frame, even on a slow software GPU.
+  await page.evaluate(async()=>{
+    document.querySelector('[data-island="Savaiʻi"]').click();
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    document.querySelector('[data-island="Upolu"]').click();
+  });
+  await expect(page.locator("#atlas")).not.toHaveAttribute("data-map-busy","");
+  const settled=await stats();
+  await expect.poll(async()=>(await stats()).composites).toBeGreaterThan(settled.composites);
+  expect(await stats()).toMatchObject({uploads:initial.uploads,weatherUploads:initial.weatherUploads});
+  expect(await canvas.evaluate(el=>el.getContext("webgl").getError())).toBe(0);
+});
+
 test("experimental renderer loads again offline, honours reduced motion and recovers from context loss",async ({page,context})=>{
   await page.goto("./");
   await enterGuide(page);

@@ -125,8 +125,22 @@ export function animateSea(map,layer,look) {
     geometryDirty=false;
     return true;
   }
+  function tick(now) {
+    // Leaflet schedules its next pan step before emitting move. When our
+    // idle callback was queued first, let that step draw the new pose.
+    // Keep a wake-up for the final frame and for interrupted pans.
+    if(gpu && map._panAnim?._inProgress && !gpu.zooming()){
+      timer=requestAnimationFrame(tick);
+      return;
+    }
+    paint(now);
+  }
   function paint(now) {
     if (!running || stopped || owner!==token) return;
+    // Leaflet can deliver move synchronously, before an already queued
+    // animation callback whose timestamp predates it. Use one clock for
+    // both sources so a busy frame can't rewind the wave or sky phase.
+    if(gpu) now=performance.now();
     const speed=motion.matches ? 0 : settings.values.speed/100;
     const gap=lastTick==null ? interval : now-lastTick;
     if(geometryDirty || controlsDirty || gap>=interval-1 || gpu?.zooming()){
@@ -182,13 +196,13 @@ export function animateSea(map,layer,look) {
         }
       }
     }
-    if(speed || gpu?.active() || gpu?.zooming()) timer=requestAnimationFrame(paint);
+    if(speed || gpu?.active() || gpu?.zooming()) timer=requestAnimationFrame(tick);
   }
   function weatherFrame(){
     if(!gpu || !running) return;
     controlsDirty=true;
     cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(paint);
+    timer=requestAnimationFrame(tick);
   }
   function retune() {
     report();
@@ -197,16 +211,20 @@ export function animateSea(map,layer,look) {
     if(!running || motion.matches) sync();
     if(!running || !context || owner!==token) return;
     cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(paint);
+    timer=requestAnimationFrame(tick);
   }
-  function moved(){
-    geometryDirty=true;
+  function moved(event){
     // Leaflet moves its panes in its own animation frame. A second RAF
     // can leave the previous viewport on screen for an entire fast swipe.
     if (running && context && owner===token && !stopped) {
+      // Ignore only the redundant first step at the previous pan position.
+      if(gpu && announced && !geometryDirty && event?.type==="move" && !gpu.zooming() &&
+          !controlsDirty && map._panAnim?._inProgress &&
+          map._panAnim._startPos.equals(DomUtil.getPosition(map.getPane("mapPane")))) return;
+      geometryDirty=true;
       cancelAnimationFrame(timer);
       paint(performance.now());
-    }
+    } else geometryDirty=true;
   }
   function pause(){
     preparing=null;
@@ -275,7 +293,7 @@ export function animateSea(map,layer,look) {
     context.canvas.addEventListener("webglcontextlost",lost,{once:true});
     geometryDirty=true;
     cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(paint);
+    timer=requestAnimationFrame(tick);
     if(requested()) switchRenderer();
   }
   window.addEventListener("malaga:renderer",switchRenderer);

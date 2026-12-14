@@ -33,6 +33,10 @@ async function measure(page,selector) {
     window.flight=new Promise(resolve=>{
       document.addEventListener("click",event=>{
         const map=document.querySelector("#map");
+        const atlas=document.querySelector("#atlas");
+        const counters=document.querySelector(".studio-motion canvas")?.__mapStats;
+        const before=counters && {...counters};
+        const draws=[];
         const start=event.timeStamp;
         let first,change,latest,invalid=document.hidden,finished=false;
         const samples=[];
@@ -51,7 +55,12 @@ async function measure(page,selector) {
           const now=performance.now();
           first??=now;
           samples.push(now);
-          if(now-start<1600 || samples.length<3 || (latest && now-latest<200 && now-start<5000)){
+          // Read plain JS counters, never the graphics context. A post-trial
+          // snapshot alone would include ~1 second of stationary animation.
+          if(counters) draws.push([counters.seaDraws,counters.cacheHits,counters.composites,counters.allocations]);
+          const busy=atlas.hasAttribute("data-map-busy");
+          if(now-start<1600 || samples.length<3 ||
+             (now-start<5000 && (busy || (latest && (now-latest<200 || samples.at(-2)<latest))))){
             requestAnimationFrame(sample);
             return;
           }
@@ -60,7 +69,7 @@ async function measure(page,selector) {
           map.removeEventListener("transitionend",transition,true);
           document.removeEventListener("visibilitychange",hide);
           const end=samples.findIndex(t=>t>=latest);
-          if(invalid || end<0 || end+1>=samples.length || now-latest<200){
+          if(invalid || busy || end<0 || end+1>=samples.length || now-latest<200){
             resolve({error:invalid?"interrupted":"missing or unsettled camera motion"});
             return;
           }
@@ -69,9 +78,17 @@ async function measure(page,selector) {
           // Ignore subsequent idle frames even on very fast machines.
           const gaps=samples.slice(0,end+2).map((v,i)=>v-(i?samples[i-1]:start)).sort((a,b)=>a-b);
           const pct=p=>round(gaps[Math.ceil(gaps.length*p)-1]);
+          // Keep the historical combined metric. Also isolate intervals
+          // between the first camera write and arrival from input latency
+          // and the final redraw. Sparse flights can have no such intervals.
+          const begin=samples.findIndex(t=>t>=change);
+          const moving=samples.slice(begin+1,end+1).map((v,i)=>round(v-samples[begin+i]));
+          const gpuWork=before && Object.fromEntries(["seaDraws","cacheHits","composites","allocations"]
+            .map((key,i)=>[key,draws[end+1][i]-before[key]]));
           resolve({
             firstRafMs:round(first-start),firstCameraWriteMs:round(change-start),
             motionMs:round(latest-change),settleMs:round(samples[end+1]-start),
+            movingFrameGapsMs:moving,arrivalFrameMs:round(samples[end+1]-samples[end]),gpuWork,
             frames:gaps.length,p50:pct(.5),p95:pct(.95),p99:pct(.99),worst:pct(1),
             overMs:[33,50,100,150].map(limit=>gaps.filter(ms=>ms>limit).length),
             excess60HzMs:round(gaps.reduce((n,gap)=>n+Math.max(0,gap-1000/60),0)),

@@ -1,28 +1,37 @@
 import {DomUtil,latLngBounds} from "leaflet";
 import bounds from "./bounds.json";
-import {createAtmosphere} from "./gpu-weather.js";
+import {createAtmosphere,skyFragment} from "./gpu-weather.js";
 
 // Source sea frame and destination screen frame are both in island widths.
 // The FBO origin is bottom left. The artwork's first row is its north edge.
 const vertex=`
   attribute vec2 corner;
-  varying highp vec2 uv;
-  void main(){
-    gl_Position=vec4(corner,0.,1.);
-    uv=corner*vec2(.5,-.5)+.5;
-  }`;
-const fragment=`
-  precision highp float;
-  varying highp vec2 uv;
-  uniform sampler2D water,land;
+  varying highp vec2 uv,seaUV,landUV;
   uniform vec4 source,view;
   uniform float aspect;
   void main(){
+    gl_Position=vec4(corner,0.,1.);
+    uv=corner*vec2(.5,-.5)+.5;
     vec2 p=view.xy+uv*view.zw;
     vec2 st=(p-source.xy)/source.zw;
-    vec3 sea=texture2D(water,vec2(st.x,1.-st.y)).rgb;
-    vec4 island=texture2D(land,p*vec2(1.,aspect)+.5);
-    gl_FragColor=vec4(island.rgb+sea*(1.-island.a),1.);
+    seaUV=vec2(st.x,1.-st.y);
+    landUV=p*vec2(1.,aspect)+.5;
+  }`;
+const fragment=`
+  precision highp float;
+  ${skyFragment}
+  varying highp vec2 uv,seaUV,landUV;
+  uniform sampler2D water,land;
+  uniform bool hasSky;
+  void main(){
+    vec3 sea=texture2D(water,seaUV).rgb;
+    vec4 island=texture2D(land,landUV);
+    vec3 base=island.rgb+sea*(1.-island.a);
+    if(hasSky){
+      vec4 air=sky(uv);
+      base=air.rgb+base*(1.-air.a);
+    }
+    gl_FragColor=vec4(base,1.);
   }`;
 
 // Leaflet animates CSS zoom independently of move events. Mirror the
@@ -102,7 +111,7 @@ export function createMapPass(map,layer,context,art) {
     }
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error("shader");
-    for(const key of ["water","land","source","view","aspect"]) u[key]=gl.getUniformLocation(program,key);
+    for(const key of ["water","land","source","view","aspect","hasSky"]) u[key]=gl.getUniformLocation(program,key);
     pos=gl.getAttribLocation(program,"corner");
     gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -119,6 +128,7 @@ export function createMapPass(map,layer,context,art) {
     texture(sea);
     if(gl.getError()!==gl.NO_ERROR) throw Error("texture");
     weather=createAtmosphere(gl,stats);
+    weather.bind(program);
     map.on("zoomanim",zoom);
     map.on("zoomend moveend",finish);
   } catch(error){
@@ -160,15 +170,27 @@ export function createMapPass(map,layer,context,art) {
     view[1]=(-y-landH*.5)/landW;
     view[2]=size.x/landW;
     view[3]=size.y/landW;
-    // The opaque sheet permits trimming only after it has settled. Derive
-    // padding from the existing full-density wave grid (in CSS pixels).
+    // Classic overscans by 84px for its moving CSS layer. Our screen pass
+    // checks coverage on every move, so retain only a small reuse margin.
+    // Trim whole texels from the same grid, preserving wave density/phase.
     const padded=frame[2]*landW/scale;
     const margin=(padded-size.x)/2;
     const extent=frame[3]*landW/scale;
-    sample[0]=view[0]-margin/landW;
-    sample[1]=view[1]-margin/landW;
-    sample[2]=padded/landW;
-    sample[3]=extent/landW;
+    const dx=padded/width,dy=extent/height;
+    // Prevent sub-ulp differences in the zoom projection toggling the
+    // allocation by one pixel as the same grid moves beneath the camera.
+    const trimX=Math.max(0,Math.floor((margin-20)/dx+1e-6));
+    const trimY=Math.max(0,Math.floor((margin-20)/dy+1e-6));
+    // During the sheet transition covered stays zero. Keep another 32px
+    // for its rounded corners once it settles, just like the colour pass.
+    const visibleHeight=size.y-Math.max(0,covered-32);
+    const bottom=Math.max(0,Math.floor((extent-margin-visibleHeight-20)/dy+1e-6));
+    width-=2*trimX;
+    height-=trimY+bottom;
+    sample[0]=view[0]-(margin-trimX*dx)/landW;
+    sample[1]=view[1]-(margin-trimY*dy)/landW;
+    sample[2]=width*dx/landW;
+    sample[3]=height*dy/landW;
     const resized=pw!==width || ph!==height;
     if(resized){
       gl.activeTexture(gl.TEXTURE0);
@@ -181,11 +203,11 @@ export function createMapPass(map,layer,context,art) {
       stats.allocations++;
       stats.textureBytes=4*(art.naturalWidth*art.naturalHeight+pw*ph);
     }
-    const guard=(margin-4)/landW;
+    const guard=4/landW;
     const unsafe=!source || Math.abs(source[2]/sample[2]-1)>.05 ||
-      sample[0]+guard<source[0] || sample[1]+guard<source[1] ||
-      sample[0]+sample[2]-guard>source[0]+source[2] ||
-      sample[1]+sample[3]-guard>source[1]+source[3];
+      view[0]-guard<source[0] || view[1]-guard<source[1] ||
+      view[0]+view[2]+guard>source[0]+source[2] ||
+      view[1]+visibleHeight/landW+guard>source[1]+source[3];
     if(unsafe || resized || settled || tuning!==lastTune || (time!==lastWave.time && now-lastWave.now>=1000/30-1)){
       if(!context.draw(look,sample,time,width,height,tuning,target)) return false;
       stats.seaDraws++;
@@ -210,6 +232,7 @@ export function createMapPass(map,layer,context,art) {
     gl.uniform4fv(u.source,source);
     gl.uniform4fv(u.view,view);
     gl.uniform1f(u.aspect,landW/landH);
+    gl.uniform1i(u.hasSky,weather.prepare(view,now,screen)?1:0);
     // The colour pass is at native DPR. Reuse the same settled sheet
     // coverage as the sea, leaving a guard around both rounded corners.
     // Keep full viewport coordinates for geographic and screen effects.
