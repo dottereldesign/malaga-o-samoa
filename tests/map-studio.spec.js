@@ -357,6 +357,61 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
 });
 
 test.describe("Animated oceans", () => {
+  test("Saved flight keeps live waves at full density above the card and restores hidden water", async ({page,browserName}) => {
+    test.skip(browserName !== "chromium", "Inspect the live WebGL surface in Chromium");
+    test.setTimeout(90000);
+    await page.setViewportSize({width:390,height:844});
+    await page.addInitScript(()=>localStorage.setItem("malaga-saved",JSON.stringify(["lalomanu"])));
+    await page.goto("./");
+    await enterGuide(page);
+    await waitForMap(page);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.locator('#nav [data-tab="Saved"]').click();
+    const texture=page.locator(".land-texture");
+    await expect(texture).toHaveCount(1);
+    await page.locator('#page [data-place="lalomanu"]').click();
+    const canvas=page.locator(".studio-motion canvas");
+    await expect(canvas).toBeVisible({timeout:15000});
+    await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
+    const sample=()=>canvas.evaluate(el=>{
+      const sea=el.getBoundingClientRect();
+      const map=document.querySelector("#map").getBoundingClientRect();
+      const atlas=document.querySelector("#atlas").getBoundingClientRect();
+      const gl=el.getContext("webgl");
+      const program=gl.getParameter(gl.CURRENT_PROGRAM);
+      const time=gl.getUniform(program,gl.getUniformLocation(program,"time"));
+      return {
+        time,guard:Math.min(map.left-sea.left,sea.right-map.right,map.top-sea.top),
+        below:sea.bottom-atlas.bottom, full:sea.bottom-map.bottom,
+        pixels:el.width*el.height,
+        projected:el.width/sea.width*el.height/sea.height*(map.width+168)*(map.height+168)
+      };
+    });
+    await expect.poll(async ()=>(await sample()).full).toBeLessThan(0);
+    const label=page.locator("#map .map-label");
+    await expect(label).toHaveText("Lalomanu");
+    await expect.poll(async ()=>label.evaluate(el=>{
+      const pin=document.querySelector("#map .placepin.chosen").getBoundingClientRect();
+      const box=el.getBoundingClientRect();
+      return Math.abs(box.left+box.width/2-pin.left-pin.width/2);
+    })).toBeLessThan(1);
+    const cropped=await sample();
+    await expect.poll(()=>texture.boundingBox()).toEqual(await page.locator(".leaflet-image-layer").boundingBox());
+    expect(cropped.guard).toBeGreaterThanOrEqual(36);
+    expect(cropped.below).toBeGreaterThan(36+22);
+    expect(cropped.pixels).toBeLessThan(cropped.projected*.65);
+    expect(cropped.projected).toBeGreaterThan(148000);
+    await expect.poll(async ()=>(await sample()).time).toBeGreaterThan(cropped.time);
+    await page.locator(".wave-open").click();
+    await expect.poll(async ()=>(await sample()).full).toBeGreaterThan(80);
+    await page.locator("#wave-editor .wave-done").click();
+    await expect.poll(async ()=>(await sample()).full).toBeLessThan(0);
+    await page.keyboard.press("Escape");
+    await expect.poll(async ()=>(await sample()).full).toBeGreaterThan(80);
+    await page.locator('#nav [data-tab="Handbook"]').click();
+    await expect(texture).toHaveCount(0);
+  });
+
   test("Map studio edits waves live, freezes time and remembers adjustments", async ({page,browserName}) => {
     test.skip(browserName !== "chromium", "Inspect the live WebGL uniforms in Chromium");
     test.setTimeout(90000);

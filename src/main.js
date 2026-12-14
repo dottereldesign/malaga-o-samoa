@@ -416,7 +416,11 @@ function showTab(next, {restoreCard=true} = {}) {
       maps.select(explore.hasAttribute("data-card-open") && !serviceCategory ? selected : null);
       renderCard();
     }
-  } else renderPage();
+  } else {
+    renderPage();
+    if (tab==="Saved" && saved.size) maps.prepareTerrain();
+    else maps.releaseTerrain();
+  }
   page.scrollTop = 0;
   end();
 }
@@ -679,10 +683,11 @@ document.addEventListener("click", (e) => {
   }
   if (d.place) {
     const fromSaved = tab === "Saved" && page.contains(b);
+    const cardWasOpen = explore.hasAttribute("data-card-open");
     const place = byId(d.place);
     if (dialog.open) dialog.close();
     selectPlace(place, !fromSaved);
-    if (fromSaved) maps.focusPlace(place);
+    if (fromSaved) maps.focusPlace(place,cardWasOpen);
   }
   if (d.save !== undefined) {
     const id = selected.id;

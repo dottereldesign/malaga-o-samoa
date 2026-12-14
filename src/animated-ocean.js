@@ -30,6 +30,8 @@ export function animateSea(map,layer,look) {
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const app=document.getElementById("app");
   const explore=document.getElementById("explore");
+  const atlas=document.getElementById("atlas");
+  const card=document.getElementById("card");
   const token={};
   const interval=1000/30;
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
@@ -48,6 +50,7 @@ export function animateSea(map,layer,look) {
   // A bounded, slightly overscanned window into the Leaflet overlay. The
   // coordinates are in island widths from its centre, never screen space.
   // Leaflet's own transforms carry the painted frame between updates.
+  let covered=0;
   function measure() {
     const w=parseFloat(layer.style.width), h=parseFloat(layer.style.height);
     if (!w || !h) return false;
@@ -55,8 +58,19 @@ export function animateSea(map,layer,look) {
     const origin=map.containerPointToLayerPoint([-margin,-margin]).subtract(DomUtil.getPosition(layer));
     const size=map.getSize().add([margin*2,margin*2]);
     const density=Math.min(devicePixelRatio||1,1.5,Math.sqrt(pixels/(size.x*size.y)));
-    width=Math.round(density*size.x);
-    height=Math.round(density*size.y);
+    // Crop on whole texel boundaries so every visible wave samples the
+    // same coordinates as the full-size surface. Keep the 36px feather
+    // outside the viewport and allow for the card's 22px corners.
+    const fullWidth=Math.round(density*size.x), fullHeight=Math.round(density*size.y);
+    const dx=size.x/fullWidth, dy=size.y/fullHeight;
+    const trimX=covered ? Math.floor((margin-40)/dx) : 0;
+    const trimY=covered ? Math.floor((margin-40)/dy) : 0;
+    width=fullWidth-2*trimX;
+    height=fullHeight-trimY-Math.floor(covered/dy);
+    origin.x+=trimX*dx;
+    origin.y+=trimY*dy;
+    size.x=width*dx;
+    size.y=height*dy;
     const {style}=context.canvas;
     style.left=origin.x+"px"; style.top=origin.y+"px";
     style.width=size.x+"px"; style.height=size.y+"px";
@@ -134,6 +148,17 @@ export function animateSea(map,layer,look) {
     cancelAnimationFrame(timer);
     lastTick=null;
   }
+  function updateCover() {
+    if(explore.hidden) return;
+    // During entry the grid already reserves the sheet's entire height.
+    // Wait for the slide to finish before trimming, restore on dismissal.
+    const next=explore.hasAttribute("data-card-open") && !explore.hasAttribute("data-tuning")
+      && !card.getAnimations().some(a=>a.transitionProperty==="transform")
+      ? Math.max(0,explore.clientHeight-atlas.clientHeight) : 0;
+    if(covered===next) return;
+    covered=next;
+    moved();
+  }
   function lost(error){
     // A frozen sea won't draw another frame to detect a lost context.
     if(owner!==token) return;
@@ -157,6 +182,7 @@ export function animateSea(map,layer,look) {
       return;
     }
     if(running) return;
+    if(!covered || !explore.hasAttribute("data-card-open")) updateCover();
     running=true;
     loadStart=performance.now();
     if(!ready && active()) mapContext({renderer:"loading"});
@@ -184,6 +210,10 @@ export function animateSea(map,layer,look) {
   const observer=new MutationObserver(sync);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-intro"]});
   observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
+  const coverObserver=new MutationObserver(updateCover);
+  coverObserver.observe(explore,{attributes:true,attributeFilter:["data-card-open","data-tuning"]});
+  card.addEventListener("transitionend",updateCover);
+  map.on("resize",updateCover);
   document.addEventListener("visibilitychange",sync);
   motion.addEventListener("change",retune);
   settings.addEventListener("input",retune);
@@ -195,6 +225,9 @@ export function animateSea(map,layer,look) {
     stopped=true;
     pause();
     observer.disconnect();
+    coverObserver.disconnect();
+    card.removeEventListener("transitionend",updateCover);
+    map.off("resize",updateCover);
     map.off("move resize",moved);
     document.removeEventListener("visibilitychange",sync);
     motion.removeEventListener("change",retune);

@@ -45,13 +45,59 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   function visibleSize() {
     return L.point(frame.clientWidth, frame.clientHeight);
   }
-  function cameraCenter(location, zoom) {
+  function cameraCenter(location, zoom, height=visibleSize().y) {
     // Leaflet centres on the whole canvas, including the area beneath the card.
-    const offset = (map.getSize().y - visibleSize().y) / 2;
+    const offset = (map.getSize().y - height) / 2;
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
   const base = L.imageOverlay(appearance.artwork, bounds, { interactive: false }).addTo(map);
   monitorSurface(base,"land-load");
+  // Prepare one full-resolution texture while Saved is visible. Re-rasterising
+  // the large WebP at successive zoom scales can stall the opening flight.
+  // A second ImageOverlay gets precisely the same Leaflet transforms as base.
+  let texture, preparing;
+  function releaseTerrain() {
+    preparing=null;
+    if (!texture) return;
+    base.setOpacity(1);
+    const canvas=texture.getElement();
+    texture.remove();
+    canvas.width=canvas.height=0;
+    texture=null;
+  }
+  async function prepareTerrain() {
+    if (texture || preparing || !window.createImageBitmap ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const source=base.getElement();
+    if (!source.naturalWidth) return;
+    const canvas=document.createElement("canvas");
+    const surface=canvas.getContext("bitmaprenderer");
+    if (!surface) return;
+    preparing=canvas;
+    try {
+      const bitmap=await createImageBitmap(source);
+      if (preparing!==canvas || !frame.parentElement.hidden) {
+        bitmap.close();
+        return;
+      }
+      canvas.width=bitmap.width;
+      canvas.height=bitmap.height;
+      surface.transferFromImageBitmap(bitmap);
+      const CachedTerrain=L.ImageOverlay.extend({
+        _initImage() {
+          this._image=canvas;
+          canvas.className="land-texture"+(this._zoomAnimated?" leaflet-zoom-animated":"");
+        },
+      });
+      texture=new CachedTerrain(null,bounds).addTo(map);
+      base.setOpacity(0);
+    } catch {
+      // Bitmap allocation can fail under memory pressure. Keep the WebP.
+      releaseTerrain();
+    } finally {
+      if (preparing===canvas) preparing=null;
+    }
+  }
   // Cloud banks use the terrain's projection and zoom animation. Only light
   // and falling rain are screen effects, underneath the labels and pins.
   const sky = map.createPane("atmosphere");
@@ -243,8 +289,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     return map.containerPointToLatLng(visibleSize().divideBy(2));
   }
   function recordView() {
-    if ((!exploring && !clusters.isExpanded()) || !frame.clientWidth) return;
-    exploredCenter = visibleCenter();
+    if ((!exploring && !clusters.isExpanded()) || !fittedSize || frame.parentElement.hidden) return;
+    // ResizeObserver keeps the fitted viewport up to date. Reading the DOM
+    // here would force layout while Leaflet is still positioning the pins.
+    exploredCenter = map.containerPointToLatLng([fittedSize.x/2,fittedFrameHeight/2]);
     const longitude = exploredCenter.lng;
     // Keep the toggle steady while the centre hovers over the strait.
     const island = longitude < -172.16 ? "Savaiʻi" : longitude > -172.12 ? "Upolu" : framedIsland;
@@ -393,6 +441,13 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     fit(island);
   }
+  // The label is always centred above the pin. CSS can anchor it without
+  // Leaflet measuring offsetWidth/Height on every zoom and position update.
+  const PlaceLabel = L.Tooltip.extend({
+    _setPosition(pos) {
+      L.DomUtil.setPosition(this._container,pos.add(this.options.offset).add(this._getAnchor()));
+    },
+  });
   let lastSelection, lastGlyph = "";
   function select(p) {
     const opening = p && !lastSelection;
@@ -406,12 +461,12 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
         .setIcon(pinIcon(guideServiceIcon || place.type, place === p ? "chosen" : ""))
         .setZIndexOffset(place === p ? 100 : 0);
       if (place === p)
-        m.bindTooltip(place.id === "apia" ? "Apia" : place.name, {
+        m.bindTooltip(new PlaceLabel({
           permanent: true,
           direction: "top",
           offset: [0, -12],
-          className: "map-label",
-        }).openTooltip();
+          className: "leaflet-tooltip-top map-label",
+        },m).setContent(place.id === "apia" ? "Apia" : place.name)).openTooltip();
     }
     clusters.select(p && markers.get(p.id));
     if (opening && !zooming && !locatingFlight && map.getZoom() > map.getMinZoom()+.001) {
@@ -426,7 +481,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       }
     }
   }
-  function focusPlace(place) {
+  function focusPlace(place, fitted=false) {
     record("map","saved-focus");
     beginExploring();
     if (zooming) {
@@ -439,7 +494,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const marker = markers.get(place.id);
     clusters.reveal(marker, zoom);
     marker.setZIndexOffset(1000);
-    map.setView(cameraCenter(place.xy, zoom), zoom, {
+    map.setView(cameraCenter(place.xy, zoom, fitted ? fittedFrameHeight : undefined), zoom, {
       animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       pan: { duration: 0.55 },
     });
@@ -472,5 +527,5 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint };
+  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint, prepareTerrain, releaseTerrain };
 }

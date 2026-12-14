@@ -1,3 +1,9 @@
+.land-texture {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
 #atlas[data-preview] :is(.wave-open,.weather-open) { visibility: hidden; }
 #app[data-map-style="studio"] .map-actions {
   right: 12px;
@@ -22,6 +28,7 @@
   text-shadow: 0 1px 2px var(--island-halo), 0 2px 9px var(--island-halo);
 }
 #app[data-map-style="studio"] #map .map-label {
+  translate: -50% -100%;
   background: #082e29 !important; border-color: #fff9 !important;
   border-radius: 8px !important; padding: 6px 10px !important;
 }
