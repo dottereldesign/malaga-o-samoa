@@ -1,7 +1,7 @@
 export const screens = "boot welcome onboarding map handbook saved menu settings membership search directory trip-tools currency radio diagnostics worker".split(" ");
 export const actions = "boot open input transition render frame error resource save remove reorder install activate sync retry drop incident health vitals play ready select search filter zoom pan locate language fetch commit upgrade flag-prepare flag-paint radio-reveal continue-ready logo-tap audio-progress audio-ready cluster island card-open card-close saved-focus dock camera-input camera-touch camera-wheel camera-key camera-retarget".split(" ");
 actions.push(..."long-task idle-frames wave-frames wave-ready wave-scale wave-context wave-tune weather-tune weather-scene forecast forecast-cache ocean-load land-load style-change preview card-tab".split(" "));
-actions.push("camera-tune","register","pulse-prepare","pulse-play","guide-ready","audio-cue","audio-clock","audio-interrupt");
+actions.push("pipeline","saved-flight","saved-response","camera-tune","register","pulse-prepare","pulse-play","guide-ready","audio-cue","audio-clock","audio-interrupt");
 const options = {
   screen: screens, action: actions,
   result: "ok failed cancelled denied timeout offline dropped unavailable stale".split(" "),
@@ -15,6 +15,9 @@ const options = {
 const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
 const vector=(values,maxima)=>Array.isArray(values)&&values.length===maxima.length&&values.every((n,i)=>integer(n,0,maxima[i]));
 const sceneChecks={
+  pipeline:v=>["classic","gpu"].includes(v),
+  requested:v=>["classic","gpu"].includes(v),
+  resources:v=>vector(v,[100000000,100000000,100000000,1000000,1048576]),
   mix:v=>vector(v,[30,20,40]),
   camera:v=>vector(v,[5,250,150,750,100]),
   waves:v=>vector(v,[200,200,200,200,200]),

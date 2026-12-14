@@ -1,5 +1,6 @@
 import {localDiagnostics, record, span} from "./diagnostics.js";
 import { setupMapAppearance } from "./map-appearance.js";
+import { setupRendererChoice } from "./renderer-choice.js";
 import "./atmosphere.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
@@ -87,6 +88,7 @@ settingsPanel.querySelector("[data-member-summary]").textContent =
   `The planned membership includes ${memberNames.slice(0, -1).join(", ")} and ${memberNames.at(-1)}. Subscriptions are not open yet.`;
 let maps;
 const mapAppearance = setupMapAppearance();
+setupRendererChoice(settingsPanel,dialog,explore);
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],

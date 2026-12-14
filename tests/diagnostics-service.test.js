@@ -7,7 +7,7 @@ import {randomUUID} from "node:crypto";
 import {createServer} from "node:http";
 import {localDiagnostics} from "../diagnostics/vite-plugin.js";
 import {validEvent,day} from "../diagnostics/schema.js";
-import {persistReport,labDirectory} from "../diagnostics/lab.js";
+import {persistReport,labDirectory,rendererDirectory,rendererReport,saveRendererReport} from "../diagnostics/lab.js";
 
 const event=()=>({id:randomUUID(),session:randomUUID(),release:"local",at:Date.now()-5,screen:"map",action:"frame",result:"ok",metric:"frame_p95",value:18});
 test("reporting only accepts bounded, sanitized events",()=>{
@@ -15,6 +15,7 @@ test("reporting only accepts bounded, sanitized events",()=>{
   assert.ok(validEvent(e));
   const frame={...e,scene:{mix:[23,11,38],mood:"overcast",renderer:"webgl",waves:[20,95,90,200,50]},frames:35,late:2,worst:130};
   assert.ok(validEvent(frame));
+  assert.equal(validEvent({...frame,scene:{pipeline:"freeform"}}),false);
   for(const scene of [{text:"note"},{mix:[31,1,1]},{waves:[1,2,3,4,"text"]},{mood:"unknown"},{location:[1,1]}])
     assert.equal(validEvent({...frame,scene}),false);
   assert.equal(validEvent({...frame,late:36}),false);
@@ -31,11 +32,19 @@ test("local collector, report and incident share one durable, deduplicated SQLit
     const post=events=>fetch(root+"v1/events",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({events})});
     const empty=await (await fetch(root+"v1/summary")).json();assert.equal(empty.status,"empty");
     assert.deepEqual((await (await fetch(root+"v1/lab")).json()).reports,[]);
+    assert.equal(await rendererReport(),null);
+    for(let day=1;day<=11;day++) await saveRendererReport(rendererDirectory(),{
+      schema:1,scenario:"renderer-compare",at:new Date(Date.UTC(2026,0,day)).toISOString(),
+      summary:[{pairs:day}],trials:[{requested:"gpu"}],
+    });
+    assert.equal((await rendererReport()).summary[0].pairs,11);
     for(const [day,release,profile] of [[1,"older","mobile"],[2,"intervening","desktop"],[3,"current","mobile"],[4,"current","mobile"]]){
       await persistReport(labDirectory(),{schema:1,at:new Date(Date.UTC(2026,0,day)).toISOString(),release,profile,rows:[{name:"Map",score:96}]});
     }
     const lab=await (await fetch(root+"v1/lab")).json();
     assert.deepEqual(lab.reports.map(r=>r.release),["current","older"]);
+    assert.equal(lab.renderer.summary[0].pairs,11);
+    assert.equal(lab.renderer.trials,undefined);
     const e=event(),incident=randomUUID(),marker={...e,id:randomUUID(),action:"incident",incident};
     assert.deepEqual((await (await post([e,marker])).json()).accepted,[e.id,marker.id]);
     assert.equal((await post([e])).status,200);
@@ -43,11 +52,14 @@ test("local collector, report and incident share one durable, deduplicated SQLit
     assert.equal(summary.events,2);assert.equal(summary.sessions,1);assert.equal(summary.timings[0].p95,null);
     assert.deepEqual(summary.screenCoverage,[{release:"local",screen:"map",events:2,sessions:1,failures:0}]);
     const timeline=await (await fetch(root+"v1/incidents/"+incident)).json();assert.equal(timeline.timeline.length,2);
-    const window={...event(),style:"studio",scene:{mix:[23,11,38],renderer:"webgl"},frames:29,late:3,worst:108};
+    const window={...event(),style:"studio",scene:{mix:[23,11,38],renderer:"webgl",requested:"gpu",pipeline:"gpu"},frames:29,late:3,worst:108};
     assert.equal((await post([window])).status,200);
     const report=await (await fetch(root+"v1/summary?style=studio")).json();
     assert.deepEqual(report.mapLog[0].scene,window.scene);
     assert.equal(report.mapProfiles[0].late,3);
+    assert.equal(report.mapProfiles[0].pipeline,"gpu");
+    assert.equal((await (await fetch(root+"v1/summary?pipeline=gpu")).json()).events,1);
+    assert.equal((await (await fetch(root+"v1/summary?pipeline=classic")).json()).events,0);
     assert.equal(report.mapHealth[0].worstMs,108);
     assert.equal((await (await fetch(root+"v1/summary?ocean=23&land=11&icons=38")).json()).events,1);
     assert.equal((await (await fetch(root+"v1/summary?ocean=2")).json()).events,0);

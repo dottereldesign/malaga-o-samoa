@@ -1,0 +1,219 @@
+import {DomUtil,latLngBounds} from "leaflet";
+import bounds from "./bounds.json";
+import {createAtmosphere} from "./gpu-weather.js";
+
+// Source sea frame and destination screen frame are both in island widths.
+// The FBO origin is bottom left. The artwork's first row is its north edge.
+const vertex=`
+  attribute vec2 corner;
+  varying highp vec2 uv;
+  void main(){
+    gl_Position=vec4(corner,0.,1.);
+    uv=corner*vec2(.5,-.5)+.5;
+  }`;
+const fragment=`
+  precision highp float;
+  varying highp vec2 uv;
+  uniform sampler2D water,land;
+  uniform vec4 source,view;
+  uniform float aspect;
+  void main(){
+    vec2 p=view.xy+uv*view.zw;
+    vec2 st=(p-source.xy)/source.zw;
+    vec3 sea=texture2D(water,vec2(st.x,1.-st.y)).rgb;
+    vec4 island=texture2D(land,p*vec2(1.,aspect)+.5);
+    gl_FragColor=vec4(island.rgb+sea*(1.-island.a),1.);
+  }`;
+
+// Leaflet animates CSS zoom independently of move events. Mirror the
+// actual transition progress, with the same cubic-bezier as a fallback.
+function zoomProgress(flight,now) {
+  const elapsed=flight.animation?.currentTime ?? now-flight.start;
+  const x=Math.min(1,Math.max(0,elapsed/250));
+  let lo=0,hi=1;
+  for(let i=0;i<15;i++){
+    const t=(lo+hi)/2;
+    if(t*t*(.75+.25*t)<x) lo=t;
+    else hi=t;
+  }
+  return hi*hi*(3-2*hi);
+}
+
+export function createMapPass(map,layer,context,art) {
+  const {canvas}=context;
+  const gl=canvas.getContext("webgl");
+  const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  const limits=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  if(!art.naturalWidth || Math.max(art.naturalWidth,art.naturalHeight)>max) throw Error("texture");
+  const wrapper=document.createElement("div");
+  wrapper.className="studio-motion gpu-surface";
+  wrapper.style.cssText="position:absolute;inset:0;pointer-events:none";
+  wrapper.setAttribute("aria-hidden","true");
+  const program=gl.createProgram();
+  const target=gl.createFramebuffer();
+  const triangle=gl.createBuffer();
+  const terrain=gl.createTexture(),sea=gl.createTexture();
+  let weather,flight,source,lastTune,lastWave,pw,ph,disposed=false;
+  let settled=false;
+  const view=[0,0,1,1],sample=[0,0,1,1];
+  const screen={canvas,originX:0,originY:0,zoom:0};
+  const stats={seaDraws:0,cacheHits:0,composites:0,uploads:1,allocations:0,textureBytes:0,weatherBytes:0,weatherUploads:0};
+  Object.defineProperty(canvas,"__mapStats",{value:stats,configurable:true});
+  function zoom(event){
+    const from=DomUtil.getPosition(layer);
+    const to=map._latLngBoundsToNewLayerBounds(latLngBounds(bounds),event.zoom,event.center).min;
+    flight={from,to,zoom:map.getZoom(),scale:map.getZoomScale(event.zoom),
+      start:performance.now(),animation:layer.getAnimations().find(a=>a.transitionProperty==="transform")};
+  }
+  function finish(){
+    flight=null;
+    settled=true;
+  }
+  function dispose(){
+    if(disposed) return;
+    disposed=true;
+    map.off("zoomanim",zoom);
+    map.off("zoomend moveend",finish);
+    delete canvas.__mapStats;
+    wrapper.remove();
+    weather?.dispose();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.deleteFramebuffer(target);
+    gl.deleteBuffer(triangle);
+    gl.deleteTexture(terrain);
+    gl.deleteTexture(sea);
+    gl.deleteProgram(program);
+  }
+  function texture(resource){
+    gl.bindTexture(gl.TEXTURE_2D,resource);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  }
+  const u={};
+  let pos;
+  try {
+    for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,code);
+      gl.compileShader(shader);
+      gl.attachShader(program,shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error("shader");
+    for(const key of ["water","land","source","view","aspect"]) u[key]=gl.getUniformLocation(program,key);
+    pos=gl.getAttribLocation(program,"corner");
+    gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    gl.activeTexture(gl.TEXTURE0);
+    texture(terrain);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL);
+    try {
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+    } finally {
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+    }
+    texture(sea);
+    if(gl.getError()!==gl.NO_ERROR) throw Error("texture");
+    weather=createAtmosphere(gl,stats);
+    map.on("zoomanim",zoom);
+    map.on("zoomend moveend",finish);
+  } catch(error){
+    dispose();
+    throw error;
+  }
+
+  function draw(look,frame,time,width,height,tuning,now) {
+    if(disposed || gl.isContextLost()) return false;
+    const size=map.getSize();
+    if(!size.x || !size.y) return true;
+    const dpr=devicePixelRatio||1;
+    const w=Math.round(size.x*dpr),h=Math.round(size.y*dpr);
+    if(w>limits[0] || h>limits[1] || w*h>5000000) throw Error("viewport");
+    if(canvas.width!==w) canvas.width=w;
+    if(canvas.height!==h) canvas.height=h;
+    if(canvas.parentElement!==wrapper) {
+      canvas.style.cssText="inset:0;width:100%;height:100%;mask-image:none";
+      wrapper.append(canvas);
+      map.getContainer().prepend(wrapper);
+    }
+    screen.width=w;
+    screen.height=h;
+    screen.mapWidth=screen.cssWidth=size.x;
+    screen.mapHeight=screen.cssHeight=size.y;
+    const origin=map.containerPointToLayerPoint([0,0]);
+    const anchor=DomUtil.getPosition(layer);
+    let x=anchor.x-origin.x,y=anchor.y-origin.y,scale=1;
+    screen.zoom=map.getZoom();
+    if(flight && map._animatingZoom){
+      const t=zoomProgress(flight,now);
+      x+=(flight.to.x-flight.from.x)*t;
+      y+=(flight.to.y-flight.from.y)*t;
+      scale=1+(flight.scale-1)*t;
+      screen.zoom=flight.zoom+Math.log2(scale);
+    }
+    const landW=parseFloat(layer.style.width)*scale,landH=parseFloat(layer.style.height)*scale;
+    view[0]=-x/landW-.5;
+    view[1]=(-y-landH*.5)/landW;
+    view[2]=size.x/landW;
+    view[3]=size.y/landW;
+    // The opaque sheet permits trimming only after it has settled. Derive
+    // padding from the existing full-density wave grid (in CSS pixels).
+    const padded=frame[2]*landW/scale;
+    const margin=(padded-size.x)/2;
+    const extent=frame[3]*landW/scale;
+    sample[0]=view[0]-margin/landW;
+    sample[1]=view[1]-margin/landW;
+    sample[2]=padded/landW;
+    sample[3]=extent/landW;
+    const resized=pw!==width || ph!==height;
+    if(resized){
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,sea);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sea,0);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error("texture");
+      pw=width; ph=height;
+      stats.allocations++;
+      stats.textureBytes=4*(art.naturalWidth*art.naturalHeight+pw*ph);
+    }
+    const guard=(margin-4)/landW;
+    const unsafe=!source || Math.abs(source[2]/sample[2]-1)>.05 ||
+      sample[0]+guard<source[0] || sample[1]+guard<source[1] ||
+      sample[0]+sample[2]-guard>source[0]+source[2] ||
+      sample[1]+sample[3]-guard>source[1]+source[3];
+    if(unsafe || resized || settled || tuning!==lastTune || (time!==lastWave.time && now-lastWave.now>=1000/30-1)){
+      if(!context.draw(look,sample,time,width,height,tuning,target)) return false;
+      stats.seaDraws++;
+      source=sample.slice();
+      lastTune=tuning;
+      lastWave={now,time};
+      settled=false;
+    } else stats.cacheHits++;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,w,h);
+    gl.disable(gl.BLEND);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
+    gl.enableVertexAttribArray(pos);
+    gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,sea);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,terrain);
+    gl.uniform1i(u.water,0);
+    gl.uniform1i(u.land,1);
+    gl.uniform4fv(u.source,source);
+    gl.uniform4fv(u.view,view);
+    gl.uniform1f(u.aspect,landW/landH);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    weather.draw(view,now,screen);
+    stats.composites++;
+    return !gl.isContextLost();
+  }
+  return {draw,dispose,zooming:()=>!!flight,active:()=>weather.active?.() || false};
+}

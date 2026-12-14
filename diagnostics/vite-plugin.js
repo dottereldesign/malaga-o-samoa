@@ -1,7 +1,7 @@
 import {readFile} from "node:fs/promises";
 import {query,queryArgs} from "./storage.js";
 import {validEvent,uuid} from "./schema.js";
-import {labReports} from "./lab.js";
+import {labReports,rendererReport} from "./lab.js";
 import {guideRelease} from "../scripts/guide-release.mjs";
 import path from "node:path";
 
@@ -59,7 +59,11 @@ export function localDiagnostics() {
           const current = server.config.isProduction
             ? JSON.parse(await readFile(path.resolve(server.config.root, server.config.build.outDir, "guide-release.json"), "utf8")).commit
             : checkout;
-          return reply(200,{current,reports:await labReports()});
+          const renderer=await rendererReport().catch(()=>null);
+          return reply(200,{current,reports:await labReports(),renderer:renderer && {
+            at:renderer.at,build:renderer.build,profile:renderer.profile,status:renderer.status,
+            summary:renderer.summary,quick:renderer.quick,dirty:renderer.dirty,failures:renderer.failures,
+          }});
         }
         const id=route.startsWith("v1/incidents/")?route.slice(13):null;
         const op=id!==null?"incident":({"v1/summary":"summary","v1/health":"health","v1/errors":"errors","v1/slow-interactions":"slow"})[route];

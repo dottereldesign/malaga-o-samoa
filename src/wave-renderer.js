@@ -150,15 +150,18 @@ export function createSea(canvas,images) {
   for(const name of ["frame","time","deep","water","sky","shallows","sun","heading","wind","foam","light","effect","phases","quadrature","tuning"]){
     u[name]=gl.getUniformLocation(program,name);
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const triangle=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const vertexId=gl.getAttribLocation(program,"vertex");
   gl.enableVertexAttribArray(vertexId);
   gl.vertexAttribPointer(vertexId,2,gl.FLOAT,false,0,0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+  const textures=[];
   images.forEach((image,index)=>{
     gl.activeTexture(gl.TEXTURE0+index);
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    textures.push(gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D,textures[index]);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     if(index===2){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -171,10 +174,22 @@ export function createSea(canvas,images) {
     gl.uniform1i(gl.getUniformLocation(program,["spectrum","detail","coast"][index]),index);
   });
   let previous, previousTuning;
-  return function draw(look,frame,time,width,height,tuning=look.defaults ?? null){
+  return function draw(look,frame,time,width,height,tuning=look.defaults ?? null,target=null){
     if(gl.isContextLost()) return false;
-    if(canvas.width!==width || canvas.height!==height){
+    if(!target && (canvas.width!==width || canvas.height!==height)){
       canvas.width=width; canvas.height=height;
+    }
+    // Shared with the experimental compositor. Never depend on a preceding
+    // pass leaving a particular program, texture unit or framebuffer bound.
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+    gl.disable(gl.BLEND);
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
+    gl.enableVertexAttribArray(vertexId);
+    gl.vertexAttribPointer(vertexId,2,gl.FLOAT,false,0,0);
+    for(let i=0;i<textures.length;i++){
+      gl.activeTexture(gl.TEXTURE0+i);
+      gl.bindTexture(gl.TEXTURE_2D,textures[i]);
     }
     gl.viewport(0,0,width,height);
     if (tuning!==previousTuning) {

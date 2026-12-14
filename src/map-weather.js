@@ -5,6 +5,10 @@ import {readPreference,writePreference} from "./preferences.js";
 import {towns,forecast} from "./island-forecast.js";
 import "./map-weather.css";
 
+// One forecast, editor and pair of rainfall fields for both presenters.
+// The optional GPU module consumes this snapshot without reading CSS on a frame.
+export const weatherScene = {};
+
 // Cloud cover, cloud scale, light shafts, rainfall and motion.
 const presets=[
   ["trade","Trade winds",55,100,20,0,65],
@@ -44,7 +48,7 @@ function rainSheet(amount) {
     ctx.fillStyle="rgba(233,248,255,"+(.18+Math.random()*.6)+")";
     for (const top of [y,y-384]) ctx.fillRect(x,top,.6+Math.random()*.7,length);
   }
-  return "url("+canvas.toDataURL()+")";
+  return canvas;
 }
 
 export function setupWeather(sky,frame) {
@@ -123,7 +127,8 @@ export function setupWeather(sky,frame) {
   let depth=0,range=1;
   // Preserve the original 1.9 zoom-level fade until a custom interval is set.
   const zoomValues=()=>custom || [26,0,Math.min(100,190/range)];
-  function updateZoom(distance,span) {
+  function updateZoom(distance,span,zoom) {
+    weatherScene.islandZoom=zoom-distance;
     const changed=range!==span;
     range=span;
     depth=clamp(100*distance/range);
@@ -133,6 +138,7 @@ export function setupWeather(sky,frame) {
   function applyFade() {
     const [,start,end]=zoomValues();
     const t=clamp((depth-start)/(end-start),1);
+    Object.assign(weatherScene,{depth,range,start,end});
     banks.style.setProperty("--cloud-visibility",1-t*t*(3-2*t));
     if (!editor.hidden && !$("#sky-zoom").hidden) showDepth();
   }
@@ -143,6 +149,7 @@ export function setupWeather(sky,frame) {
   function renderZoom() {
     const [size,start,end]=zoomValues();
     banks.style.setProperty("--cloud-growth",(size-10)/10);
+    weatherScene.growth=(size-10)/10;
     zoomInputs[0].disabled=reduced.matches;
     $(".zoom-reduced").hidden=!reduced.matches;
     updateSlider(zoomInputs[0],size,(size/10).toFixed(1)+"×");
@@ -191,8 +198,12 @@ export function setupWeather(sky,frame) {
     layer.style.setProperty("--speed",Math.max(speed,1)/100);
     layer.toggleAttribute("data-still",!speed);
     if (rain && !rainReady) {
-      layer.style.setProperty("--drops",rainSheet(225));
-      layer.style.setProperty("--spray",rainSheet(390));
+      const drops=rainSheet(225),spray=rainSheet(390);
+      if (drops && spray) {
+        weatherScene.rainSheets=[drops,spray];
+        layer.style.setProperty("--drops","url("+drops.toDataURL()+")");
+        layer.style.setProperty("--spray","url("+spray.toDataURL()+")");
+      }
       rainReady=true;
     }
     layer.querySelector(".sky-rain").hidden=!rain;
@@ -213,6 +224,8 @@ export function setupWeather(sky,frame) {
     $(".sky-reset").disabled=$("#sky-zoom").hidden ? !edits[id()] : !custom;
     renderZoom();
     applyFade();
+    Object.assign(weatherScene,{layer,enabled,mood,cloud,size,sun,rain,speed,reduced:reduced.matches});
+    window.dispatchEvent(new Event("malaga:weather-frame"));
     inputs.forEach((input,i)=>{
       const v=values[i];
       input.disabled=(i===4 && reduced.matches);

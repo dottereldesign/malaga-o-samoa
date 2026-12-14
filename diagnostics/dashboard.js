@@ -5,8 +5,9 @@ const camera=([profile,wheel,pinch,ms,brake])=>
   `${["Original","Precision","Silk","Drift","Cinematic"][profile-1]} · wheel ${wheel}% · pinch ${pinch}% · ${ms} ms · deceleration ${brake}%`;
 const settings=[
   ["scene","Camera",s=>s.camera?camera(s.camera):"—"],
-  ["scene","View",s=>[s.mix?.join("/"),s.renderer,s.mood,s.live?"live":"",s.zoom!=null?"z"+s.zoom/10:"",s.preview?"preview":""].filter(Boolean).join(" · ")],
+  ["scene","View",s=>[s.mix?.join("/"),s.pipeline,s.renderer,s.mood,s.live?"live":"",s.zoom!=null?"z"+s.zoom/10:"",s.preview?"preview":""].filter(Boolean).join(" · ")],
   ["scene","Waves",s=>s.waves?.join(" / ")||"—"],
+  ["scene","GPU totals",s=>s.resources ? s.resources[0]+" frames · "+s.resources[1]+" sea draws · "+s.resources[2]+" reused · "+s.resources[3]+" uploads · "+s.resources[4]+" KiB textures" : "—"],
   ["scene","Weather",s=>s.sky?.map((v,i)=>i===5?v/10+"×":v+"%").join(" / ")||"—"],
 ];
 const frameColumns=[["frames","Intervals"],["late","Over 50 ms"],["worstMs","Worst gap (ms)"]];
@@ -29,7 +30,16 @@ function activity(report){
   }
 }
 let revision=0;
-function reportLab({current,reports},summary){
+function reportLab({current,reports,renderer},summary){
+  $("#renderer-status").textContent=renderer
+    ? [date(renderer.at),renderer.profile,renderer.build,renderer.dirty?"local edits":"clean build",
+      renderer.quick?"quick check":"paired simulation",renderer.status,renderer.failures+" incomplete trials",
+      "Median active frame gaps in ms. Lower is better. Synthetic results are separate from local sessions."].join(" · ")
+    : "No paired runs yet. Build the app and run node scripts/renderer-compare.mjs.";
+  table($("#renderer-summary"),[
+    ["journey","Journey"],["pairs","Pairs"],["classicP95","Classic p95"],["gpuP95","Experimental p95"],
+    ["classicWorst","Classic worst"],["gpuWorst","Experimental worst"],["wins","Experimental worst-gap wins"]
+  ],renderer?.summary??[]);
   const rows=(summary.screenCoverage??[]).filter(r=>r.release===current);
   const sessions=summary.releases.find(r=>r.release===current)?.sessions??0;
   const screens=[...document.querySelector('select[name="screen"]').options].map(o=>o.value).filter(Boolean);
@@ -50,7 +60,7 @@ function reportLab({current,reports},summary){
   // arbitrary fingerprint as the comparison cohort in that case.
   const comparable=[current,previous].every(id=>summary.builds.filter(b=>b.release===id).length===1);
   for(const r of summary.timings.filter(r=>comparable&&r.release===current&&r.p75!=null)){
-    const p=summary.timings.find(p=>p.release===previous&&p.p75!=null&&["screen","action","metric","engine","style","motion","sample"].every(k=>p[k]===r[k]));
+    const p=summary.timings.find(p=>p.release===previous&&p.p75!=null&&["screen","action","metric","engine","pipeline","style","motion","sample"].every(k=>p[k]===r[k]));
     if(p&&p.p75<r.p75)changes.push({what:r.screen+" / "+r.action+" / "+r.metric,change:"p75 "+p.p75+" → "+r.p75});
   }
   if(previous&&sessions) table($("#difference"),[["what","Observed comparison with "+previous],["change","Change in this window"]],changes);
@@ -91,7 +101,7 @@ async function refresh(){
     activity(r);
     table($("#pressure"),[["screen","Screen"],["action","Measurement"],["observations","Samples"],["over100","≥100 ms"],["over250","≥250 ms"],["maxMs","Worst (ms)"]],r.pressure);
     table($("#profiles"),[["release","Build"],["build","Fingerprint"],["engine","Engine"],["motion","Motion"],["style","Style"],mix,
-      ["camera","Camera",camera],["mood","Weather"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
+      ["camera","Camera",camera],["mood","Weather"],["pipeline","Map backend"],["renderer","Renderer"],["action","Measurement"],["windows","Windows"],...frameColumns,
       ["maxP95","Worst window p95 (ms)"],["lastMs","Last seen",date],["waves","Waves",v=>v.join(" / ")],
       ["sky","Weather settings",v=>v.map((n,i)=>i===5?n/10+"×":n+"%").join(" / ")]],r.mapProfiles);
     table($("#layers"),[["action","Measurement"],["result","Result"],["reports","Reports"],["maxMs","Max (ms)"],...frameColumns,["lastMs","Last seen",date]],r.mapHealth);
@@ -106,7 +116,7 @@ async function refresh(){
         const line=document.createElement("label"),meter=document.createElement("meter");
         const value=row.p95??row.max;
         meter.min=0;meter.max=highest;meter.value=value;
-        line.append([row.release,row.style||"Map",row.action,row.motion,row.engine,(row.p95===null?"max ":"p95 ")+value+" ms",row.observations+" observations"].join(" · "),meter);
+        line.append([row.release,row.style||"Map",row.pipeline,row.action,row.motion,row.engine,(row.p95===null?"max ":"p95 ")+value+" ms",row.observations+" observations"].join(" · "),meter);
         chart.append(line);
       }
     }

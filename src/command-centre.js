@@ -70,7 +70,7 @@ export function openCentre(body, back) {
   function describe(e) {
     return [new Date(e.at).toLocaleTimeString(),e.screen,e.action,e.result,e.fault,
       e.ms!=null && e.ms+" ms",e.metric && e.metric+" "+e.value,
-      e.scene?.mix && "Ocean / Map / Icons "+e.scene.mix.join("/"),e.scene?.mood,e.scene?.renderer].filter(Boolean).join(" · ");
+      e.scene?.mix && "Ocean / Map / Icons "+e.scene.mix.join("/"),e.scene?.pipeline,e.scene?.mood,e.scene?.renderer].filter(Boolean).join(" · ");
   }
   async function render() {
     const current = ++revision;

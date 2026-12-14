@@ -36,6 +36,51 @@ export function animateSea(map,layer,look) {
   const interval=1000/30;
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
   let timer, lastTick, elapsed=0, frame, width, height, context;
+  let gpu,preparing,announced=false;
+  const requested=()=>document.documentElement.dataset.mapPipeline==="gpu";
+  function announce(detail){
+    announced=detail==="gpu";
+    window.dispatchEvent(new CustomEvent("malaga:renderer-state",{detail}));
+  }
+  function classic(failed=false){
+    preparing=null;
+    if(gpu){
+      report();
+      gpu.dispose();
+      gpu=null;
+      context.canvas.style.cssText="";
+      geometryDirty=true;
+    }
+    if(failed || announced) announce(failed?"fallback":"classic");
+  }
+  async function switchRenderer(){
+    if(!requested()){
+      classic();
+      moved();
+      return;
+    }
+    if(!context || !running){
+      if(!running) sync();
+      return;
+    }
+    if(gpu || preparing) return;
+    const id=preparing={};
+    try {
+      const art=map.getContainer().querySelector(".leaflet-image-layer");
+      const [{createMapPass}]=await Promise.all([import("./gpu-map.js"),art.decode()]);
+      if(stopped || owner!==token || preparing!==id || !requested() || !running) return;
+      report();
+      gpu=createMapPass(map,layer,context,art);
+      moved();
+    } catch {
+      if(preparing===id) {
+        classic(true);
+        moved();
+      }
+    } finally {
+      if(preparing===id) preparing=null;
+    }
+  }
   const minimumPixels=150000;
   let pixels=510000, late=0, stalled=0;
   const active=()=>localDiagnostics && app.dataset.ocean==="sea-"+look.key;
@@ -71,9 +116,11 @@ export function animateSea(map,layer,look) {
     origin.y+=trimY*dy;
     size.x=width*dx;
     size.y=height*dy;
-    const {style}=context.canvas;
-    style.left=origin.x+"px"; style.top=origin.y+"px";
-    style.width=size.x+"px"; style.height=size.y+"px";
+    if(!gpu){
+      const {style}=context.canvas;
+      style.left=origin.x+"px"; style.top=origin.y+"px";
+      style.width=size.x+"px"; style.height=size.y+"px";
+    }
     frame=[origin.x/w-.5,(origin.y-h*.5)/w,size.x/w,size.y/w];
     geometryDirty=false;
     return true;
@@ -82,7 +129,7 @@ export function animateSea(map,layer,look) {
     if (!running || stopped || owner!==token) return;
     const speed=motion.matches ? 0 : settings.values.speed/100;
     const gap=lastTick==null ? interval : now-lastTick;
-    if(geometryDirty || controlsDirty || gap>=interval-1){
+    if(geometryDirty || controlsDirty || gap>=interval-1 || gpu?.zooming()){
       // Reduce fill rate under sustained pressure, without changing the
       // animated time scale or scheduling a pile of catch-up frames.
       if(gap>52) late++;
@@ -104,16 +151,30 @@ export function animateSea(map,layer,look) {
             reportAfter=30000;
           }
         }
-        lastTick=speed ? now : null;
+        // A frozen sea can still have moving weather. Keep that pass on
+        // the 30 Hz clock rather than redrawing it on every display tick.
+        lastTick=speed || gpu?.active() ? now : null;
         controlsDirty=false;
         // Integrate the speed rather than multiplying the whole clock.
         // A mid-wave speed change should never jump to another phase.
         elapsed+=Math.min(gap,100)*speed/1000;
-        if(!context.draw(look,frame,elapsed,width,height,settings.values)) {
+        if(gpu){
+          try {
+            if(!gpu.draw(look,frame,elapsed,width,height,settings.values,now)){
+              lost();
+              return;
+            }
+            if(!announced) announce("gpu");
+          } catch {
+            classic(true);
+            measure();
+          }
+        }
+        if(!gpu && !context.draw(look,frame,elapsed,width,height,settings.values)) {
           lost();
           return;
         }
-        if(context.canvas.parentNode!==layer) layer.append(context.canvas);
+        if(!gpu && context.canvas.parentNode!==layer) layer.append(context.canvas);
         if(!ready && active()) {
           ready=true;
           mapContext({renderer:speed?"webgl":"paused"});
@@ -121,7 +182,13 @@ export function animateSea(map,layer,look) {
         }
       }
     }
-    if(speed) timer=requestAnimationFrame(paint);
+    if(speed || gpu?.active() || gpu?.zooming()) timer=requestAnimationFrame(paint);
+  }
+  function weatherFrame(){
+    if(!gpu || !running) return;
+    controlsDirty=true;
+    cancelAnimationFrame(timer);
+    timer=requestAnimationFrame(paint);
   }
   function retune() {
     report();
@@ -142,6 +209,7 @@ export function animateSea(map,layer,look) {
     }
   }
   function pause(){
+    preparing=null;
     report();
     running=false;
     stalled=0;
@@ -162,6 +230,7 @@ export function animateSea(map,layer,look) {
   function lost(error){
     // A frozen sea won't draw another frame to detect a lost context.
     if(owner!==token) return;
+    classic(requested());
     pause();
     if(active()) {
       mapContext({renderer:"fallback"});
@@ -175,6 +244,7 @@ export function animateSea(map,layer,look) {
   async function sync(){
     if(stopped) return;
     const poster=motion.matches && !settings.customized;
+    if(poster) classic();
     if(poster || document.hidden || explore.hidden || app.hasAttribute("data-intro") ||
         document.querySelector("dialog[open]")){
       pause();
@@ -206,7 +276,11 @@ export function animateSea(map,layer,look) {
     geometryDirty=true;
     cancelAnimationFrame(timer);
     timer=requestAnimationFrame(paint);
+    if(requested()) switchRenderer();
   }
+  window.addEventListener("malaga:renderer",switchRenderer);
+  window.addEventListener("malaga:weather-frame",weatherFrame);
+  map.on("zoomanim",weatherFrame);
   const observer=new MutationObserver(sync);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-intro"]});
   observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
@@ -224,6 +298,10 @@ export function animateSea(map,layer,look) {
   return ()=>{
     stopped=true;
     pause();
+    classic();
+    window.removeEventListener("malaga:renderer",switchRenderer);
+    window.removeEventListener("malaga:weather-frame",weatherFrame);
+    map.off("zoomanim",weatherFrame);
     observer.disconnect();
     coverObserver.disconnect();
     card.removeEventListener("transitionend",updateCover);

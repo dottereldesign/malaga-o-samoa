@@ -70,6 +70,9 @@ def main():
             if field in args:
                 clauses.append(f"json_extract(scene,'$.mix[{i}]')=?")
                 params.append(args[field])
+        if args.get("pipeline"):
+            clauses.append("json_extract(scene,'$.pipeline')=?")
+            params.append(args["pipeline"])
         where = " FROM events WHERE " + " AND ".join(clauses)
         def rows(projection, suffix="", extra=()):
             return read_rows(db, "SELECT "+projection+where+suffix, params+list(extra))
@@ -105,12 +108,12 @@ def main():
                 " AND screen='map' GROUP BY action,result ORDER BY lastMs DESC")
             result["mapProfiles"] = rows(
                 "release,build,engine,motion,style,action,json_extract(scene,'$.mix') AS mix,"
-                "json_extract(scene,'$.mood') AS mood,json_extract(scene,'$.renderer') AS renderer,"
+                "json_extract(scene,'$.mood') AS mood,json_extract(scene,'$.renderer') AS renderer,json_extract(scene,'$.pipeline') AS pipeline,"
                 "json_extract(scene,'$.waves') AS waves,json_extract(scene,'$.sky') AS sky,json_extract(scene,'$.camera') AS camera,"
                 "count(*) AS windows,sum(frames) AS frames,sum(late) AS late,max(worst) AS worstMs,"
                 "max(value) AS maxP95,max(at) AS lastMs",
                 " AND screen='map' AND metric='frame_p95' AND frames IS NOT NULL "
-                "GROUP BY release,build,engine,motion,style,action,mix,mood,renderer,waves,sky,camera ORDER BY maxP95 DESC,lastMs DESC LIMIT 100")
+                "GROUP BY release,build,engine,motion,style,action,mix,mood,renderer,pipeline,waves,sky,camera ORDER BY maxP95 DESC,lastMs DESC LIMIT 100")
             for item in result["mapProfiles"]:
                 for field in ("mix", "waves", "sky", "camera"):
                     if item[field]:
@@ -123,12 +126,12 @@ def main():
                 "sum(ms>=250) AS over250",
                 " AND action IN ('long-task','input') AND ms IS NOT NULL GROUP BY screen,action ORDER BY maxMs DESC")
             groups = {}
-            for row in rows("release,build,screen,action,metric,value,ms,style,motion,sample,engine"," AND (ms IS NOT NULL OR value IS NOT NULL)"):
-                key = (row["release"],row["build"],row["screen"],row["action"],row["style"],row["motion"],row["engine"],row["metric"] or "duration",row["sample"] or 1)
+            for row in rows("release,build,screen,action,metric,value,ms,style,motion,sample,engine,json_extract(scene,'$.pipeline') AS pipeline"," AND (ms IS NOT NULL OR value IS NOT NULL)"):
+                key = (row["release"],row["build"],row["screen"],row["action"],row["style"],row["motion"],row["engine"],row["pipeline"],row["metric"] or "duration",row["sample"] or 1)
                 groups.setdefault(key, []).append(row["value"] if row["value"] is not None else row["ms"])
             metrics = []
             for key, values in groups.items():
-                item = dict(zip(["release","build","screen","action","style","motion","engine","metric","sample"],key))
+                item = dict(zip(["release","build","screen","action","style","motion","engine","pipeline","metric","sample"],key))
                 item.update(observations=len(values), max=max(values), p75=percentile(values,.75) if len(values)>=30 else None,
                             p95=percentile(values,.95) if len(values)>=100 else None)
                 metrics.append(item)

@@ -11,6 +11,8 @@ import {auditGuideScreens} from "./audit-screens.mjs";
 import {labFailures} from "./performance-budgets.mjs";
 
 const directory = labDirectory();
+const pipeline=process.env.MALAGA_MAP_RENDERER;
+if (pipeline && !["classic","gpu"].includes(pipeline)) throw Error("MALAGA_MAP_RENDERER must be classic or gpu.");
 const temp = await mkdtemp(path.join(tmpdir(), "samoa-lighthouse-"));
 process.env.MALAGA_DIAGNOSTICS_DB = path.join(temp, "synthetic.sqlite3");
 const rows = [];
@@ -25,17 +27,19 @@ try {
   browser = await puppeteer.launch({headless:true, executablePath:chromium.executablePath()});
   driver = await chromium.connectOverCDP(browser.wsEndpoint());
   const profile = "390x844@2 · mobile simulated · " + await browser.version() + " · Lighthouse " +
-    JSON.parse(await readFile(new URL("../node_modules/lighthouse/package.json",import.meta.url))).version;
+    JSON.parse(await readFile(new URL("../node_modules/lighthouse/package.json",import.meta.url))).version+
+    (pipeline ? " · "+pipeline : "");
   const screenEmulation = {mobile:true, width:390, height:844, deviceScaleFactor:2, disabled:false};
   for (let run = 1; run <= 3; run++) {
     const context = await browser.createBrowserContext();
     const target = await context.newPage();
     const page = driver.contexts().flatMap(c => c.pages()).at(-1);
     await target.setViewport({width:390,height:844,isMobile:true,deviceScaleFactor:2,hasTouch:true});
-    await target.evaluateOnNewDocument(() => {
+    await target.evaluateOnNewDocument(choice => {
+      if (choice) localStorage.setItem("malaga-map-renderer-v1",choice);
       localStorage.setItem("sou-radio-enabled","off");
       localStorage.setItem("malaga-local-diagnostics","off");
-    });
+    },pipeline??null);
     const button = name => page.getByRole("button",{name,exact:true});
     async function measure(name, mode, action) {
       console.error(run, name);
@@ -109,6 +113,7 @@ try {
         await page.locator("#intro-next").click();
       }
       await button("Filter places").waitFor();
+      if(pipeline) await page.waitForFunction(choice=>document.documentElement.dataset.mapActive===choice,pipeline,{timeout:15000});
       await snapshot("Map");
       await span("Island switch", async () => {
         await button("Savaiʻi").click();
@@ -134,6 +139,8 @@ try {
         await page.locator("#card [data-save]").waitFor();
         await page.waitForTimeout(1600);
       });
+      if(pipeline && await page.evaluate(()=>document.documentElement.dataset.mapActive)!==pipeline)
+        throw Error("Requested renderer was unavailable during Saved flight.");
       await button("Handbook").click();
       await snapshot("Handbook history");
       await button("Customs").click();
