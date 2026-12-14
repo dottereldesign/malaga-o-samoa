@@ -126,7 +126,7 @@ export function createMapPass(map,layer,context,art) {
     throw error;
   }
 
-  function draw(look,frame,time,width,height,tuning,now) {
+  function draw(look,frame,time,width,height,tuning,now,covered) {
     if(disposed || gl.isContextLost()) return false;
     const size=map.getSize();
     if(!size.x || !size.y) return true;
@@ -210,8 +210,20 @@ export function createMapPass(map,layer,context,art) {
     gl.uniform4fv(u.source,source);
     gl.uniform4fv(u.view,view);
     gl.uniform1f(u.aspect,landW/landH);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-    weather.draw(view,now,screen);
+    // The colour pass is at native DPR. Reuse the same settled sheet
+    // coverage as the sea, leaving a guard around both rounded corners.
+    // Keep full viewport coordinates for geographic and screen effects.
+    const skip=Math.floor(Math.max(0,covered-32)*h/size.y);
+    if(skip){
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0,skip,w,h-skip);
+    }
+    try {
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      weather.draw(view,now,screen);
+    } finally {
+      if(skip) gl.disable(gl.SCISSOR_TEST);
+    }
     stats.composites++;
     return !gl.isContextLost();
   }

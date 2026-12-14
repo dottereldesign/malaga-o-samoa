@@ -160,7 +160,7 @@ export function animateSea(map,layer,look) {
         elapsed+=Math.min(gap,100)*speed/1000;
         if(gpu){
           try {
-            if(!gpu.draw(look,frame,elapsed,width,height,settings.values,now)){
+            if(!gpu.draw(look,frame,elapsed,width,height,settings.values,now,covered)){
               lost();
               return;
             }
