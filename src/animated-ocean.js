@@ -39,7 +39,7 @@ export function animateSea(map,layer,look) {
   const stats={seaDraws:0,cacheHits:0,composites:0,allocations:0};
   const frame=[0,0,0,0], pose={x:0,y:0};
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
-  let timer, lastTick, elapsed=0, width, height, context;
+  let timer, lastTick, lastPinch, elapsed=0, width, height, context;
   let movingUntil=0, carried=false, previousMoving=false;
   let sourceWidth,projectedWidth,projectedHeight,viewWidth,viewHeight,zoom;
   let gpu,preparing,announced=false;
@@ -87,8 +87,8 @@ export function animateSea(map,layer,look) {
       if(preparing===id) preparing=null;
     }
   }
-  const minimumPixels=150000;
-  let pixels=510000, late=0, stalled=0;
+  const targetPixels=510000, minimumPixels=150000;
+  let pixels=targetPixels, late=0, stalled=0;
   const active=()=>localDiagnostics && app.dataset.ocean==="sea-"+look.key;
   const gaps=[];
   let reportAfter=5000,started,ready=false;
@@ -184,10 +184,13 @@ export function animateSea(map,layer,look) {
   }
   function tick() {
     timer=null;
-    // Leaflet schedules its next pan step before emitting move. When our
-    // idle callback was queued first, let that step draw the new pose.
-    // Keep a wake-up for the final frame and for interrupted pans.
-    if(map._panAnim?._inProgress && !gpu?.zooming()){
+    // Leaflet queues pan and pinch steps in its own animation callback.
+    // When ours is first, let the camera draw the new pose. Yield just
+    // once per pinch request so held fingers don't freeze the weather.
+    const touch=gpu && map.touchZoom;
+    const pinching=touch?._zooming && touch._moved && lastPinch!==touch._animRequest;
+    if(pinching) lastPinch=touch._animRequest;
+    if((map._panAnim?._inProgress || pinching) && !gpu?.zooming()){
       schedule();
       return;
     }
@@ -236,7 +239,7 @@ export function animateSea(map,layer,look) {
         elapsed+=Math.min(gap,100)*speed/1000;
         if(gpu){
           try {
-            if(!gpu.draw(look,frame,elapsed,width,height,settings.values,now,covered)){
+            if(!gpu.draw(look,frame,elapsed,width,height,settings.values,now,covered,pixels/targetPixels)){
               lost();
               return;
             }
@@ -313,13 +316,13 @@ export function animateSea(map,layer,look) {
           schedule();
           return;
         }
-        // Raw drag events can arrive several times before a paint. Pinch
-        // and animated camera steps are already inside Leaflet's RAF.
-        if(event.originalEvent){
-          geometryDirty=true;
-          schedule();
-          return;
-        }
+      }
+      // Raw drag events can arrive several times before a paint. Pinch
+      // and animated camera steps are already inside Leaflet's RAF.
+      if(event?.type==="move" && event.originalEvent){
+        geometryDirty=true;
+        schedule();
+        return;
       }
       // Ignore only the redundant first step at the previous pan position.
       if(gpu && announced && !geometryDirty && event?.type==="move" && !gpu.zooming() &&

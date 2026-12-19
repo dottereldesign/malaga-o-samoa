@@ -71,6 +71,65 @@ test("experimental map keeps animating after an interrupted crossing without reu
   expect(await canvas.evaluate(el=>el.getContext("webgl").getError())).toBe(0);
 });
 
+test.describe("Touch rendering under load",()=>{
+  test.use({hasTouch:true,deviceScaleFactor:3,serviceWorkers:"block"});
+  test("experimental pinch keeps a single animated surface aligned at a lower pixel budget",async ({page,context,browserName})=>{
+    test.skip(browserName!=="chromium","CDP two-finger gesture");
+    await page.addInitScript(k=>localStorage.setItem(k,"gpu"),key);
+    await page.goto("./");
+    await enterGuide(page);
+    // Give the renderer a steady clock independent of the runner's GPU.
+    // Advance only its elapsed time to model consecutive slow frames.
+    await page.evaluate(()=>{
+      let now=performance.now();
+      window.frameGap=34;
+      performance.now=()=>now;
+      requestAnimationFrame(function advance(){
+        now+=window.frameGap;
+        requestAnimationFrame(advance);
+      });
+    });
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await active(page,"gpu");
+    const canvas=page.locator(".gpu-surface canvas");
+    const ratio=()=>canvas.evaluate(el=>el.width/el.clientWidth);
+    expect(await ratio()).toBeCloseTo(2,1);
+    await page.evaluate(()=>window.frameGap=140);
+    await expect.poll(ratio,{timeout:15000}).toBeLessThan(1.2);
+    expect(await ratio()).toBeGreaterThanOrEqual(1);
+    await page.evaluate(()=>window.frameGap=34);
+    const geometry=()=>canvas.evaluate(async el=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const gl=el.getContext("webgl"),program=gl.getParameter(gl.CURRENT_PROGRAM);
+      const [x,y,w]=gl.getUniform(program,gl.getUniformLocation(program,"view"));
+      const map=el.getBoundingClientRect();
+      const land=document.querySelector("#map .leaflet-image-layer").getBoundingClientRect();
+      return {...el.__mapStats,width:land.width,drift:Math.max(
+        Math.abs(land.left+(.5+x)*land.width-map.left),
+        Math.abs(land.top+.5*land.height+y*land.width-map.top),
+        Math.abs(land.width*w-map.width))};
+    });
+    const cdp=await context.newCDPSession(page);
+    const touch=(type,d)=>cdp.send("Input.dispatchTouchEvent",{
+      type,touchPoints:d?[-1,1].map((dir,id)=>({x:195+dir*d,y:250,id})):[],
+    });
+    const initial=await geometry();
+    await touch("touchStart",54);
+    for(const d of [58,66,72,80,88,94]) await touch("touchMove",d);
+    const held=await geometry();
+    expect(held.width).toBeGreaterThan(initial.width*1.4);
+    expect(held.drift).toBeLessThan(1);
+    await expect.poll(()=>canvas.evaluate(el=>el.__mapStats.seaDraws)).toBeGreaterThan(held.seaDraws);
+    await touch("touchEnd");
+    await expect(page.locator("#atlas")).not.toHaveAttribute("data-map-busy","");
+    const final=await geometry();
+    expect(final.drift).toBeLessThan(1);
+    expect(final.allocations).toBe(initial.allocations);
+    expect(final.uploads).toBe(1);
+    await expect(canvas).toHaveCount(1);
+  });
+});
+
 test("experimental renderer loads again offline, honours reduced motion and recovers from context loss",async ({page,context})=>{
   await page.goto("./");
   await enterGuide(page);

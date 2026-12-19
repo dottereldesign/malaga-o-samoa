@@ -64,7 +64,8 @@ function startTiming(){
     const gaps=frames.slice(1).map((v,i)=>v-frames[i]).sort((a,b)=>a-b);
     return {frames:gaps.length,moves,draws:window.draws-before,ms:performance.now()-start,
       p50:gaps[Math.ceil(gaps.length*.5)-1],p95:gaps[Math.ceil(gaps.length*.95)-1],
-      worst:gaps.at(-1),over50:gaps.filter(v=>v>50).length,resources:stats && {...stats}};
+      worst:gaps.at(-1),over50:gaps.filter(v=>v>50).length,
+      surface:[canvas.width,canvas.height],resources:stats && {...stats}};
   };
 }
 async function gesture(page,cdp,points){

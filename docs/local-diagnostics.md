@@ -109,6 +109,8 @@ After a production build run `node scripts/renderer-compare.mjs` on a quiet host
 
 Weather starts off, including when upgrading an older mix. Open **Weather** on the map to enable it. The **Effects** tab switches Clouds, Rain, Sun rays and Atmosphere independently. Use **Conditions** to adjust their intensity and **Cloud zoom** to tune zoom scaling and fade. Atmosphere controls the sky tint, mist, rainbow and lighting. Switching everything off stops the forecast timer and detaches weather from camera movement. The scene and sliders are retained. The next explicitly enabled Live view can reuse an island forecast.
 
+The experimental map normally draws up to two pixels per CSS pixel on each axis, capped at 1.6 million pixels for the frame. After sustained stalls it shares the wave renderer’s reduced pixel budget. The camera, pins, labels and controls keep their original coordinates and timing.
+
 Run the following checks on a quiet workstation after `npm run build`. They use fresh Chromium mobile contexts with touch input, full motion and a repeatable forecast preview. They write JSON to standard output. They do not send data to the local visitor collector.
 
 ```sh
@@ -116,7 +118,7 @@ node scripts/map-touch.mjs --repeat 3
 node scripts/map-touch.mjs --renderer gpu --scene storm --weather on --repeat 3
 ```
 
-Use `--weather on` for builds before the master switch, `--dist` to select another build directory and `--cpu 4` for an optional CPU slowdown. Each round includes a drag, pinch in and pinch out. Each gesture sends 72 touch moves over 1.2 seconds. Compare runs on the same hardware with the same browser, scene and throttling. `p95` is the 95th percentile of animation callback gaps in milliseconds during active input. `settlePeak` measures the longest gap for about 600 ms after release. `draws` counts WebGL submissions during input. A single displayed frame can have several submissions. The resources snapshot is cumulative. These measurements do not count physical screen refreshes.
+Use `--weather on` for builds before the master switch, `--dist` to select another build directory and `--cpu 4` for an optional CPU slowdown. Each round includes a drag, pinch in and pinch out. Each gesture sends 72 touch moves over 1.2 seconds. Compare runs on the same hardware with the same browser, scene and throttling. `p95` is the 95th percentile of animation callback gaps in milliseconds during active input. `settlePeak` measures the longest gap for about 600 ms after release. `draws` counts WebGL submissions during input. A single displayed frame can have several submissions. `surface` gives the canvas width and height in pixels at the end of that gesture. The resources snapshot is cumulative. These measurements do not count physical screen refreshes.
 
 #### Physical phone comparison, 20 December 2026
 

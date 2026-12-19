@@ -134,13 +134,16 @@ export function createMapPass(map,layer,context,art) {
     throw error;
   }
 
-  function draw(look,frame,time,width,height,tuning,now,covered) {
+  function draw(look,frame,time,width,height,tuning,now,covered,quality=1) {
     if(disposed || gl.isContextLost()) return false;
     const size=map.getSize();
     if(!size.x || !size.y) return true;
     // A 3x phone can otherwise shade over 3 million pixels per frame.
     // Keep UI, pins and labels at native resolution above the map surface.
-    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1600000/(size.x*size.y)));
+    // Follow the wave pixel budget after sustained stalls. Never thin an
+    // otherwise full-size viewport below one sample per CSS pixel.
+    const full=Math.min(devicePixelRatio||1,2,Math.sqrt(1600000/(size.x*size.y)));
+    const dpr=Math.min(full,Math.max(1,full*Math.sqrt(quality)));
     const w=Math.round(size.x*dpr),h=Math.round(size.y*dpr);
     if(w>limits[0] || h>limits[1] || w*h>5000000) throw Error("viewport");
     if(canvas.width!==w) canvas.width=w;
