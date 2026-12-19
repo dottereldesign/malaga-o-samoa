@@ -1,4 +1,5 @@
 import {DomUtil} from "leaflet";
+import {zoomTarget} from "./projected-image.js";
 import {createSea} from "./wave-renderer.js";
 import {waveSettings} from "./wave-settings.js";
 import {isRecording,localDiagnostics,mapContext,record} from "./diagnostics.js";
@@ -33,9 +34,14 @@ export function animateSea(map,layer,look) {
   const atlas=document.getElementById("atlas");
   const card=document.getElementById("card");
   const token={};
-  const interval=1000/30;
+  const interval=1000/30, movingInterval=1000/15;
+  const pane=map.getPane("mapPane");
+  const stats={seaDraws:0,cacheHits:0,composites:0,allocations:0};
+  const frame=[0,0,0,0], pose={x:0,y:0};
   let stopped=false, running=false, geometryDirty=true, controlsDirty=false;
-  let timer, lastTick, elapsed=0, frame, width, height, context;
+  let timer, lastTick, elapsed=0, width, height, context;
+  let movingUntil=0, carried=false, previousMoving=false;
+  let sourceWidth,projectedWidth,projectedHeight,viewWidth,viewHeight,zoom;
   let gpu,preparing,announced=false;
   const requested=()=>document.documentElement.dataset.mapPipeline==="gpu";
   function announce(detail){
@@ -96,12 +102,14 @@ export function animateSea(map,layer,look) {
   // coordinates are in island widths from its centre, never screen space.
   // Leaflet's own transforms carry the painted frame between updates.
   let covered=0;
-  function measure() {
+  function measure(moving) {
     const w=parseFloat(layer.style.width), h=parseFloat(layer.style.height);
     if (!w || !h) return false;
     const margin=84;
     const origin=map.containerPointToLayerPoint([-margin,-margin]).subtract(DomUtil.getPosition(layer));
     const size=map.getSize().add([margin*2,margin*2]);
+    viewWidth=size.x-margin*2;
+    viewHeight=size.y-margin*2-Math.max(0,covered-22);
     const density=Math.min(devicePixelRatio||1,1.5,Math.sqrt(pixels/(size.x*size.y)));
     // Crop on whole texel boundaries so every visible wave samples the
     // same coordinates as the full-size surface. Keep the 36px feather
@@ -116,37 +124,91 @@ export function animateSea(map,layer,look) {
     origin.y+=trimY*dy;
     size.x=width*dx;
     size.y=height*dy;
+    carried=false;
     if(!gpu){
-      const {style}=context.canvas;
-      style.left=origin.x+"px"; style.top=origin.y+"px";
+      // A cropped card leaves just 4px beyond the feather. Borrow a little
+      // more map space during a drag without reallocating the backing store.
+      const extra=moving && covered ? 40 : 0;
+      origin.x-=extra; origin.y-=extra;
+      size.x+=2*extra; size.y+=extra;
+      const {canvas}=context;
+      if(canvas.__mapStats!==stats)
+        Object.defineProperty(canvas,"__mapStats",{value:stats,configurable:true});
+      if(canvas.width!==width || canvas.height!==height) stats.allocations++;
+      const {style}=canvas;
+      style.left=style.top="0";
+      style.transformOrigin="0 0";
       style.width=size.x+"px"; style.height=size.y+"px";
+      DomUtil.setTransform(canvas,origin);
+      sourceWidth=projectedWidth=w;
+      projectedHeight=h;
+      carried=extra>0;
     }
-    frame=[origin.x/w-.5,(origin.y-h*.5)/w,size.x/w,size.y/w];
+    frame[0]=origin.x/w-.5;
+    frame[1]=(origin.y-h*.5)/w;
+    frame[2]=size.x/w;
+    frame[3]=size.y/w;
     geometryDirty=false;
+    if(zoom) checkZoom();
     return true;
   }
-  function tick(now) {
+  // A pan already translates the whole Leaflet pane. A pinch also changes
+  // the projected land dimensions, so scale the last painted sea around
+  // the same geographic origin. No layout reads or new geometry objects.
+  function carry() {
+    const w=parseFloat(layer.style.width), h=parseFloat(layer.style.height);
+    const scale=w/sourceWidth;
+    if(!w || !h || !scale || scale>1.15) return false;
+    const anchor=DomUtil.getPosition(layer), offset=DomUtil.getPosition(pane);
+    pose.x=(frame[0]+.5)*w;
+    pose.y=frame[1]*w+h*.5;
+    const left=pose.x+anchor.x+offset.x, top=pose.y+anchor.y+offset.y;
+    const feather=36*scale+1;
+    if(left>-feather || top>-feather || left+frame[2]*w<viewWidth+feather ||
+       top+frame[3]*w<viewHeight+feather) return false;
+    if(w!==projectedWidth || h!==projectedHeight){
+      DomUtil.setTransform(context.canvas,pose,scale);
+      projectedWidth=w;
+      projectedHeight=h;
+    }
+    carried=true;
+    stats.cacheHits++;
+    return true;
+  }
+  function schedule() {
+    if(timer==null) timer=requestAnimationFrame(tick);
+  }
+  function cancel() {
+    cancelAnimationFrame(timer);
+    timer=null;
+  }
+  function tick() {
+    timer=null;
     // Leaflet schedules its next pan step before emitting move. When our
     // idle callback was queued first, let that step draw the new pose.
     // Keep a wake-up for the final frame and for interrupted pans.
-    if(gpu && map._panAnim?._inProgress && !gpu.zooming()){
-      timer=requestAnimationFrame(tick);
+    if(map._panAnim?._inProgress && !gpu?.zooming()){
+      schedule();
       return;
     }
-    paint(now);
+    paint(performance.now());
   }
   function paint(now) {
     if (!running || stopped || owner!==token) return;
     // Leaflet can deliver move synchronously, before an already queued
     // animation callback whose timestamp predates it. Use one clock for
     // both sources so a busy frame can't rewind the wave or sky phase.
-    if(gpu) now=performance.now();
+    const moving=!gpu && (now<movingUntil || !!map._animatingZoom);
     const speed=motion.matches ? 0 : settings.values.speed/100;
     const gap=lastTick==null ? interval : now-lastTick;
-    if(geometryDirty || controlsDirty || gap>=interval-1 || gpu?.zooming()){
+    if(geometryDirty || controlsDirty || gap>=(moving ? movingInterval : interval)-1 || gpu?.zooming()){
+      // Intentional 15 Hz updates are not GPU stalls. Camera timing is
+      // sampled independently in map-metrics, including these intervals.
+      const paced=moving || previousMoving;
+      previousMoving=moving;
       // Reduce fill rate under sustained pressure, without changing the
       // animated time scale or scheduling a pile of catch-up frames.
-      if(gap>52) late++;
+      if(gap>(paced ? 100 : 52)) late++;
       else late=Math.max(0,late-1);
       // Below 10 fps the normal ten-sample steps can take an entire
       // camera flight. Reach the same floor sooner on sustained stalls.
@@ -156,8 +218,8 @@ export function animateSea(map,layer,look) {
         if(active()) record("map","wave-scale","ok",{metric:"pixels",value:Math.round(pixels)});
         geometryDirty=true; late=0; stalled=0;
       }
-      if(!geometryDirty || measure()){
-        if(isRecording() && speed && lastTick!=null && gap>0) {
+      if((!geometryDirty && !carried) || measure(moving)){
+        if(!paced && isRecording() && speed && lastTick!=null && gap>0) {
           started??=now;
           gaps.push(gap);
           if(now-started>=reportAfter || gaps.length>=1800) {
@@ -184,11 +246,14 @@ export function animateSea(map,layer,look) {
             measure();
           }
         }
-        if(!gpu && !context.draw(look,frame,elapsed,width,height,settings.values)) {
-          lost();
-          return;
+        if(!gpu) {
+          if(!context.draw(look,frame,elapsed,width,height,settings.values)){
+            lost();
+            return;
+          }
+          stats.seaDraws++;
+          if(context.canvas.parentNode!==layer) layer.append(context.canvas);
         }
-        if(!gpu && context.canvas.parentNode!==layer) layer.append(context.canvas);
         if(!ready && active()) {
           ready=true;
           mapContext({renderer:speed?"webgl":"paused"});
@@ -196,13 +261,36 @@ export function animateSea(map,layer,look) {
         }
       }
     }
-    if(speed || gpu?.active() || gpu?.zooming()) timer=requestAnimationFrame(tick);
+    if(speed || gpu?.active() || gpu?.zooming() || (moving && carried)) schedule();
+  }
+  // At pinch release the final snap is usually much smaller than our
+  // overscan. Both edges interpolate with the same easing, so coverage at
+  // both endpoints ensures coverage throughout the CSS transition.
+  function checkZoom(){
+    const panePos=DomUtil.getPosition(pane);
+    function covers(origin,scale){
+      const w=projectedWidth*scale,h=projectedHeight*scale;
+      const left=origin.x+panePos.x+(.5+frame[0])*w;
+      const top=origin.y+panePos.y+h*.5+frame[1]*w;
+      return left<=-3 && top<=-3 && left+frame[2]*w>=viewWidth+3 && top+frame[3]*w>=viewHeight+3;
+    }
+    layer.toggleAttribute("data-sea-safe",running && !gpu && !geometryDirty &&
+      covers(DomUtil.getPosition(layer),1) && covers(zoom.to,zoom.scale));
+  }
+  function startZoom(event){
+    if(gpu) return weatherFrame();
+    if(!running || !context) return;
+    zoom=zoomTarget(map,event);
+    checkZoom();
+  }
+  function endZoom(){
+    zoom=null;
+    layer.removeAttribute("data-sea-safe");
   }
   function weatherFrame(){
     if(!gpu || !running) return;
     controlsDirty=true;
-    cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(tick);
+    schedule();
   }
   function retune() {
     report();
@@ -210,28 +298,51 @@ export function animateSea(map,layer,look) {
     controlsDirty=true;
     if(!running || motion.matches) sync();
     if(!running || !context || owner!==token) return;
-    cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(tick);
+    schedule();
   }
   function moved(event){
-    // Leaflet moves its panes in its own animation frame. A second RAF
-    // can leave the previous viewport on screen for an entire fast swipe.
     if (running && context && owner===token && !stopped) {
+      const now=performance.now();
+      if(!gpu && event?.type==="move"){
+        // Also expire after an interrupted gesture that has no moveend.
+        movingUntil=now+140;
+        // During animated pans tick() yields to Leaflet, so check the
+        // wave deadline here too. A frozen sea only needs edge refreshes.
+        const due=map._panAnim?._inProgress && lastTick!=null && now-lastTick>=movingInterval-1;
+        if(!due && !geometryDirty && !controlsDirty && carry()){
+          schedule();
+          return;
+        }
+        // Raw drag events can arrive several times before a paint. Pinch
+        // and animated camera steps are already inside Leaflet's RAF.
+        if(event.originalEvent){
+          geometryDirty=true;
+          schedule();
+          return;
+        }
+      }
       // Ignore only the redundant first step at the previous pan position.
       if(gpu && announced && !geometryDirty && event?.type==="move" && !gpu.zooming() &&
           !controlsDirty && map._panAnim?._inProgress &&
-          map._panAnim._startPos.equals(DomUtil.getPosition(map.getPane("mapPane")))) return;
+          map._panAnim._startPos.equals(DomUtil.getPosition(pane))) return;
       geometryDirty=true;
-      cancelAnimationFrame(timer);
-      paint(performance.now());
+      cancel();
+      paint(now);
     } else geometryDirty=true;
+  }
+  function settled(){
+    movingUntil=0;
+    if(!gpu && (carried || geometryDirty)) moved();
   }
   function pause(){
     preparing=null;
     report();
     running=false;
     stalled=0;
-    cancelAnimationFrame(timer);
+    movingUntil=0;
+    previousMoving=carried=false;
+    endZoom();
+    cancel();
     lastTick=null;
   }
   function updateCover() {
@@ -292,13 +403,13 @@ export function animateSea(map,layer,look) {
     }
     context.canvas.addEventListener("webglcontextlost",lost,{once:true});
     geometryDirty=true;
-    cancelAnimationFrame(timer);
-    timer=requestAnimationFrame(tick);
+    schedule();
     if(requested()) switchRenderer();
   }
   window.addEventListener("malaga:renderer",switchRenderer);
   window.addEventListener("malaga:weather-frame",weatherFrame);
-  map.on("zoomanim",weatherFrame);
+  map.on("zoomanim",startZoom);
+  map.on("zoomend",endZoom);
   const observer=new MutationObserver(sync);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-intro"]});
   observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
@@ -312,6 +423,7 @@ export function animateSea(map,layer,look) {
   function clearSample(){gaps.length=0;started=undefined;}
   window.addEventListener("malaga:diagnostic-preference",clearSample);
   map.on("move resize",moved);
+  map.on("moveend",settled);
   sync();
   return ()=>{
     stopped=true;
@@ -319,12 +431,14 @@ export function animateSea(map,layer,look) {
     classic();
     window.removeEventListener("malaga:renderer",switchRenderer);
     window.removeEventListener("malaga:weather-frame",weatherFrame);
-    map.off("zoomanim",weatherFrame);
+    map.off("zoomanim",startZoom);
+    map.off("zoomend",endZoom);
     observer.disconnect();
     coverObserver.disconnect();
     card.removeEventListener("transitionend",updateCover);
     map.off("resize",updateCover);
     map.off("move resize",moved);
+    map.off("moveend",settled);
     document.removeEventListener("visibilitychange",sync);
     motion.removeEventListener("change",retune);
     settings.removeEventListener("input",retune);

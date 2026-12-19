@@ -117,15 +117,21 @@ test("locating the demo waypoint pulls back before arriving in Apia", async ({ p
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const terrain = page.locator(".leaflet-image-layer");
   const startWidth = await terrain.evaluate(el => {
-    const observer = new ResizeObserver(() => {
-      const minimum = Math.min(Number(el.dataset.minWidth), el.offsetWidth);
+    // The terrain scales by transform during flyTo and commits its layout
+    // size on arrival. Measure the visible approach from the first 5% gain.
+    const observer = new MutationObserver(() => {
+      const width = el.getBoundingClientRect().width;
+      const minimum = Math.min(Number(el.dataset.minWidth), width);
       el.dataset.minWidth = minimum;
-      if (el.offsetWidth > minimum * 1.05 && !el.dataset.approachStart)
+      if (width > minimum * 1.05) {
         el.dataset.approachStart = performance.now();
+        observer.disconnect();
+      }
     });
-    el.dataset.minWidth = el.offsetWidth;
-    observer.observe(el);
-    return el.offsetWidth;
+    const start = el.getBoundingClientRect().width;
+    el.dataset.minWidth = start;
+    observer.observe(el, {attributes:true, attributeFilter:["style"]});
+    return start;
   });
   await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
   await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here", { timeout: 8000 });

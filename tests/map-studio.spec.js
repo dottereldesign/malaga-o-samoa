@@ -42,6 +42,7 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and ignores 
 });
 
 test("Map preview hides only design tools and keeps the same view and effects", async ({page}) => {
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"overcast",live:false,enabled:true})));
   await page.goto("./");
   await enterGuide(page);
   await waitForMap(page);
@@ -83,7 +84,7 @@ test("Silk zoom stays under the pointer even with an old camera preference",asyn
 });
 
 test("Clouds expand as they fade and return to their original size on zoom out", async ({page}) => {
-  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false,enabled:true})));
   await page.goto("./");
   await enterGuide(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
@@ -104,7 +105,7 @@ test("Clouds expand as they fade and return to their original size on zoom out",
 });
 
 test("Map studio lets an open card pan up and keeps the zoom anchor at the widest view", async ({page}) => {
-  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false})));
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false,enabled:true})));
   await page.goto("./");
   await enterGuide(page);
   const land = page.locator("#map .leaflet-image-layer");
@@ -529,5 +530,62 @@ test.describe("Animated oceans", () => {
     await page.emulateMedia({reducedMotion:"reduce"});
     await expect(canvas).toHaveCount(0);
     await expect(page.locator(".studio-motion.ready img")).toBeVisible();
+  });
+});
+
+test.describe("Touch map",()=>{
+  test.use({hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block"});
+  test("Map studio carries frozen water through a real pinch and restores the poster on loss",async ({page,context,browserName})=>{
+    test.skip(browserName!=="chromium","CDP touch gestures and WebGL");
+    test.setTimeout(90000);
+    await page.addInitScript(()=>localStorage.setItem("malaga-waves-surf",JSON.stringify({speed:0})));
+    await page.goto("./");
+    await enterGuide(page);
+    const poster=page.locator(".studio-natural img");
+    const canvas=page.locator(".studio-motion canvas");
+    await expect(canvas).toBeVisible({timeout:15000});
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await expect(poster).toBeHidden();
+    const check=()=>canvas.evaluate(async el=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const gl=el.getContext("webgl"), program=gl.getParameter(gl.CURRENT_PROGRAM);
+      const [x,y,w]=gl.getUniform(program,gl.getUniformLocation(program,"frame"));
+      const land=document.querySelector("#map .leaflet-image-layer");
+      const rect=land.getBoundingClientRect();
+      const water=el.getBoundingClientRect();
+      const map=document.querySelector("#atlas").getBoundingClientRect();
+      return {...el.__mapStats,layout:land.style.width,width:rect.width,
+        coverage:Math.min(map.left-water.left,water.right-map.right,map.top-water.top,water.bottom-map.bottom),
+        drift:Math.max(Math.abs(rect.x+(.5+x)*rect.width-water.x),
+          Math.abs(rect.y+.5*rect.height+y*rect.width-water.y),Math.abs(rect.width*w-water.width))};
+    });
+    const cdp=await context.newCDPSession(page);
+    const touch=(type,distance)=>cdp.send("Input.dispatchTouchEvent",{
+      type,touchPoints:distance?[-1,1].map((dir,id)=>({x:195+dir*distance,y:240,id})):[],
+    });
+    const initial=await check();
+    await touch("touchStart",55);
+    for(const d of [60,64,67,71,78,81,86,91,94]){
+      await touch("touchMove",d);
+      const sample=await check();
+      expect(sample.drift).toBeLessThan(1);
+      expect(sample.coverage).toBeGreaterThan(0);
+      expect(sample.layout).toBe(initial.layout);
+    }
+    await touch("touchEnd");
+    await expect(page.locator("#atlas")).not.toHaveAttribute("data-map-busy","");
+    const settled=await check();
+    expect(settled.width).toBeGreaterThan(initial.width*1.4);
+    expect(settled.drift).toBeLessThan(1);
+    expect(settled.cacheHits).toBeGreaterThan(initial.cacheHits);
+    expect(settled.allocations).toBe(initial.allocations);
+    expect(settled.layout).not.toBe(initial.layout);
+    await expect(poster).toBeHidden();
+    const supported=await canvas.evaluate(el=>{
+      const ext=el.getContext("webgl").getExtension("WEBGL_lose_context");
+      ext?.loseContext();
+      return !!ext;
+    });
+    if(supported) await expect(poster).toBeVisible();
   });
 });

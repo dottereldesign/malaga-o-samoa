@@ -22,7 +22,7 @@ const sceneChecks={
   camera:v=>vector(v,[5,250,150,750,100]),
   waves:v=>vector(v,[200,200,200,200,200]),
   sky:v=>vector(v,[100,180,100,100,200,50,95,100]),
-  mood:v=>["trade","sun","overcast","mist","shower","rainbow","storm","dusk","night","clear"].includes(v),
+  mood:v=>["off","trade","sun","overcast","mist","shower","rainbow","storm","dusk","night","clear"].includes(v),
   live:v=>typeof v==="boolean",
   preview:v=>typeof v==="boolean",
   renderer:v=>["tiles","still","loading","webgl","fallback","paused"].includes(v),

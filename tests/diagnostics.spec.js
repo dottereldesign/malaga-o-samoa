@@ -13,12 +13,13 @@ test("map measurements reach the local centre and the performance dashboard",asy
   });
   await page.addInitScript(()=>{
     localStorage.setItem("sou-radio-enabled","off");
-    localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false}));
+    localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"trade",live:false,enabled:true}));
   });
   await page.goto("./");
   await enterGuide(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.locator(".weather-open").click();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
   await page.locator("#weather-0").fill("45");
   await page.locator(".sky-done").click();
   await page.locator(".wave-open").click();

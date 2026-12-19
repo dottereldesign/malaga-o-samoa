@@ -17,6 +17,66 @@
   padding: 0 14px;
   min-height: 36px;
 }
+#weather-editor { scroll-padding-block-start: 56px; }
+#weather-editor .wave-heading {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  background: #fffef9;
+}
+.sky-switch {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  align-content: center;
+  min-height: 44px;
+  column-gap: 6px;
+  cursor: pointer;
+  font: 600 13px/1.25 var(--sans);
+  overflow-wrap: anywhere;
+}
+.sky-switch small { font: 500 11px/1.25 var(--sans); color: #466159; }
+.sky-switch input {
+  grid-area: 1 / 2 / span 2;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 3px;
+  width: 36px;
+  height: 22px;
+  border: 0;
+  border-radius: 20px;
+  background: #75857f;
+}
+.sky-switch input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #00251d38;
+}
+.sky-switch input:checked { background: var(--emerald); }
+.sky-switch input:checked::before { transform: translateX(14px); }
+.sky-switch input:focus-visible { outline: 2px solid #007746; outline-offset: 2px; }
+.sky-master { font: 700 14px var(--sans); }
+.sky-choices {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  column-gap: 20px;
+  padding-block: 2px;
+  padding-bottom: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky-switch input { transition: background-color .18s; }
+  .sky-switch input::before { transition: transform .2s cubic-bezier(.2,.7,.25,1); }
+}
+@media (forced-colors: active) {
+  .sky-switch input { appearance: auto; }
+  .sky-switch input::before { display: none; }
+}
 .sky-reset:disabled { color: #667974; }
 .sky-modes {
   display:flex;
@@ -27,11 +87,15 @@
 }
 .sky-modes button {
   flex:1;
+  min-width:0;
+  overflow-wrap:anywhere;
+  padding:4px;
   border-radius:22px;
   min-height:34px;
   font:650 13px var(--sans);
   color:#35574f;
 }
+.sky-modes button:disabled { color:#63766e; opacity:1; }
 .sky-modes [aria-pressed=true] {
   color:#0a463c;
   background:white;
@@ -155,6 +219,19 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
   --art:url("/assets/atmosphere/distant-cloudlets.webp");
   aspect-ratio:3;
 }
+/* Pre-feathered sprites have w/8 padding on each edge. Keeping their
+   centre and content width fixed preserves the geographic footprint for
+   all three aspect ratios, including the shallow 3:1 cloudlets. */
+.sky-clouds[data-sprites] i { filter:var(--tint); }
+.sky-clouds[data-tinted] i { filter:none; }
+#atlas[data-map-busy] .sky-clouds[data-sprites]:not([data-faded]) i::before { will-change:transform; }
+.sky-clouds[data-sprites] i::before {
+  inset:-37.5% -12.5%;
+  mask-image:none;
+  background-image:var(--sprite-0);
+}
+.sky-clouds[data-sprites] i:is(:nth-child(2),:nth-child(8))::before { background-image:var(--sprite-1); }
+.sky-clouds[data-sprites] i:is(:nth-child(3),:nth-child(4),:nth-child(7))::before { background-image:var(--sprite-2); }
 @keyframes bank-drift {
   from { transform:translate(-12%,5%); }
   to { transform:translate(14%,-5%); }
@@ -218,7 +295,10 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
 }
 .sky-rain {opacity:var(--rain);}
 .sky-rain i {
-  inset:-410px -40% 0;
+  /* The skew leans right, so only the left edge needs overscan. Keep
+     the 512px texture repeating on small phones for consistent sampling. */
+  inset:-410px -2px 0 min(-40%,-22cqh);
+  min-width:min(180%,513px);
   background-image:var(--drops);
   transform-origin:bottom;
   animation:shower-fall calc(.94s / var(--speed)) linear infinite;
@@ -228,6 +308,12 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
   from {transform:skewX(-12deg)}
   to {transform:skewX(-12deg) translateY(384px)}
 }
+/* Let the camera move each bank while its slow drift is paused. Keep
+   rain, cloud scale, fade and short lightning flashes continuous. */
+#atlas[data-map-busy] .sky-clouds i,
+#atlas[data-map-busy] .sky-rays::before,
+#atlas[data-map-busy] :is([data-mood=mist],[data-mood=night]) .sky-haze,
+.sky-clouds[data-faded] i,
 .weather-layer[data-still] *, .weather-layer[data-still] ::before,
 body:has(dialog[open]) .weather-layer *,body:has(dialog[open]) .weather-layer ::before {
   animation-play-state:paused;
@@ -238,14 +324,18 @@ body:has(dialog[open]) .weather-layer *,body:has(dialog[open]) .weather-layer ::
 #weather-editor .sky-reset:disabled {opacity:1;color:#687d74;}
 @container (max-height:560px) {
   #weather-editor { padding:4px 12px 8px; }
-  #weather-editor .wave-heading { min-height:40px; }
+  #weather-editor .wave-heading { min-height:40px; top:-4px; }
   #weather-editor .sky-picker { padding:2px 0; }
   #weather-editor .wave-row { min-height:32px; }
   #weather-editor .wave-row input { height:32px; }
   #weather-editor .sky-status, #weather-editor .sky-source { margin-top:3px; }
 }
+@container (max-width:360px) {
+  .sky-choices { column-gap:12px; }
+  .sky-choices .sky-switch { font-size:12px; }
+}
 @container (max-height:365px) {
-  #weather-editor { max-height:calc(100% - 12px); }
+  #explore #weather-editor { max-height:calc(100% - 12px); width:min(calc(100% - 20px),330px); }
   #weather-editor .sky-picker { grid-template-columns:30px 1fr 30px auto; }
   #weather-editor .sky-picker div { font-size:12px; }
 }

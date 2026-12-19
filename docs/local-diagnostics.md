@@ -104,3 +104,28 @@ The experiment shares the WebGL 1 context and shader already used by Classic. A 
 Use `npm run --silent diagnostics -- slow --since 24h --pipeline gpu` or substitute `classic`. Pipeline is independent of browser engine and ocean state. Historical events without a pipeline are excluded when filtering. Saved response measures the delay to a requestAnimationFrame callback. Saved flight measures frame gaps through movement and two final frames. These are scheduling observations. The GPU totals are cumulative per compositor lifetime in the order composite draws, ocean draws, cache hits, uploads and estimated KiB of terrain, sea target and weather textures. These estimates omit the shared wave inputs, default framebuffer, compositor surfaces and driver overhead.
 
 After a production build run `node scripts/renderer-compare.mjs` on a quiet host for ten alternating pairs plus warmups and separate screenshots. Use `--pairs 1 --quick` for a smoke check. Read results via `npm run --silent diagnostics -- renderer` or the local workstation dashboard. The report is synthetic. Review incomplete trials, actual engine, frame counts and worst gaps as well as p95. The active interval ends around the last observed camera change, unlike Lighthouse's fixed wait. Screenshots are live endpoint comparisons and can differ in wave and cloud phase. To run the full audit or mobile journey with Experimental, set `MALAGA_MAP_RENDERER=gpu` for the command. Keep the original budget and compare only matching profiles.
+
+### Mobile touch performance
+
+Weather starts off, including when upgrading an older mix. Open **Weather** on the map to enable it. The **Effects** tab switches Clouds, Rain, Sun rays and Atmosphere independently. Use **Conditions** to adjust their intensity and **Cloud zoom** to tune zoom scaling and fade. Atmosphere controls the sky tint, mist, rainbow and lighting. Switching everything off stops the forecast timer and detaches weather from camera movement. The scene and sliders are retained. The next explicitly enabled Live view can reuse an island forecast.
+
+Run the following checks on a quiet workstation after `npm run build`. They use fresh Chromium mobile contexts with touch input, full motion and a repeatable forecast preview. They write JSON to standard output. They do not send data to the local visitor collector.
+
+```sh
+node scripts/map-touch.mjs --repeat 3
+node scripts/map-touch.mjs --renderer gpu --scene storm --weather on --repeat 3
+```
+
+Use `--weather on` for builds before the master switch, `--dist` to select another build directory and `--cpu 4` for an optional CPU slowdown. Each round includes a drag, pinch in and pinch out. Each gesture sends 72 touch moves over 1.2 seconds. Compare runs on the same hardware with the same browser, scene and throttling. `p95` is the 95th percentile of animation callback gaps in milliseconds during active input. `settlePeak` measures the longest gap for about 600 ms after release. `draws` counts WebGL submissions during input. A single displayed frame can have several submissions. The resources snapshot is cumulative. These measurements do not count physical screen refreshes.
+
+#### Physical phone comparison, 20 December 2026
+
+On a connected Android phone with Chrome 159, a 411 × 727 CSS pixel viewport and a pixel ratio of 2.625, the same touch sequence was sent through Chrome's debugging protocol. The two Classic rounds ran in opposite order. The table shows the range of the two p95 readings, rounded to whole milliseconds. The old build was `3577bd62e356`. Weather-on trials used Overcast, default waves and no network forecast.
+
+| Classic build | Drag | Zoom in | Zoom out | Pinch gaps over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Original, weather on | 35–36 ms | 154–176 ms | 121–189 ms | 42 of 98 |
+| Updated, weather on | 21–23 ms | 17–18 ms | 28–35 ms | 0 of 342 |
+| Updated, weather off | 17 ms | 16 ms | 19–20 ms | 0 of 474 |
+
+These are short synthetic runs on one device. They exclude the release animation. The largest observed post-release gap in the updated rounds was 61 ms with weather on and 44 ms with it off. Check other devices, sustained use and denser scenes separately. Keep this baseline separate from desktop browser emulation and the last 24 hours of visitor reports.

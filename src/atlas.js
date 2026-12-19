@@ -8,6 +8,7 @@ import { places } from "./content.js";
 import { demoPoint } from "./guide-rules.js";
 import { mapClusters } from "./map-clusters.js";
 import { studioOceanLayer } from "./studio-oceans.js";
+import {ProjectedImage} from "./projected-image.js";
 import {setupWeather} from "./map-weather.js";
 import {setupCamera} from "./map-camera.js";
 import { studioMarker } from "./studio-markers.js";
@@ -50,7 +51,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     const offset = (map.getSize().y - height) / 2;
     return map.unproject(map.project(location, zoom).add([0, offset]), zoom);
   }
-  const base = L.imageOverlay(appearance.artwork, bounds, { interactive: false }).addTo(map);
+  const base = new ProjectedImage(appearance.artwork, bounds, { interactive: false }).addTo(map);
   monitorSurface(base,"land-load");
   // Prepare one full-resolution texture while Saved is visible. Re-rasterising
   // the large WebP at successive zoom scales can stall the opening flight.
@@ -84,7 +85,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       canvas.width=bitmap.width;
       canvas.height=bitmap.height;
       surface.transferFromImageBitmap(bitmap);
-      const CachedTerrain=L.ImageOverlay.extend({
+      const CachedTerrain=ProjectedImage.extend({
         _initImage() {
           this._image=canvas;
           canvas.className="land-texture"+(this._zoomAnimated?" leaflet-zoom-animated":"");
@@ -101,6 +102,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   function pipelineChanged(event) {
     if(event.detail==="gpu") releaseTerrain();
+    weather.syncSprites();
   }
   window.addEventListener("malaga:renderer-state",pipelineChanged);
   const moving=()=>{frame.dataset.mapBusy="";};
@@ -114,42 +116,65 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   sky.style.zIndex = "450";
   sky.style.pointerEvents = "none";
   sky.append(frame.querySelector(".map-atmosphere"));
-  const weather = setupWeather(sky,frame);
+  const weather = setupWeather(sky,frame,syncWeather);
   setupCamera(map,frame,updateLimits);
   const banks = sky.querySelector(".sky-clouds");
-  const CloudOverlay = L.ImageOverlay.extend({
+  const CloudOverlay = ProjectedImage.extend({
     _initImage() {
       this._image = banks;
       if (this._zoomAnimated) banks.classList.add("leaflet-zoom-animated");
     },
   });
-  new CloudOverlay(null,bounds,{pane:banks.parentElement}).addTo(map);
+  const skyLayer = banks.parentElement;
+  const overlay = new CloudOverlay(null,bounds,{pane:skyLayer});
   // Pinch and flyTo emit fractional zooms. A wheel zoom supplies its
   // destination up front, then Leaflet interpolates the overlay in CSS.
   let islandZoom;
   function fadeClouds({zoom=map.getZoom()}) {
-    if (islandZoom == null || zoom == null) return;
+    if (!weather.enabled || islandZoom == null || zoom == null) return;
     weather.updateZoom(zoom-islandZoom,map.getMaxZoom()-islandZoom,zoom);
   }
-  map.on("zoom zoomanim zoomend",fadeClouds);
-  const screens = sky.querySelectorAll(".weather-screen,.map-atmosphere");
+  const screen = sky.querySelector(".weather-screen");
   function positionSky() {
-    if (sky.hidden || map.getZoom() === undefined) return;
-    const origin = map.containerPointToLayerPoint([0, 0]);
-    for (const screen of screens) L.DomUtil.setPosition(screen,origin);
+    if (map.getZoom() === undefined) return;
+    const origin = map.containerPointToLayerPoint([0,0]);
+    if (!origin.equals(L.DomUtil.getPosition(screen))) L.DomUtil.setPosition(screen,origin);
   }
   function sizeSky() {
     if (sky.hidden) return;
-    sky.style.width = map.getContainer().clientWidth + "px";
-    sky.style.height = map.getContainer().clientHeight + "px";
+    const {x,y} = map.getSize();
+    sky.style.width = x + "px";
+    sky.style.height = y + "px";
   }
-  map.on("move viewreset", positionSky);
+  function syncWeather({enabled,clouds,screen}) {
+    // Hidden overlays still get Leaflet's per-frame projection and layout
+    // work. Unsubscribe the whole path unless its output can be seen.
+    if (clouds && !map.hasLayer(overlay)) {
+      overlay.addTo(map);
+    } else if (!clouds && map.hasLayer(overlay)) {
+      overlay.remove();
+      skyLayer.append(banks);
+    }
+    map.off("zoom zoomanim zoomend",fadeClouds);
+    if(enabled) {
+      map.on("zoom zoomanim zoomend",fadeClouds);
+      fadeClouds({});
+    }
+    map.off("move viewreset",positionSky);
+    map.off("resize",sizeSky);
+    if (clouds || screen) {
+      map.on("resize",sizeSky);
+      sizeSky();
+    }
+    if (screen) {
+      map.on("move viewreset",positionSky);
+      positionSky();
+    }
+  }
   const sea = studioOceanLayer();
   monitorSurface(sea,"ocean-load");
   sea.addTo(map);
   weather.setActive(true);
-  sizeSky();
-  positionSky();
   for (const [name, point] of [["Upolu", [-13.765, -171.79]], ["Savaiʻi", [-13.415, -172.49]]]) {
     L.marker(point, {
       interactive: false,
@@ -431,7 +456,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   function fitOnResize(island) {
-    sizeSky();
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {

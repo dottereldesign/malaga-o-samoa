@@ -1,5 +1,5 @@
 import {test,expect} from "@playwright/test";
-import {enterGuide} from "./support/guide.js";
+import {enterGuide,findPlace} from "./support/guide.js";
 
 test.use({serviceWorkers:"block"});
 test.beforeEach(async ({page})=>{
@@ -9,7 +9,7 @@ test.beforeEach(async ({page})=>{
 test("Map studio weather previews are local, adjustable and remember separate scenes",async ({page})=>{
   await page.addInitScript(()=>{
     const key="malaga-map-weather-v1";
-    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false}));
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false,enabled:true}));
   });
   let calls=0;
   await page.route("https://api.met.no/**",route=>{calls++;return route.abort();});
@@ -19,6 +19,7 @@ test("Map studio weather previews are local, adjustable and remember separate sc
   const open=page.locator(".weather-open");
   await expect(sky).toHaveCSS("pointer-events","none");
   await open.click();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
   const cover=page.locator("#weather-0");
   await expect(page.locator("#weather-4")).toBeDisabled();
   await cover.fill("85");
@@ -32,6 +33,7 @@ test("Map studio weather previews are local, adjustable and remember separate sc
   await page.reload();
   await enterGuide(page);
   await open.click();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
   await expect(cover).toHaveValue("85");
   await page.locator(".sky-reset").click();
   await expect(cover).toHaveValue("55");
@@ -46,11 +48,12 @@ test("Map studio weather previews are local, adjustable and remember separate sc
 test("Cloud zoom previews the fade interval, persists it and resets independently",async ({page})=>{
   await page.addInitScript(()=>{
     const key="malaga-map-weather-v1";
-    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false}));
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({scene:"trade",live:false,enabled:true}));
   });
   await page.goto("./");
   await enterGuide(page);
   await page.locator(".weather-open").click();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
   await page.locator("#weather-0").fill("85");
   const mode=page.getByRole("button",{name:"Cloud zoom"});
   await mode.click();
@@ -100,9 +103,13 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   await enterGuide(page);
   const sky=page.locator(".weather-layer");
   await page.locator(".weather-open").click();
+  await expect(page.locator("#weather-enabled")).not.toBeChecked();
+  expect(requests).toEqual([]);
+  await page.locator("#weather-enabled").check();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
   await expect(page.locator(".sky-live")).toHaveAttribute("aria-pressed","true");
   await expect(sky).toHaveAttribute("data-mood","storm");
-  expect(await page.locator("#sky-effects input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber)))
+  expect(await page.locator("#sky-effects input[type=range]").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber)))
     .toEqual([5,75,0,20,75]);
   await page.locator(".sky-reset").click();
   await expect(page.locator("#weather-0")).toHaveValue("95");
@@ -116,4 +123,121 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   await page.context().setOffline(true);
   await page.locator(".weather-open").click();
   await expect(page.locator(".sky-status")).toContainText("Cached");
+});
+
+test("Map studio starts with no weather work and preserves old tuning until opt-in",async ({page})=>{
+  await page.addInitScript(()=>{
+    const key="malaga-map-weather-v1";
+    if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({
+      scene:"shower",live:false,edits:{shower:[65,110,35,45,50]},cloudZoom:[30,10,80],
+    }));
+  });
+  const requests=[];
+  page.on("request",r=>{
+    if(/api\.met\.no|\/assets\/atmosphere\//.test(r.url())) requests.push(r.url());
+  });
+  await page.goto("./");
+  await enterGuide(page);
+  const sky=page.locator(".weather-layer");
+  const open=page.locator(".weather-open");
+  const toggle=page.getByRole("switch",{name:"Weather effects"});
+  await open.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(sky).toBeHidden();
+  await expect(sky).toHaveAttribute("data-mood","off");
+  await expect(page.locator("#weather-settings")).toBeHidden();
+  expect(requests).toEqual([]);
+  await toggle.check();
+  await expect(sky).toBeVisible();
+  await expect(page.locator(".sky-clouds")).toHaveAttribute("data-sprites","");
+  const cloud=page.getByRole("switch",{name:"Clouds"});
+  const rain=page.getByRole("switch",{name:"Rain",exact:true});
+  const sun=page.getByRole("switch",{name:"Sun rays"});
+  const tone=page.getByRole("switch",{name:"Atmosphere"});
+  for(const [control,selector] of [[tone,".sky-tone"],[rain,".sky-rain"],[sun,".sky-rays"],[cloud,".sky-clouds"]]){
+    // Uncheck tone before rain, whose intensity also contributes to the tint.
+    await expect(control).toBeChecked();
+    await expect(page.locator(selector)).toBeVisible();
+    await control.uncheck();
+    await expect(page.locator(selector)).toBeHidden();
+  }
+  await expect(sky).toBeHidden();
+  await expect(page.locator("#weather-tuning")).toBeHidden();
+  await expect(page.locator(".sky-clouds")).not.toHaveAttribute("data-sprites","");
+  await rain.check();
+  await expect(page.locator(".sky-rain")).toBeVisible();
+  await expect(page.locator(".sky-tone")).toBeHidden();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
+  await expect(page.locator("#weather-3")).toHaveValue("45");
+  await expect(page.locator("#weather-0")).toBeDisabled();
+  await page.reload();
+  await enterGuide(page);
+  await open.click();
+  await expect(toggle).toBeChecked();
+  await expect(cloud).not.toBeChecked();
+  await expect(rain).toBeChecked();
+  await cloud.check();
+  await page.getByRole("button",{name:"Conditions",exact:true}).click();
+  await expect(page.locator("#weather-0")).toHaveValue("65");
+  await page.getByRole("button",{name:"Cloud zoom"}).click();
+  await expect(page.locator("#cloud-zoom-1")).toHaveValue("10");
+  await toggle.uncheck();
+  await page.reload();
+  await enterGuide(page);
+  await expect(sky).toBeHidden();
+  await open.click();
+  await expect(toggle).not.toBeChecked();
+});
+
+test("Map studio ignores a late live forecast after weather is switched off",async ({page})=>{
+  let pending;
+  await page.route("https://api.met.no/**",route=>{ pending=route; });
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator(".weather-open").click();
+  await page.locator("#weather-enabled").check();
+  await expect.poll(()=>!!pending).toBe(true);
+  await page.locator("#weather-enabled").uncheck();
+  await pending.fulfill({json:{properties:{timeseries:[{
+    time:new Date(Date.now()-1000).toISOString(),
+    data:{instant:{details:{cloud_area_fraction:95,air_temperature:26,wind_speed:8}},
+      next_1_hours:{details:{precipitation_amount:5},summary:{symbol_code:"heavyrain"}}},
+  }]}}});
+  await page.locator(".sky-done").click();
+  await page.locator("#islands button").first().click();
+  await expect(page.locator(".weather-layer")).toHaveAttribute("data-mood","off");
+  await expect(page.locator(".leaflet-atmosphere-pane")).toBeHidden();
+  await expect(page.locator(".sky-clouds")).not.toHaveAttribute("data-sprites","");
+});
+
+test("Map studio keeps weather switches reachable over the place card and reuses prepared clouds", async ({page})=>{
+  await page.setViewportSize({width:360,height:605});
+  await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({
+    enabled:true,scene:"overcast",live:false,
+  })));
+  await page.goto("./");
+  await enterGuide(page);
+  const banks=page.locator(".sky-clouds");
+  await expect(banks).toHaveAttribute("data-sprites","");
+  const sprite=()=>banks.evaluate(el=>el.style.getPropertyValue("--sprite-0"));
+  const prepared=await sprite();
+  expect(prepared).toContain("blob:");
+  await page.locator('#nav [data-tab="Saved"]').click();
+  await expect(page.locator(".weather-layer")).toBeHidden();
+  await page.locator('#nav [data-tab="Map"]').click();
+  await expect(banks).toBeVisible();
+  expect(await sprite()).toBe(prepared);
+  await findPlace(page,"Lalomanu");
+  await page.locator(".weather-open").click();
+  const editor=page.locator("#weather-editor");
+  await expect(editor.getByRole("switch")).toHaveCount(5);
+  await expect(editor.getByRole("button",{name:"Effects",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(editor.locator("#sky-effects")).toBeHidden();
+  await expect(editor.locator("#sky-choices")).toBeVisible();
+  await page.setViewportSize({width:568,height:320});
+  expect(await editor.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator("#weather-atmosphere").uncheck();
+  await expect(page.locator(".sky-tone")).toBeHidden();
+  await page.locator(".sky-done").click();
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
 });

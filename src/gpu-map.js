@@ -1,5 +1,6 @@
-import {DomUtil,latLngBounds} from "leaflet";
-import bounds from "./bounds.json";
+import {DomUtil} from "leaflet";
+import {zoomTarget} from "./projected-image.js";
+import {weatherScene} from "./map-weather.js";
 import {createAtmosphere,skyFragment} from "./gpu-weather.js";
 
 // Source sea frame and destination screen frame are both in island widths.
@@ -70,8 +71,7 @@ export function createMapPass(map,layer,context,art) {
   Object.defineProperty(canvas,"__mapStats",{value:stats,configurable:true});
   function zoom(event){
     const from=DomUtil.getPosition(layer);
-    const to=map._latLngBoundsToNewLayerBounds(latLngBounds(bounds),event.zoom,event.center).min;
-    flight={from,to,zoom:map.getZoom(),scale:map.getZoomScale(event.zoom),
+    flight={from,...zoomTarget(map,event),zoom:map.getZoom(),
       start:performance.now(),animation:layer.getAnimations().find(a=>a.transitionProperty==="transform")};
   }
   function finish(){
@@ -127,8 +127,6 @@ export function createMapPass(map,layer,context,art) {
     }
     texture(sea);
     if(gl.getError()!==gl.NO_ERROR) throw Error("texture");
-    weather=createAtmosphere(gl,stats);
-    weather.bind(program);
     map.on("zoomanim",zoom);
     map.on("zoomend moveend",finish);
   } catch(error){
@@ -140,7 +138,9 @@ export function createMapPass(map,layer,context,art) {
     if(disposed || gl.isContextLost()) return false;
     const size=map.getSize();
     if(!size.x || !size.y) return true;
-    const dpr=devicePixelRatio||1;
+    // A 3x phone can otherwise shade over 3 million pixels per frame.
+    // Keep UI, pins and labels at native resolution above the map surface.
+    const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1600000/(size.x*size.y)));
     const w=Math.round(size.x*dpr),h=Math.round(size.y*dpr);
     if(w>limits[0] || h>limits[1] || w*h>5000000) throw Error("viewport");
     if(canvas.width!==w) canvas.width=w;
@@ -217,6 +217,13 @@ export function createMapPass(map,layer,context,art) {
       settled=false;
     } else stats.cacheHits++;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if (weatherScene.enabled && !weather) {
+      weather=createAtmosphere(gl,stats);
+      weather.bind(program);
+    } else if (!weatherScene.enabled && weather) {
+      weather.dispose();
+      weather=null;
+    }
     gl.viewport(0,0,w,h);
     gl.disable(gl.BLEND);
     gl.useProgram(program);
@@ -232,8 +239,8 @@ export function createMapPass(map,layer,context,art) {
     gl.uniform4fv(u.source,source);
     gl.uniform4fv(u.view,view);
     gl.uniform1f(u.aspect,landW/landH);
-    gl.uniform1i(u.hasSky,weather.prepare(view,now,screen)?1:0);
-    // The colour pass is at native DPR. Reuse the same settled sheet
+    gl.uniform1i(u.hasSky,weather?.prepare(view,now,screen)?1:0);
+    // The colour pass covers the visible map. Reuse the same settled sheet
     // coverage as the sea, leaving a guard around both rounded corners.
     // Keep full viewport coordinates for geographic and screen effects.
     const skip=Math.floor(Math.max(0,covered-32)*h/size.y);
@@ -243,12 +250,12 @@ export function createMapPass(map,layer,context,art) {
     }
     try {
       gl.drawArrays(gl.TRIANGLES,0,3);
-      weather.draw(view,now,screen);
+      weather?.draw(view,now,screen);
     } finally {
       if(skip) gl.disable(gl.SCISSOR_TEST);
     }
     stats.composites++;
     return !gl.isContextLost();
   }
-  return {draw,dispose,zooming:()=>!!flight,active:()=>weather.active?.() || false};
+  return {draw,dispose,zooming:()=>!!flight,active:()=>weather?.active() || false};
 }

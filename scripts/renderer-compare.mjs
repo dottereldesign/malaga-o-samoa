@@ -141,7 +141,7 @@ async function trial(requested,pair,pass){
     await context.addInitScript(choice=>{
       localStorage.setItem("malaga-map-renderer-v1",choice);
       localStorage.setItem("malaga-saved",JSON.stringify(["lalomanu"]));
-      localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"overcast",live:false}));
+      localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"overcast",live:false,enabled:true}));
       localStorage.setItem("malaga-local-diagnostics","off");
       localStorage.setItem("sou-radio-enabled","off");
       // Repeatable rain sheet generation in this disposable profile only.

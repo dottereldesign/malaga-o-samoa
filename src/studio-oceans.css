@@ -43,7 +43,16 @@
   max-width: none;
   max-height: none;
   pointer-events: none;
-  /* Blend to the matching still at the edge of a fast pinch transition. */
+}
+/* The live canvas always covers the viewport, except while Leaflet itself
+   interpolates zoom in CSS. Rasterising the two enormous, masked backup
+   images underneath it on every pinch can overwhelm a phone GPU. Keep
+   them sized and ready for CSS zoom, reduced motion or context loss. */
+:is(.leaflet-map-pane:not(.leaflet-zoom-anim) .studio-motion, .studio-motion[data-sea-safe]):has(> canvas) > img,
+:is(.leaflet-map-pane:not(.leaflet-zoom-anim) .studio-motion, .studio-motion[data-sea-safe]):has(> canvas)::before {
+  visibility: hidden;
+}
+.leaflet-zoom-anim .studio-motion:not([data-sea-safe]) > canvas {
   mask-image: linear-gradient(to right,transparent,black 36px calc(100% - 36px),transparent),
     linear-gradient(transparent,black 36px calc(100% - 36px),transparent);
   mask-composite: intersect;

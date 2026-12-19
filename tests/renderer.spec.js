@@ -30,6 +30,7 @@ test("renderer settings preserve the map, selection, card and one active surface
     await choose(page,mode);
     await active(page,mode);
     await expect(canvas).toHaveCount(1);
+    if(mode==="gpu") expect(await canvas.evaluate(el=>el.__mapStats)).toMatchObject({weatherBytes:0,weatherUploads:0});
     await expect(page.locator(".gpu-surface")).toHaveCount(mode==="gpu"?1:0);
     await expect(page.locator('[data-detail="story"]')).toHaveAttribute("aria-selected","true");
     expect(await position()).toEqual(original);
@@ -45,7 +46,10 @@ test("renderer settings preserve the map, selection, card and one active surface
 });
 
 test("experimental map keeps animating after an interrupted crossing without reuploading art",async ({page})=>{
-  await page.addInitScript(k=>localStorage.setItem(k,"gpu"),key);
+  await page.addInitScript(k=>{
+    localStorage.setItem(k,"gpu");
+    localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"overcast",live:false,enabled:true}));
+  },key);
   await page.goto("./");
   await enterGuide(page);
   await page.emulateMedia({reducedMotion:"no-preference"});

@@ -1,3 +1,4 @@
+import { cloudArt } from "./cloud-sprites.js";
 import { weatherScene as sky } from "./map-weather.js";
 
 // Geography, sprite, aspect ratio, period, phase and reflection match
@@ -80,7 +81,7 @@ vec4 sky(vec2 v){
   vec4 top=colour(11.,36.,65.,.733);
   vec4 mid=colour(39.,69.,103.,.212);
   vec4 bot=colour(6.,25.,49.,.584);
-  vec4 c=mix(mix(top,mid,ramp(0.,.62,h)),bot,ramp(.62,1.,h))*(mood==2?.69:strength.w*.85);
+  vec4 c=mix(mix(top,mid,ramp(0.,.62,h)),bot,ramp(.62,1.,h))*(mood<0?0.:(mood==2?.69:strength.w*.85));
   if(mood==7){
     float t=dot(v,vec2(.17,-.83))+.83;
     c=mix(colour(66.,20.,64.,.46),vec4(0.),ramp(0.,.46,t))+colour(255.,112.,62.,.68)*ramp(.46,1.,t);
@@ -131,7 +132,7 @@ export function createAtmosphere(gl,stats) {
   const program=gl.createProgram(),buffer=gl.createBuffer();
   const textures=[];
   const u={},screen={};
-  let pos,ready=false,disposed=false,elapsed=0,last,sheets,time=0;
+  let pos,ready=false,loading=false,disposed=false,elapsed=0,last,sheets,time=0;
   function bind(terrain){
     for(const name of ["strength","phases","mood","art","spray"])
       screen[name]=gl.getUniformLocation(terrain,name);
@@ -189,21 +190,29 @@ export function createAtmosphere(gl,stats) {
 
   // The atmosphere is an optional offline pack. Keep the CSS view available
   // until all three transparent images have been uploaded successfully.
-  Promise.all(["sunlit-cumulus","leeward-cloudbank","distant-cloudlets"].map(async name=>{
-    const image=new Image();
-    image.src=import.meta.env.BASE_URL+"assets/atmosphere/"+name+".webp";
-    await image.decode();
-    return image;
-  })).then(images=>{
-    if(disposed || gl.isContextLost()) return;
-    images.forEach((image,i)=>upload(i,image));
-    if(gl.getError()!==gl.NO_ERROR) throw Error("texture");
-    ready=true;
-    wake();
-  }).catch(dispose);
+  function loadClouds(){
+    loading=true;
+    Promise.all(cloudArt.map(async url=>{
+      const image=new Image();
+      image.src=url;
+      await image.decode();
+      return image;
+    })).then(images=>{
+      if(disposed || gl.isContextLost()) return;
+      images.forEach((image,i)=>upload(i,image));
+      if(gl.getError()!==gl.NO_ERROR) throw Error("texture");
+      ready=true;
+      wake();
+    }).catch(dispose);
+  }
 
   function prepare(frame,now,{mapWidth:w,mapHeight:h}){
-    if(disposed || !ready || !sky.enabled || sky.layer!==loaded) return false;
+    if(disposed || !sky.enabled || sky.layer!==loaded) return false;
+    if(sky.cloud && !ready){
+      if(!loading) loadClouds();
+      loaded.removeAttribute("data-composited");
+      return false;
+    }
     const {rain,sun,mood,speed,reduced,rainSheets}=sky;
     if(rainSheets && sheets!==rainSheets){
       upload(3,rainSheets[0]);
@@ -212,22 +221,26 @@ export function createAtmosphere(gl,stats) {
     }
     if(!loaded.hasAttribute("data-composited")){
       // Sample once at handover. CSS timing is paused during GPU ownership.
-      const drift=loaded.querySelector(".sky-clouds i").getAnimations()[0];
+      const drift=loaded.querySelector(".sky-clouds i")?.getAnimations()[0];
       elapsed=(drift?.currentTime??0)*.001;
       loaded.setAttribute("data-composited","");
     }
     if(last!=null && speed && !reduced) elapsed+=Math.max(0,Math.min(now-last,100))*.001;
     last=now;
     time=reduced?0:elapsed*(Math.max(speed,1)/100);
-    if(!sun && !rain && !["mist","rainbow","overcast","night","dusk","storm"].includes(mood)) return false;
-    gl.uniform1i(screen.mood,moods.indexOf(mood));
-    gl.activeTexture(gl.TEXTURE7);
-    gl.bindTexture(gl.TEXTURE_2D,textures[4]??textures[0]);
-    gl.uniform1i(screen.spray,7);
-    gl.activeTexture(gl.TEXTURE6);
-    gl.bindTexture(gl.TEXTURE_2D,textures[3]??textures[0]);
-    gl.uniform1i(screen.art,6);
-    gl.activeTexture(gl.TEXTURE0);
+    if(!sky.screen) return false;
+    gl.uniform1i(screen.mood,sky.atmosphere ? moods.indexOf(mood) : -1);
+    // The samplers still need a complete texture with the rain switch off.
+    // Reuse unit 0 so a sun-only scene never needs a cloud or rain texture.
+    if(rain && sheets){
+      gl.activeTexture(gl.TEXTURE7);
+      gl.bindTexture(gl.TEXTURE_2D,textures[4]);
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D,textures[3]);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    gl.uniform1i(screen.spray,rain && sheets ? 7 : 0);
+    gl.uniform1i(screen.art,rain && sheets ? 6 : 0);
     gl.uniform4f(screen.strength,w,h,sun*.01,rain*.01);
     const light=Math.floor(time*12)/12;
     const wet=Math.floor(time*30)/30;
@@ -285,8 +298,8 @@ export function createAtmosphere(gl,stats) {
     }
   }
   function active(){
-    return ready && !disposed && sky.enabled && !sky.reduced && sky.speed>0 &&
-      (sky.sun || sky.rain || (sky.cloud && sky.depth<sky.end) || ["mist","storm","night"].includes(sky.mood));
+    return (ready || !sky.cloud) && !disposed && sky.enabled && !sky.reduced && sky.speed>0 &&
+      (sky.sun || sky.rain || (sky.cloud && sky.depth<sky.end) || (sky.atmosphere && ["mist","storm","night"].includes(sky.mood)));
   }
   return {bind,prepare,draw,dispose,active};
 }
