@@ -71,7 +71,7 @@ test("Cloud zoom previews the fade interval, persists it and resets independentl
   await page.mouse.move(box.x+box.width/2,box.y+135);
   await page.mouse.wheel(0,-75);
   await expect(clouds).toHaveCSS("opacity","0");
-  await expect.poll(()=>clouds.locator("i").first().evaluate(el=>getComputedStyle(el,"::before").scale)).toBe("4");
+  await expect.poll(()=>clouds.locator("i > span").first().evaluate(el=>getComputedStyle(el).scale)).toBe("4");
   await start.fill("80");
   await expect(end).toHaveValue("85");
   await expect(clouds).toHaveCSS("opacity","1");

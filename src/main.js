@@ -405,6 +405,7 @@ function showTab(next, {restoreCard=true} = {}) {
   const end = span(screen, "open");
   tab = next;
   pageNo = 0;
+  if (tab !== "Map") maps.cancelLocation();
   explore.hidden = tab !== "Map";
   page.hidden = !explore.hidden;
   updateNav();

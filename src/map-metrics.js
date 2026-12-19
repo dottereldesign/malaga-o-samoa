@@ -17,30 +17,47 @@ export function monitorCamera(map) {
   if (!localDiagnostics) return;
   const visible=()=>isRecording() && !document.hidden && !document.querySelector("#explore[hidden], #app[data-intro], dialog[open], #menu-sheet.open");
   let finish, sampling, lastMove=0;
-  // Include the Saved click itself (before Leaflet's movestart) and stop
-  // after the last move. Never pad a short flight with idle frames.
-  let flight;
-  function saved(event) {
-    if (!isRecording() || document.hidden || !event.target.closest?.("#page .saved-list [data-place]")) return;
+  // Keep the response delay separate from the animation's frame gaps.
+  // A browser may hold a touch click after release to detect double taps.
+  let flight, released;
+  const locateButton=document.getElementById("locate");
+  const onRelease=()=>{if(isRecording()) released=performance.now();};
+  locateButton.addEventListener("pointerup",onRelease,true);
+  function startFlight(event) {
+    if (!isRecording() || document.hidden) return;
+    const locate=locateButton.contains(event.target);
+    if (locate && flight?.locate) return;
+    if (!locate && !event.target.closest?.("#page .saved-list [data-place]")) return;
     const start=performance.now(), gaps=[];
+    const intent=locate && event.detail && start-released<1000 ? released : start;
+    released=undefined;
     let previous=start;
-    const probe=flight={moving:false,settled:0};
+    // A tap during a CSS zoom queues the trip until that zoom settles.
+    const moving=locate && document.getElementById("atlas").hasAttribute("data-map-busy");
+    const probe=flight={locate,intent,moving,settled:0};
     function tick() {
       if (flight!==probe) return;
       const now=performance.now();
       if (!visible() || now-start>8000) {flight=null;return;}
       gaps.push(now-previous);
       previous=now;
-      if(gaps.length===1) record("map","saved-response","ok",{ms:Math.round(now-start)});
+      if(gaps.length===1) record("map",locate?"locate-response":"saved-response","ok",{ms:Math.round(now-intent)});
       if (!probe.moving && ++probe.settled>=2) {
         flight=null;
-        frameReport("saved-flight",gaps);
+        if(!locate) frameReport("saved-flight",gaps);
+        else if(probe.arrival!=null) frameReport("locate-flight",gaps,{...mapSnapshot(),ms:probe.arrival});
       } else requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   }
-  document.addEventListener("click",saved,true);
-  const interrupt=()=>{flight=null;};
+  map.on("popupopen",()=>{
+    if(flight?.locate) flight.arrival=Math.round(performance.now()-flight.intent);
+  });
+  const interrupt=event=>{
+    released=undefined;
+    if(!flight?.locate || !locateButton.contains(event.target)) flight=null;
+  };
+  document.addEventListener("click",startFlight,true);
   document.addEventListener("pointerdown",interrupt,true);
   function sample(action) {
     if (sampling?.action===action || !visible()) return;
@@ -74,7 +91,7 @@ export function monitorCamera(map) {
   };
   const timer=setInterval(idle,30000);
   const first=setTimeout(idle,3500);
-  const cancel=()=>{sampling=null;finish=null;flight=null;};
+  const cancel=()=>{sampling=null;finish=null;flight=null;released=undefined;};
   window.addEventListener("malaga:renderer-state",cancel);
   window.addEventListener("pagehide",cancel);
   document.addEventListener("freeze",cancel);
@@ -84,7 +101,8 @@ export function monitorCamera(map) {
     cancel();
     clearInterval(timer);
     clearTimeout(first);
-    document.removeEventListener("click",saved,true);
+    locateButton.removeEventListener("pointerup",onRelease,true);
+    document.removeEventListener("click",startFlight,true);
     document.removeEventListener("pointerdown",interrupt,true);
     window.removeEventListener("malaga:renderer-state",cancel);
     document.removeEventListener("visibilitychange",cancel);

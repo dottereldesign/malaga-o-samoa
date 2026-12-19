@@ -15,7 +15,11 @@
   border: 1px solid #fff9;
   box-shadow: 0 1px 3px #021e3221, 0 4px 16px #021e3240;
 }
-#app[data-map-style="studio"] .map-actions button { border-radius: 50%; }
+#app[data-map-style="studio"] .map-actions button {
+  border-radius: 50%;
+  /* Respond on release without waiting for a possible double tap. */
+  touch-action: manipulation;
+}
 #app[data-map-style="studio"] #activity-filter[data-active="true"]::after {
   position: absolute; top: 0; right: 0;
   width: 10px; height: 10px;

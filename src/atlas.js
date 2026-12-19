@@ -10,7 +10,7 @@ import { mapClusters } from "./map-clusters.js";
 import { studioOceanLayer } from "./studio-oceans.js";
 import {ProjectedImage} from "./projected-image.js";
 import {setupWeather} from "./map-weather.js";
-import {setupCamera} from "./map-camera.js";
+import {setupCamera,flyToWaypoint} from "./map-camera.js";
 import { studioMarker } from "./studio-markers.js";
 
 export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
@@ -202,44 +202,32 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     control.setAttribute("aria-label", point ? "Show location · your location" : "Show location · demo in Apia");
   }
   function locate() {
-    record("map","locate");
+    if (locatingFlight || afterZoom === locate) return;
     beginExploring();
     if (zooming) {
       afterZoom = locate;
       return;
     }
+    record("map","locate");
+    map._stop();
+    const target = waypoint.getLatLng(), closeZoom = map.getMaxZoom();
+    const size = visibleSize();
+    if (!size.x || !size.y) return;
+    if (map.getZoom() === closeZoom && map.latLngToContainerPoint(target).distanceTo(size.divideBy(2)) <= 2) {
+      if (!waypoint.isPopupOpen()) waypoint.openPopup();
+      return;
+    }
     clusters.collapse();
     map.closePopup();
-    map.stop();
-    const target = waypoint.getLatLng();
-    const closeZoom = map.getMaxZoom();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      map.setView(cameraCenter(target, closeZoom), closeZoom, { animate: false });
+      map.setView(cameraCenter(target, closeZoom, size.y), closeZoom, { animate: false });
       waypoint.openPopup();
       return;
     }
-    const travelZoom = Math.max(map.getMinZoom(), Math.min(map.getZoom() - 0.8,
-      map.getBoundsZoom(L.latLngBounds(visibleCenter(), target), false,
-        map.getSize().subtract(visibleSize()).add([48, 48]))));
-    function glide(point, zoom, duration, next) {
-      onArrival(next);
-      locatingFlight = true;
-      map.flyTo(cameraCenter(point, zoom), zoom, { duration });
-    }
-    function approach() {
-      glide(target, closeZoom, 1.4 + 0.35 * (closeZoom - travelZoom), () => waypoint.openPopup());
-    }
-    function cross() {
-      onArrival(approach);
-      map.panTo(cameraCenter(target, travelZoom), {
-        animate: true, duration: 0.9, easeLinearity: 0.5,
-      });
-    }
-    if (map.getZoom() > travelZoom) {
-      glide(visibleCenter(), travelZoom, 0.85 + 0.25 * (map.getZoom() - travelZoom), cross);
-    } else {
-      cross();
-    }
+    locatingFlight = flyToWaypoint(map, target, size.y, () => {
+      locatingFlight = undefined;
+      waypoint.openPopup();
+    });
   }
   const markers = new Map();
   const services = new Map();
@@ -337,7 +325,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
   }
   function beginExploring(event) {
-    if (event && (afterZoom || afterCrossing || locatingFlight || arrivalFrame!=null)) {
+    if (event && (afterZoom || afterCrossing || locatingFlight)) {
       const action = event.pointerType === "touch" ? "camera-touch"
         : event.type === "wheel" ? "camera-wheel"
         : event.type === "keydown" ? "camera-key" : "camera-input";
@@ -349,38 +337,29 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   map.on("dragstart boxzoomstart", beginExploring);
   map.on("drag moveend", recordView);
-  let zooming = false, afterZoom, afterCrossing, arrivalFrame;
-  let locatingFlight = false;
+  let zooming = false, afterZoom, afterCrossing, locatingFlight;
   map.on("zoomstart", () => { zooming = true; });
   map.on("zoomend", () => {
     zooming = false;
     updateLimits();
     const resume = afterZoom;
     afterZoom = undefined;
-    if (resume) resume();
+    // Leaflet fires moveend immediately after zoomend. Wait for that last
+    // event so the previous trip cannot mark the new camera motion idle.
+    if (resume) map.once("moveend",resume);
   });
   function cancelArrival() {
     if (afterCrossing) map.off("moveend", afterCrossing);
     afterCrossing = undefined;
-    cancelAnimationFrame(arrivalFrame);
-    arrivalFrame=undefined;
-    if (locatingFlight) {
-      locatingFlight = false;
-      map.setView(map.getCenter(), map.getZoom(), { reset: true, animate: false });
-      // Leaflet stops an interrupted flight without ending its zoom lifecycle.
-      if (zooming) map.fire("zoomend");
-    }
+    cancelLocation();
   }
-  function onArrival(next) {
-    afterCrossing = () => {
-      locatingFlight = false;
-      cancelArrival();
-      arrivalFrame = requestAnimationFrame(()=>{
-        arrivalFrame=undefined;
-        next();
-      });
-    };
-    map.on("moveend", afterCrossing);
+  function cancelLocation() {
+    if (afterZoom === locate) afterZoom = undefined;
+    if (locatingFlight) {
+      const cancel = locatingFlight;
+      locatingFlight = undefined;
+      cancel();
+    }
   }
   function cancelQueuedPan() {
     afterZoom = undefined;
@@ -561,5 +540,5 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, focusPlace, filter, locate, setWaypoint, prepareTerrain, releaseTerrain };
+  return { fit, fitOnResize, select, focusPlace, filter, locate, cancelLocation, setWaypoint, prepareTerrain, releaseTerrain };
 }

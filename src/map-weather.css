@@ -164,7 +164,6 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
   transform-origin:0 0;
   container-type:size;
   overflow:visible;
-  opacity:calc(var(--cloud-visibility,1) * min(1,.24 + var(--cover)));
   --tint:saturate(.48) brightness(1.13);
 }
 @media (prefers-reduced-motion:no-preference) {
@@ -173,10 +172,7 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
   }
   /* Grow the artwork around each bank's centre without moving its map
      anchor. The same zoom curve drives the fade in both directions. */
-  .sky-clouds i::before {
-    scale:calc(1 + (1 - var(--cloud-visibility,1)) * var(--cloud-growth,1.6));
-  }
-  #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated i::before {
+  #map .leaflet-zoom-anim .sky-clouds.leaflet-zoom-animated i > span {
     transition:scale .25s cubic-bezier(0,0,.25,1);
   }
 }
@@ -190,8 +186,7 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
   animation:bank-drift calc(var(--period, 28s) / var(--speed)) ease-in-out infinite alternate;
   animation-delay:var(--delay,-9s);
 }
-.sky-clouds i::before {
-  content:"";
+.sky-clouds i > span {
   position:absolute;
   inset:0;
   background:center/contain no-repeat var(--art,url("/assets/atmosphere/sunlit-cumulus.webp"));
@@ -224,14 +219,14 @@ html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
    all three aspect ratios, including the shallow 3:1 cloudlets. */
 .sky-clouds[data-sprites] i { filter:var(--tint); }
 .sky-clouds[data-tinted] i { filter:none; }
-#atlas[data-map-busy] .sky-clouds[data-sprites]:not([data-faded]) i::before { will-change:transform; }
-.sky-clouds[data-sprites] i::before {
+#atlas[data-map-busy] .sky-clouds[data-sprites]:not([data-faded]) i > span { will-change:transform; }
+.sky-clouds[data-sprites] i > span {
   inset:-37.5% -12.5%;
   mask-image:none;
   background-image:var(--sprite-0);
 }
-.sky-clouds[data-sprites] i:is(:nth-child(2),:nth-child(8))::before { background-image:var(--sprite-1); }
-.sky-clouds[data-sprites] i:is(:nth-child(3),:nth-child(4),:nth-child(7))::before { background-image:var(--sprite-2); }
+.sky-clouds[data-sprites] i:is(:nth-child(2),:nth-child(8)) > span { background-image:var(--sprite-1); }
+.sky-clouds[data-sprites] i:is(:nth-child(3),:nth-child(4),:nth-child(7)) > span { background-image:var(--sprite-2); }
 @keyframes bank-drift {
   from { transform:translate(-12%,5%); }
   to { transform:translate(14%,-5%); }

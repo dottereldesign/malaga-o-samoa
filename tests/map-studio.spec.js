@@ -89,7 +89,7 @@ test("Clouds expand as they fade and return to their original size on zoom out",
   await enterGuide(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
   const clouds = page.locator(".sky-clouds");
-  const scale = () => clouds.locator("i").first().evaluate(el=>Number(getComputedStyle(el,"::before").scale));
+  const scale = () => clouds.locator("i > span").first().evaluate(el=>Number(getComputedStyle(el).scale));
   const opacity = () => clouds.evaluate(el=>Number(getComputedStyle(el).opacity));
   const full = await opacity();
   expect(await scale()).toBe(1);
@@ -535,6 +535,111 @@ test.describe("Animated oceans", () => {
 
 test.describe("Touch map",()=>{
   test.use({hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block"});
+  test("Map studio centres location above the card in one trip and ignores repeat taps",async ({page})=>{
+    test.setTimeout(60000);
+    // Odd dimensions exercise the half-pixel centre of a real phone.
+    await page.setViewportSize({width:411,height:727});
+    await page.goto("./");
+    await enterGuide(page);
+    await findPlace(page,"Lalomanu");
+    await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await expect(page.locator(".studio-motion canvas")).toBeVisible({timeout:15000});
+    const button=page.locator("#locate"), atlas=page.locator("#atlas");
+    const popup=page.locator(".leaflet-popup-content");
+    await expect(button).toHaveCSS("touch-action","manipulation");
+    await atlas.evaluate(el=>{
+      window.trips=0;
+      new MutationObserver(changes=>{
+        for(const change of changes) if(change.oldValue===null) window.trips++;
+      }).observe(el,{attributes:true,attributeOldValue:true,attributeFilter:["data-map-busy"]});
+      const button=document.getElementById("locate"),pin=el.querySelector(".demo-waypoint");
+      window.positions=[];
+      function sample(){
+        const {m41,m42}=new DOMMatrixReadOnly(pin.style.transform);
+        window.positions.push([m41,m42]);
+        if(el.hasAttribute("data-map-busy")) requestAnimationFrame(sample);
+      }
+      button.addEventListener("click",()=>{
+        window.departed=performance.now();
+        sample();
+        requestAnimationFrame(()=>button.click());
+      },{once:true});
+    });
+    await button.tap();
+    await expect(popup).toHaveText("You are here",{timeout:3000});
+    const arrival=await atlas.evaluate(el=>{
+      const view=el.getBoundingClientRect(),pin=el.querySelector(".demo-waypoint").getBoundingClientRect();
+      return {trips:window.trips,ms:performance.now()-window.departed,positions:window.positions,
+        dx:Math.abs(pin.left+pin.width/2-view.left-view.width/2),
+        dy:Math.abs(pin.top+pin.height/2-view.top-view.height/2)};
+    });
+    expect(arrival.trips).toBe(1);
+    expect(arrival.ms).toBeLessThan(2500);
+    expect(arrival.dx).toBeLessThan(2);
+    expect(arrival.dy).toBeLessThan(2);
+    // After the pin reaches the centre, the final zoom must not make it
+    // alternate between adjacent pixels.
+    expect(arrival.positions.length).toBeGreaterThan(2);
+    for(const axis of [0,1]) {
+      const offsets=arrival.positions.map(p=>Math.abs(p[axis]-arrival.positions.at(-1)[axis]));
+      expect(offsets).toEqual([...offsets].sort((a,b)=>b-a));
+    }
+    await button.tap();
+    await expect(popup).toHaveCount(1);
+    await page.locator(".leaflet-popup-close-button").click();
+    await expect(popup).toHaveCount(0);
+    await button.tap();
+    await expect(popup).toHaveText("You are here");
+    expect(await page.evaluate(()=>window.trips)).toBe(1);
+    await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  });
+
+  test("Map studio stays in motion when location takes over an island zoom",async ({page})=>{
+    await page.goto("./");
+    await enterGuide(page);
+    await page.locator("#locate").click();
+    const popup=page.locator(".leaflet-popup-content");
+    await expect(popup).toHaveText("You are here");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    // Queue the request during the actual CSS zoom, independent of frame rate.
+    await page.locator("#atlas").evaluate(el=>{
+      const state=window.handoff={queued:false,arrived:false};
+      const busy=()=>el.hasAttribute("data-map-busy");
+      const observer=new MutationObserver(()=>{
+        if(!state.queued && busy() && el.querySelector(".leaflet-zoom-anim")) {
+          state.queued=true;
+          document.getElementById("locate").click();
+        } else if(state.queued && !busy()){
+          state.arrived=!!el.querySelector(".leaflet-popup-content");
+          observer.disconnect();
+        }
+      });
+      observer.observe(el,{attributes:true,attributeFilter:["data-map-busy"]});
+      document.querySelector('[data-island="Savaiʻi"]').click();
+    });
+    await expect.poll(()=>page.evaluate(()=>window.handoff)).toEqual({queued:true,arrived:true});
+    await expect(popup).toHaveText("You are here");
+    await expect(page.locator('[data-island="Upolu"]')).toHaveAttribute("aria-pressed","true");
+  });
+
+  test("Map studio cancels a location trip when leaving the map",async ({page})=>{
+    await page.goto("./");
+    await enterGuide(page);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await page.evaluate(()=>{
+      document.getElementById("locate").click();
+      document.querySelector('#nav [data-tab="Saved"]').click();
+    });
+    await expect(page.locator("#explore")).toBeHidden();
+    await expect(page.locator("#atlas")).not.toHaveAttribute("data-map-busy","");
+    await page.locator('#nav [data-tab="Map"]').tap();
+    await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.locator("#locate").tap();
+    await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
+  });
+
   test("Map studio carries frozen water through a real pinch and restores the poster on loss",async ({page,context,browserName})=>{
     test.skip(browserName!=="chromium","CDP touch gestures and WebGL");
     test.setTimeout(90000);

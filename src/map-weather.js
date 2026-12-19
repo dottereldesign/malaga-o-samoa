@@ -63,7 +63,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   layer.setAttribute("aria-hidden","true");
   layer.innerHTML=`<div class="weather-screen"><div class="sky-tone"></div><div class="sky-rays"></div><div class="sky-haze"></div>
     <div class="sky-bow"></div><div class="sky-rain"><i></i><i></i></div></div>
-    <div class="sky-clouds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
+    <div class="sky-clouds">${"<i><span></span></i>".repeat(8)}</div>`;
   sky.append(layer);
   const open=document.createElement("button");
   open.className="weather-open";
@@ -119,6 +119,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   const inputs=[...editor.querySelectorAll("#sky-effects input")];
   const zoomInputs=[...editor.querySelectorAll("#sky-zoom input")];
   const banks=layer.querySelector(".sky-clouds");
+  const faces=banks.querySelectorAll("i > span");
   const screenLayer=layer.querySelector(".weather-screen");
   const rainfall=layer.querySelector(".sky-rain");
   const master=$("#weather-enabled");
@@ -172,7 +173,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     Number.isInteger(custom[i]) && custom[i]>=min && custom[i]<=max) || custom[2]-custom[1]<5) custom=null;
   const save=()=>writePreference(key,JSON.stringify({enabled:master.checked,effects,scene:presets[index][0],live,edits,cloudZoom:custom}));
   let depth=0,range=1;
-  let lastFade;
+  let lastOpacity,lastScale;
   // Preserve the original 1.9 zoom-level fade until a custom interval is set.
   const zoomValues=()=>custom || [26,0,Math.min(100,190/range)];
   function updateZoom(distance,span,zoom) {
@@ -189,10 +190,20 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     const t=clamp((depth-start)/(end-start),1);
     Object.assign(weatherScene,{depth,range,start,end});
     const fade=1-t*t*(3-2*t);
-    if (weatherScene.cloud && lastFade!==fade) {
-      if ((lastFade===0)!==(fade===0)) banks.toggleAttribute("data-faded",fade===0);
-      lastFade=fade;
-      banks.style.setProperty("--cloud-visibility",fade);
+    if (weatherScene.cloud) {
+      // Write compositable properties directly. An inherited variable here
+      // forces the browser to restyle every cloud on each flight frame.
+      const opacity=fade*Math.min(1,.24+weatherScene.cloud/100);
+      const scale=reduced.matches ? "" : 1+(1-fade)*weatherScene.growth;
+      if (lastOpacity!==opacity) {
+        if ((lastOpacity===0)!==(opacity===0)) banks.toggleAttribute("data-faded",opacity===0);
+        banks.style.opacity=opacity;
+        lastOpacity=opacity;
+      }
+      if (lastScale!==scale) {
+        for (const face of faces) face.style.scale=scale;
+        lastScale=scale;
+      }
     }
     if (!editor.hidden && !$("#sky-zoom").hidden) showDepth();
   }
@@ -202,7 +213,6 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   }
   function renderZoom() {
     const [size,start,end]=zoomValues();
-    banks.style.setProperty("--cloud-growth",(size-10)/10);
     weatherScene.growth=(size-10)/10;
     zoomInputs[0].disabled=reduced.matches;
     $(".zoom-reduced").hidden=!reduced.matches;

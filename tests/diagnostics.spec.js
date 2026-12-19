@@ -25,6 +25,8 @@ test("map measurements reach the local centre and the performance dashboard",asy
   await page.locator(".wave-open").click();
   await page.locator("#wave-density").fill("145");
   await page.locator(".wave-done").click();
+  await page.locator("#locate").click();
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
   await page.locator("#atlas").hover();
   await page.mouse.wheel(0,-75);
   await page.waitForTimeout(6200);
@@ -35,8 +37,9 @@ test("map measurements reach the local centre and the performance dashboard",asy
   expect(invalid).toEqual([]);
   const report=async()=> (await request.get("./__diagnostics/v1/summary?screen=map&style=studio")).json();
   await expect.poll(async()=> (await report()).mapHealth.map(r=>r.action),{timeout:25000}).toEqual(
-    expect.arrayContaining(["frame","wave-tune","weather-tune","ocean-load","land-load","input","wave-ready"]));
+    expect.arrayContaining(["frame","locate-response","locate-flight","wave-tune","weather-tune","ocean-load","land-load","input","wave-ready"]));
   const data=await report();
+  expect(data.mapLog.some(r=>r.action==="locate-flight" && r.metric==="frame_p95" && r.frames>0 && r.ms>0)).toBe(true);
   expect(data.mapLog.some(r=>r.scene?.waves?.[1]===145 && r.scene?.sky?.[0]===45)).toBeTruthy();
   expect(data.mapProfiles.some(r=>r.mix.join("/")==="23/11/38")).toBeTruthy();
   await page.goto("./__diagnostics/command");

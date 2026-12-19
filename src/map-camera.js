@@ -1,6 +1,67 @@
 import L from "leaflet";
 import {mapContext} from "./diagnostics.js";
 
+// Project the whole trip at departure zoom. Track the pin in screen space
+// during the approach so magnification cannot push it away from the centre.
+export function flyToWaypoint(map, target, height, arrive) {
+  const size=map.getSize();
+  const middle=L.point(size.x/2,height/2).round();
+  const offset=size.divideBy(2).subtract(middle);
+  const delta=map.latLngToContainerPoint(target).subtract(middle);
+  const distance=Math.max(Math.abs(delta.x)/size.x,Math.abs(delta.y)/height);
+  const from=map.getZoom(), to=map.getMaxZoom();
+  // Pull back for crossings, just enough to fit the trip in the viewport.
+  // A nearby pin can move straight to centre without a change of direction.
+  const travelZoom=Math.max(map.getMinZoom(),from-Math.log2(Math.max(1,distance/.56)));
+  if(travelZoom===to){
+    // Already at close zoom. Let Leaflet translate the existing layers.
+    map.once("moveend",arrive);
+    map.panBy(delta,{
+      animate:true,duration:.22+distance*.45,easeLinearity:.4,
+    });
+    return ()=>{
+      map.off("moveend",arrive);
+      map._stop();
+    };
+  }
+
+  const end=map.project(target,from);
+  const travelScale=map.getZoomScale(travelZoom,from);
+  const pullMs=Math.min(660,390*Math.sqrt(from-travelZoom));
+  const approachMs=Math.min(1820,320+510*(to-travelZoom)+240*Math.min(1,distance));
+  const panMs=pullMs+approachMs*(pullMs ? .58 : .86);
+  const started=performance.now();
+  const ease=t=>t*t*(3-2*t);
+  let raf;
+  function step(){
+    const ms=performance.now()-started;
+    const done=ms>=pullMs+approachMs;
+    // Queue before notifying the ocean, so its next paint uses this camera.
+    if(!done) raf=requestAnimationFrame(step);
+    const pullingBack=ms<pullMs;
+    const zoom=done ? to : pullingBack ? from-(from-travelZoom)*ease(ms/pullMs)
+      : travelZoom+(to-travelZoom)*ease((ms-pullMs)/approachMs);
+    const pan=ease(Math.min(1,ms/panMs));
+    const scale=map.getZoomScale(zoom,from);
+    const remaining=(1-pan)*(pullingBack ? scale : travelScale);
+    // Leaflet rounds the marker and pixel origin separately. Round their
+    // separation once, or the dot wobbles on odd-sized phone viewports.
+    const center=L.point(end.x*scale+offset.x-Math.round(delta.x*remaining),
+      end.y*scale+offset.y-Math.round(delta.y*remaining));
+    map._move(map.unproject(center,zoom),zoom,done ? {} : {flyTo:true});
+    if(done){
+      map._moveEnd(true);
+      arrive();
+    }
+  }
+  map._moveStart(true);
+  raf=requestAnimationFrame(step);
+  return ()=>{
+    cancelAnimationFrame(raf);
+    map._moveEnd(true);
+  };
+}
+
 export function setupCamera(map,frame,updateLimits) {
   // Silk, profile 3 in the original diagnostics.
   const [wheelGain,pinchGain,smoothing,braking]=[100,100,300,55];
