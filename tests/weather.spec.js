@@ -37,7 +37,8 @@ test("Map studio weather previews are local, adjustable and remember separate sc
   await expect(cover).toHaveValue("85");
   await page.locator(".sky-reset").click();
   await expect(cover).toHaveValue("55");
-  expect(calls).toBe(0);
+  // One forecast per visit for the corner display. Preview changes do not fetch.
+  await expect.poll(()=>calls).toBe(2);
   await page.locator(".sky-live").click();
   await expect(page.locator(".sky-status")).toContainText("unavailable");
   await page.locator(".sky-live").click();
@@ -104,7 +105,8 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   const sky=page.locator(".weather-layer");
   await page.locator(".weather-open").click();
   await expect(page.locator("#weather-enabled")).not.toBeChecked();
-  expect(requests).toEqual([]);
+  await expect.poll(()=>requests).toEqual(["-13.83"]);
+  await expect(page.locator(".map-forecast")).toHaveAttribute("aria-label",/Apia .*27°C/);
   await page.locator("#weather-enabled").check();
   await page.getByRole("button",{name:"Conditions",exact:true}).click();
   await expect(page.locator(".sky-live")).toHaveAttribute("aria-pressed","true");
@@ -125,7 +127,7 @@ test("Map studio uses island forecasts, caches the current hour and keeps map ta
   await expect(page.locator(".sky-status")).toContainText("Cached");
 });
 
-test("Map studio starts with no weather work and preserves old tuning until opt-in",async ({page})=>{
+test("Map studio starts with no animated weather work and preserves old tuning until opt-in",async ({page})=>{
   await page.addInitScript(()=>{
     const key="malaga-map-weather-v1";
     if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({
@@ -134,7 +136,7 @@ test("Map studio starts with no weather work and preserves old tuning until opt-
   });
   const requests=[];
   page.on("request",r=>{
-    if(/api\.met\.no|\/assets\/atmosphere\//.test(r.url())) requests.push(r.url());
+    if(/\/assets\/atmosphere\//.test(r.url())) requests.push(r.url());
   });
   await page.goto("./");
   await enterGuide(page);
@@ -198,6 +200,7 @@ test("Map studio ignores a late live forecast after weather is switched off",asy
   await page.locator("#weather-enabled").check();
   await expect.poll(()=>!!pending).toBe(true);
   await page.locator("#weather-enabled").uncheck();
+  await page.route("https://api.met.no/**",route=>route.abort());
   await pending.fulfill({json:{properties:{timeseries:[{
     time:new Date(Date.now()-1000).toISOString(),
     data:{instant:{details:{cloud_area_fraction:95,air_temperature:26,wind_speed:8}},
@@ -240,4 +243,52 @@ test("Map studio keeps weather switches reachable over the place card and reuses
   await expect(page.locator(".sky-tone")).toBeHidden();
   await page.locator(".sky-done").click();
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+});
+
+test("corner weather follows the island without enabling animations or showing style controls",async ({page})=>{
+  let calls=0;
+  await page.route("https://api.met.no/**",route=>{
+    calls++;
+    const apia=new URL(route.request().url()).searchParams.get("lat")==="-13.83";
+    const data={instant:{details:{cloud_area_fraction:apia?25:90,wind_speed:3,air_temperature:apia?27:24}},
+      next_1_hours:{details:{precipitation_amount:apia?0:1.2},summary:{symbol_code:apia?"fair_day":"rain"}}};
+    return route.fulfill({json:{properties:{timeseries:[{time:new Date(Date.now()-1000).toISOString(),data}]}}});
+  });
+  await page.setViewportSize({width:320,height:568});
+  await page.goto("./");
+  await enterGuide(page);
+  const badge=page.locator(".map-forecast");
+  await expect(badge).toHaveAttribute("aria-label",/Apia .*27°C/);
+  await expect(badge.locator(".forecast-icon")).toHaveAttribute("data-symbol","weather");
+  await expect(badge).toHaveCSS("background-color","rgba(8, 37, 53, 0.96)");
+  await expect(badge.locator(".forecast-icon")).toHaveCSS("color","rgb(255, 223, 147)");
+  await expect(badge).toHaveCSS("pointer-events","none");
+  await expect(page.locator(".forecast-picker, .map-forecast button")).toHaveCount(0);
+  await expect(page.locator(".leaflet-atmosphere-pane")).toBeHidden();
+  expect(calls).toBe(1);
+  await page.locator("#toggle-map-tools").click();
+  await expect(badge.locator("strong")).toBeVisible();
+  await findPlace(page,"Lalomanu");
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  const label=page.locator(".island-name span").filter({hasText:"Upolu"}).first();
+  await expect.poll(async()=>{
+    const b=await badge.boundingBox(), island=await label.boundingBox();
+    return b.x+b.width < island.x || b.y+b.height < island.y;
+  }).toBe(true);
+  await page.locator("#islands button").first().click();
+  await expect(badge).toHaveAttribute("aria-label",/Salelologa .*24°C/);
+  await expect(badge.locator(".forecast-icon")).toHaveAttribute("data-symbol","rain");
+  await page.reload();
+  await enterGuide(page);
+  await expect(badge.locator("strong")).toHaveText("27°");
+  expect(calls).toBe(2);
+});
+
+test("a missing forecast never substitutes the animated weather preview",async ({page})=>{
+  await page.route("https://api.met.no/**",route=>route.abort());
+  await page.goto("./");
+  await enterGuide(page);
+  await expect(page.locator(".forecast-icon")).toHaveAttribute("data-symbol","noForecast");
+  await expect(page.locator(".map-forecast strong")).toHaveText("–");
+  await expect(page.locator(".map-forecast")).toHaveAttribute("aria-label",/Forecast unavailable/);
 });

@@ -4,11 +4,7 @@ import {isRecording,localDiagnostics,mapContext,mapSnapshot,record,span} from ".
 export function frameReport(action,gaps,context) {
   if (!gaps.length || !isRecording()) return;
   gaps.sort((a,b)=>a-b);
-  const stats=document.querySelector(".gpu-surface canvas")?.__mapStats;
-  const resources=stats && [stats.composites,stats.seaDraws,stats.cacheHits,
-    stats.uploads+stats.weatherUploads,Math.ceil((stats.textureBytes+stats.weatherBytes)/1024)];
   record("map",action,"ok",{...context,metric:"frame_p95",
-    ...(resources ? {scene:{...(context??mapSnapshot()).scene,resources}} : {}),
     value:Math.round(gaps[Math.ceil(.95*gaps.length)-1]),
     frames:gaps.length,late:gaps.filter(ms=>ms>50).length,worst:Math.round(gaps.at(-1))});
 }
@@ -92,7 +88,6 @@ export function monitorCamera(map) {
   const timer=setInterval(idle,30000);
   const first=setTimeout(idle,3500);
   const cancel=()=>{sampling=null;finish=null;flight=null;released=undefined;};
-  window.addEventListener("malaga:renderer-state",cancel);
   window.addEventListener("pagehide",cancel);
   document.addEventListener("freeze",cancel);
   document.addEventListener("visibilitychange",cancel);
@@ -104,7 +99,6 @@ export function monitorCamera(map) {
     locateButton.removeEventListener("pointerup",onRelease,true);
     document.removeEventListener("click",startFlight,true);
     document.removeEventListener("pointerdown",interrupt,true);
-    window.removeEventListener("malaga:renderer-state",cancel);
     document.removeEventListener("visibilitychange",cancel);
     window.removeEventListener("pagehide",cancel);
     document.removeEventListener("freeze",cancel);

@@ -35,7 +35,7 @@ function reportLab({current,reports,renderer},summary){
     ? [date(renderer.at),renderer.profile,renderer.build,renderer.dirty?"local edits":"clean build",
       renderer.quick?"quick check":"paired simulation",renderer.status,renderer.failures+" incomplete trials",
       "Median active frame gaps in ms. Lower is better. Synthetic results are separate from local sessions."].join(" · ")
-    : "No paired runs yet. Build the app and run node scripts/renderer-compare.mjs.";
+    : "No archived comparisons.";
   table($("#renderer-summary"),[
     ["journey","Journey"],["pairs","Pairs"],["classicP95","Classic p95"],["gpuP95","Experimental p95"],
     ["classicWorst","Classic worst"],["gpuWorst","Experimental worst"],["wins","Experimental worst-gap wins"]

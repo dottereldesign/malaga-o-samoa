@@ -1,0 +1,39 @@
+/* Keep map gestures and marker selection available under the forecast. */
+.map-forecast {
+  position:absolute;
+  z-index:595;
+  top:12px;
+  left:12px;
+  pointer-events:none;
+  display:grid;
+  align-items:center;
+  grid-template-columns:auto auto auto;
+  gap:3px 9px;
+  width:max-content;
+  padding:9px 14px;
+  border-radius:12px;
+  background:#082535f5;
+  box-shadow:inset 0 0 0 1px #ffffff4d,0 2px 4px #031f3224,0 6px 18px #05233830;
+  font:600 11px/1.1 var(--sans);
+  color:white;
+}
+.forecast-icon { display:grid; place-items:center; color:#ffdf93; }
+.forecast-icon svg { stroke-width:1.8; }
+.forecast-icon:is([data-symbol=sun],[data-symbol=moon]) svg { fill:#ffca54; }
+.map-forecast strong { font:700 20px/1 var(--sans); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.forecast-town { border-left:1px solid #ffffff65; padding:3px 0 3px 9px; }
+.forecast-cached { grid-column:1/-1; text-align:center; font-size:10px; }
+#explore[data-tuning] .map-forecast { display:none; }
+
+/* Keep the island label clear above the place card on short phones. */
+@container (max-height:570px) {
+  #explore[data-card-open] .map-forecast {
+    top:6px; left:6px; padding:7px 10px; gap:3px 6px; grid-template-columns:auto auto;
+  }
+  #explore[data-card-open] .forecast-icon svg { width:21px; height:21px; }
+  #explore[data-card-open] .map-forecast strong { font-size:17px; }
+  #explore[data-card-open] .forecast-town { display:none; }
+}
+@container (max-height:360px) {
+  #explore[data-card-open] .map-forecast { display:none; }
+}

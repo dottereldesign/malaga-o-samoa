@@ -31,9 +31,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - run: npm test
-      - name: Verify renderer switching, recovery and weather
+      - name: Verify map recovery, saved flights and weather
         run: |
-          npx playwright test tests/renderer.spec.js tests/gpu-weather.spec.js --workers=1
+          npx playwright test tests/renderer.spec.js tests/weather.spec.js --workers=1
           npx playwright test tests/map-studio.spec.js --grep "Saved flight"
       - name: Check opening, foreground timing and accommodation stability
         run: npx playwright test tests/foreground.spec.js tests/opening-performance.spec.js tests/stays.spec.js

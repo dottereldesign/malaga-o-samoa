@@ -21,7 +21,8 @@ function sample(entry) {
 
 // Use the hour covering the current instant, never an expired observation.
 function current(rows,now) {
-  return rows?.find(r=>r.time<=now && now<r.time+hour);
+  return rows?.find(r=>r && r.time<=now && now<r.time+hour && typeof r.code==="string"
+    && [r.time,r.temp,r.rain,r.wind,r.cloud].every(Number.isFinite));
 }
 
 export async function forecast(town) {

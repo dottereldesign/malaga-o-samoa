@@ -1,3 +1,5 @@
+> Archived experiment. The guide now ships only the original map with its accelerated ocean.
+
 # A smoother map for Malaga o Samoa
 
 **Design proposal · 14 December 2026 · Repository baseline `228237a` · Implementation has not started**

@@ -49,5 +49,3 @@
 @container (max-width: 364px) {
   #app[data-map-style="studio"] .map-actions { right: 5px; }
 }
-html[data-map-active="gpu"] #map :is(.leaflet-image-layer,.land-texture,.studio-natural img),
-html[data-map-active="gpu"] #map .studio-natural::before { visibility:hidden; }

@@ -8,8 +8,6 @@ import {enterGuide, findPlace} from "../tests/support/guide.js";
 
 const [engine = "chromium", minutesText = "20", output] = process.argv.slice(2);
 const minutes = Number(minutesText);
-const pipeline=process.env.MALAGA_MAP_RENDERER;
-if (pipeline && !["classic","gpu"].includes(pipeline)) throw Error("MALAGA_MAP_RENDERER must be classic or gpu.");
 if (!["chromium","webkit"].includes(engine) || !Number.isFinite(minutes) || minutes <= 0) {
   throw Error("Usage: node scripts/mobile-journey.mjs chromium|webkit minutes [output.json]");
 }
@@ -31,12 +29,11 @@ try {
   browser = await ({chromium,webkit})[engine].launch();
   report.browserVersion=browser.version();
   const context = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-  report.pipeline=pipeline || "default";
-  await context.addInitScript(choice => {
-    if(choice) localStorage.setItem("malaga-map-renderer-v1",choice);
+  report.pipeline="classic";
+  await context.addInitScript(() => {
     localStorage.setItem("sou-radio-enabled","off");
     localStorage.setItem("malaga-local-diagnostics","off");
-  },pipeline??null);
+  });
   const page = await context.newPage();
   page.on("pageerror",err=>report.errors.push(err.message));
   const nav = name => page.locator("#nav").getByRole("button",{name,exact:true});
@@ -66,7 +63,6 @@ try {
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
   await enlarged.evaluate(el=>el.remove());
   await page.emulateMedia({reducedMotion:"no-preference"});
-  if(pipeline) await page.waitForFunction(choice=>document.documentElement.dataset.mapActive===choice,pipeline,{timeout:15000});
   const session = engine==="chromium" ? await context.newCDPSession(page) : null;
   if (session) await session.send("Performance.enable");
   async function retainedResources() {
@@ -128,7 +124,6 @@ try {
       await session.send("Page.setWebLifecycleState",{state:"active"});
     }
     sample.elapsedSeconds=Math.round((Date.now()-started)/1000);
-    if(pipeline) assert.equal(await page.evaluate(()=>document.documentElement.dataset.mapActive),pipeline);
     report.rounds.push(sample);
     await saveReport();
     if (Date.now()-started+20000 < minutes*60000) await page.waitForTimeout(15000);

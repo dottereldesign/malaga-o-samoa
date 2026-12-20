@@ -157,11 +157,9 @@ export function createSea(canvas,images) {
   gl.enableVertexAttribArray(vertexId);
   gl.vertexAttribPointer(vertexId,2,gl.FLOAT,false,0,0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-  const textures=[];
   images.forEach((image,index)=>{
     gl.activeTexture(gl.TEXTURE0+index);
-    textures.push(gl.createTexture());
-    gl.bindTexture(gl.TEXTURE_2D,textures[index]);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     if(index===2){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -174,22 +172,10 @@ export function createSea(canvas,images) {
     gl.uniform1i(gl.getUniformLocation(program,["spectrum","detail","coast"][index]),index);
   });
   let previous, previousTuning;
-  return function draw(look,frame,time,width,height,tuning=look.defaults ?? null,target=null){
+  return function draw(look,frame,time,width,height,tuning=look.defaults ?? null){
     if(gl.isContextLost()) return false;
-    if(!target && (canvas.width!==width || canvas.height!==height)){
+    if(canvas.width!==width || canvas.height!==height){
       canvas.width=width; canvas.height=height;
-    }
-    // Shared with the experimental compositor. Never depend on a preceding
-    // pass leaving a particular program, texture unit or framebuffer bound.
-    gl.bindFramebuffer(gl.FRAMEBUFFER,target);
-    gl.disable(gl.BLEND);
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
-    gl.enableVertexAttribArray(vertexId);
-    gl.vertexAttribPointer(vertexId,2,gl.FLOAT,false,0,0);
-    for(let i=0;i<textures.length;i++){
-      gl.activeTexture(gl.TEXTURE0+i);
-      gl.bindTexture(gl.TEXTURE_2D,textures[i]);
     }
     gl.viewport(0,0,width,height);
     if (tuning!==previousTuning) {

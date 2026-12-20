@@ -147,16 +147,6 @@
 .weather-screen,.weather-screen > div { overflow:hidden; }
 .weather-screen > div { transition: opacity .6s ease; }
 .weather-layer i { position:absolute; display:block; }
-/* Keep the existing Leaflet overlay positioned during a handover, so
-   switching back or a context loss never leaves a blank forecast. */
-html[data-map-active="gpu"] .weather-layer[data-composited] {
-  visibility:hidden;
-}
-html[data-map-active="gpu"] .weather-layer[data-composited] *,
-html[data-map-active="gpu"] .weather-layer[data-composited] ::before {
-  animation-play-state:paused;
-}
-
 /* Percentage anchors are relative to the same geographic bounds as the
    island art. Leave the ocean outside those bounds open for cloud drift. */
 .sky-clouds {

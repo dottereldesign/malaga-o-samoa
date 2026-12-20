@@ -1,6 +1,5 @@
 import {localDiagnostics, record, span} from "./diagnostics.js";
 import { setupMapAppearance } from "./map-appearance.js";
-import { setupRendererChoice } from "./renderer-choice.js";
 import "./atmosphere.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
@@ -88,7 +87,6 @@ settingsPanel.querySelector("[data-member-summary]").textContent =
   `The planned membership includes ${memberNames.slice(0, -1).join(", ")} and ${memberNames.at(-1)}. Subscriptions are not open yet.`;
 let maps;
 const mapAppearance = setupMapAppearance();
-setupRendererChoice(settingsPanel,dialog,explore);
 const navTabs = [
   ["Map", "island-map"],
   ["Handbook", "island-handbook"],
@@ -531,7 +529,7 @@ function results() {
 const creditGroups = () => [
   ["Map & visitor services", [
     ["MET Norway · Locationforecast", "https://api.met.no/weatherapi/locationforecast/2.0/documentation",
-      `Weather forecasts adapted into animated scenes · ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`],
+      `Island forecast display and animated weather scenes · ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`],
     ["Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/", "Island coastlines · public domain"],
     ["Map studio & Watercolour Relief · geoBoundaries gbOpen", "https://github.com/wmgeolab/geoBoundaries/tree/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/WSM/ADM0",
       "© OpenStreetMap contributors · ODbL 1.0"],

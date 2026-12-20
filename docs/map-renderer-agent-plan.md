@@ -1,3 +1,5 @@
+> Archived experiment. The guide now ships only the original map with its accelerated ocean.
+
 # Experimental map renderer · Agent execution plan
 
 **Ready for a future implementation prompt.** This file assigns the work. No renderer, setting, package or test described as proposed here has been added. Read the [technical design](map-renderer-plan.md) before starting.

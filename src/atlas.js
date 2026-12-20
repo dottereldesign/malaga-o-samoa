@@ -67,7 +67,6 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     texture=null;
   }
   async function prepareTerrain() {
-    if (document.documentElement.dataset.mapActive==="gpu") return;
     if (texture || preparing || !window.createImageBitmap ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const source=base.getElement();
@@ -100,16 +99,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       if (preparing===canvas) preparing=null;
     }
   }
-  function pipelineChanged(event) {
-    if(event.detail==="gpu") releaseTerrain();
-    weather.syncSprites();
-  }
-  window.addEventListener("malaga:renderer-state",pipelineChanged);
   const moving=()=>{frame.dataset.mapBusy="";};
   const settled=()=>{delete frame.dataset.mapBusy;};
   map.on("movestart",moving);
   map.on("moveend",settled);
-  map.once("unload",()=>window.removeEventListener("malaga:renderer-state",pipelineChanged));
   // Cloud banks use the terrain's projection and zoom animation. Only light
   // and falling rain are screen effects, underneath the labels and pins.
   const sky = map.createPane("atmosphere");
@@ -132,7 +125,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   let islandZoom;
   function fadeClouds({zoom=map.getZoom()}) {
     if (!weather.enabled || islandZoom == null || zoom == null) return;
-    weather.updateZoom(zoom-islandZoom,map.getMaxZoom()-islandZoom,zoom);
+    weather.updateZoom(zoom-islandZoom,map.getMaxZoom()-islandZoom);
   }
   const screen = sky.querySelector(".weather-screen");
   function positionSky() {

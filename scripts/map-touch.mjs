@@ -1,5 +1,4 @@
-// A touch input benchmark, separate from the visitor collector and the
-// scripted camera flights in renderer-compare. Run against a production build.
+// A synthetic touch benchmark for production builds, separate from visitor reports.
 import {setTimeout as sleep} from "node:timers/promises";
 import {parseArgs} from "node:util";
 import {readFile} from "node:fs/promises";
@@ -8,14 +7,14 @@ import {chromium} from "@playwright/test";
 import {preview} from "vite";
 import {enterGuide} from "../tests/support/guide.js";
 
-const {values:{dist,renderer,weather,repeat,cpu,scene}}=parseArgs({options:{
-  dist:{type:"string",default:"dist"},renderer:{type:"string",default:"classic"},
+const {values:{dist,weather,repeat,cpu,scene}}=parseArgs({options:{
+  dist:{type:"string",default:"dist"},
   weather:{type:"string",default:"both"},repeat:{type:"string",default:"3"},
   cpu:{type:"string",default:"1"},scene:{type:"string",default:"overcast"},
 }});
-if(!["classic","gpu"].includes(renderer) || !["on","off","both"].includes(weather)
+if(!["on","off","both"].includes(weather)
   || !["storm","overcast","trade"].includes(scene) || !Number.isInteger(+repeat) || +repeat<1 || +repeat>50 || !(+cpu>=1 && +cpu<=10))
-  throw Error("Use --renderer classic|gpu --weather on|off|both --repeat 1..50 --cpu 1..10 --scene overcast|storm|trade");
+  throw Error("Use --weather on|off|both --repeat 1..50 --cpu 1..10 --scene overcast|storm|trade");
 const release=JSON.parse(await readFile(join(dist,"guide-release.json"),"utf8"));
 const fixture={viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,
   hasTouch:true,locale:"en-NZ",serviceWorkers:"block"};
@@ -24,8 +23,7 @@ const server=await preview({configFile:false,logLevel:"error",base:"/malaga-o-sa
 const url="http://127.0.0.1:"+server.httpServer.address().port+server.config.base;
 let browser;
 const trials=[];
-function setup({renderer,enabled,scene}){
-  localStorage.setItem("malaga-map-renderer-v1",renderer);
+function setup({enabled,scene}){
   localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene,live:false,enabled}));
   localStorage.setItem("malaga-local-diagnostics","off");
   localStorage.setItem("sou-radio-enabled","off");
@@ -105,16 +103,16 @@ async function gesture(page,cdp,points){
 async function trial(enabled,round){
   const context=await browser.newContext(fixture);
   try {
-    await context.addInitScript(setup,{renderer,enabled,scene});
+    await context.addInitScript(setup,{enabled,scene});
     const page=await context.newPage();
+    await page.route("https://api.met.no/**",route=>route.abort());
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(url);
     await enterGuide(page);
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await page.waitForFunction(({renderer,enabled})=>document.documentElement.dataset.mapActive===renderer
-      && document.querySelector(".studio-motion canvas") && !document.querySelector(".leaflet-zoom-anim")
-      && document.querySelector(".leaflet-atmosphere-pane")?.hidden===!enabled,{renderer,enabled});
+    await page.waitForFunction(enabled=>document.querySelector(".studio-motion canvas") && !document.querySelector(".leaflet-zoom-anim")
+      && document.querySelector(".leaflet-atmosphere-pane")?.hidden===!enabled,enabled);
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
     const cdp=await context.newCDPSession(page);
     await cdp.send("Performance.enable");
@@ -123,7 +121,7 @@ async function trial(enabled,round){
     const drag=await gesture(page,cdp,t=>[{x:90+196*t,y:218+60*t,id:0}]);
     const pinch=await gesture(page,cdp,t=>[-1,1].map((dir,id)=>({x:190+dir*(45+95*t),y:270,id})));
     const reverse=await gesture(page,cdp,t=>[-1,1].map((dir,id)=>({x:190+dir*(140-95*t),y:270,id})));
-    if(errors.length || await page.evaluate(()=>document.documentElement.dataset.mapActive)!==renderer)
+    if(errors.length || !await page.locator(".studio-motion canvas").count())
       throw Error("Renderer failed "+errors.join(", "));
     trials.push({round,enabled,drag,pinch,reverse});
   } finally {
@@ -136,7 +134,7 @@ try {
     const modes=weather==="both"?(round%2?[true,false]:[false,true]):[weather==="on"];
     for(const enabled of modes) await trial(enabled,round);
   }
-  console.log(JSON.stringify({scenario:"synthetic-touch",release,fixture,cpu:+cpu,renderer,scene,
+  console.log(JSON.stringify({scenario:"synthetic-touch",release,fixture,cpu:+cpu,renderer:"classic",scene,
     browser:browser.version(),trials},(_,v)=>typeof v==="number"?Math.round(v*10)/10:v,2));
 } finally {
   await browser?.close();

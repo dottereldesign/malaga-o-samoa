@@ -3,12 +3,9 @@ import {cloudSprites} from "./cloud-sprites.js";
 import {icon} from "./icons.js";
 import {mapContext,record} from "./diagnostics.js";
 import {readPreference,writePreference} from "./preferences.js";
+import {mapForecast} from "./map-forecast.js";
 import {towns,forecast} from "./island-forecast.js";
 import "./map-weather.css";
-
-// One forecast, editor and pair of rainfall fields for both presenters.
-// The optional GPU module consumes this snapshot without reading CSS on a frame.
-export const weatherScene = {};
 
 // Cloud cover, cloud scale, light shafts, rainfall and motion.
 const presets=[
@@ -56,6 +53,7 @@ function rainSheet(amount) {
 export function setupWeather(sky,frame,onVisibility=()=>{}) {
   const app=document.getElementById("app");
   const explore=frame.parentElement;
+  const display=mapForecast(frame);
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const layer=document.createElement("div");
   layer.className="weather-layer";
@@ -119,6 +117,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   const inputs=[...editor.querySelectorAll("#sky-effects input")];
   const zoomInputs=[...editor.querySelectorAll("#sky-zoom input")];
   const banks=layer.querySelector(".sky-clouds");
+  let cover=0,growth=0;
   const faces=banks.querySelectorAll("i > span");
   const screenLayer=layer.querySelector(".weather-screen");
   const rainfall=layer.querySelector(".sky-rain");
@@ -150,9 +149,9 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   // A trip to Saved or a background tab pauses rendering. Keep the
   // three prepared images for the return flight until a real opt-out.
   const sprites=cloudSprites(banks);
-  function syncSprites() {
-    if (!master.checked || !effects.clouds || document.documentElement.dataset.mapActive==="gpu") sprites(null);
-    else if (weatherScene.cloud) sprites(weatherScene.mood);
+  function syncSprites(mood) {
+    if (!master.checked || !effects.clouds) sprites(null);
+    else if (cover) sprites(mood);
   }
   const overcast=presets.findIndex(p=>p[0]==="overcast");
   const selected=presets.findIndex(p=>p[0]===saved?.scene);
@@ -176,25 +175,23 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   let lastOpacity,lastScale;
   // Preserve the original 1.9 zoom-level fade until a custom interval is set.
   const zoomValues=()=>custom || [26,0,Math.min(100,190/range)];
-  function updateZoom(distance,span,zoom) {
-    weatherScene.islandZoom=zoom-distance;
+  function updateZoom(distance,span) {
     const changed=range!==span;
     range=span;
     depth=clamp(100*distance/range);
-    if (!weatherScene.cloud && (editor.hidden || $("#sky-zoom").hidden)) return;
+    if (!cover && (editor.hidden || $("#sky-zoom").hidden)) return;
     if(changed) renderZoom();
     applyFade();
   }
   function applyFade() {
     const [,start,end]=zoomValues();
     const t=clamp((depth-start)/(end-start),1);
-    Object.assign(weatherScene,{depth,range,start,end});
     const fade=1-t*t*(3-2*t);
-    if (weatherScene.cloud) {
+    if (cover) {
       // Write compositable properties directly. An inherited variable here
       // forces the browser to restyle every cloud on each flight frame.
-      const opacity=fade*Math.min(1,.24+weatherScene.cloud/100);
-      const scale=reduced.matches ? "" : 1+(1-fade)*weatherScene.growth;
+      const opacity=fade*Math.min(1,.24+cover/100);
+      const scale=reduced.matches ? "" : 1+(1-fade)*growth;
       if (lastOpacity!==opacity) {
         if ((lastOpacity===0)!==(opacity===0)) banks.toggleAttribute("data-faded",opacity===0);
         banks.style.opacity=opacity;
@@ -213,7 +210,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   }
   function renderZoom() {
     const [size,start,end]=zoomValues();
-    weatherScene.growth=(size-10)/10;
+    growth=(size-10)/10;
     zoomInputs[0].disabled=reduced.matches;
     $(".zoom-reduced").hidden=!reduced.matches;
     updateSlider(zoomInputs[0],size,(size/10).toFixed(1)+"×");
@@ -247,20 +244,21 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     record("map","weather-tune");
   }
   const town=()=>towns[frame.querySelector("#islands [aria-pressed=true]")?.dataset.island] || towns.Upolu;
-  let point,loading=false,active,enabled,visibility,request=0,timer,rainSheets,lastTown;
+  let point,loading=false,active,shown,enabled,visibility,request=0,timer,rainSheets,lastTown;
   const hasEffects=()=>master.checked && Object.values(effects).some(Boolean);
-  const visible=()=>active && hasEffects() && !explore.hidden && !document.hidden && !app.hasAttribute("data-intro");
+  const visible=()=>active && !explore.hidden && !document.hidden && !app.hasAttribute("data-intro");
 
   function changeEffects() {
-    if (!syncVisibility()) render();
+    enabled=shown && hasEffects();
+    render();
     saveTuning();
   }
   function syncVisibility() {
     const next=visible();
-    if (next===enabled) return false;
-    enabled=next;
+    if (next===shown) return;
+    shown=next;
+    enabled=shown && hasEffects();
     refresh();
-    return true;
   }
   function updateRain(rain) {
     if (rain && !rainSheets) {
@@ -283,7 +281,6 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     const [mood,...base]=live && point ? conditions(point) : [presets[index][0],...presets[index].slice(2)];
     // In Live, only override the particular sliders the visitor has touched.
     const values=base.map((v,i)=>edits[id()]?.[i] ?? Math.round(v/5)*5);
-    // Muting is separate from editing a scene. Both renderers use this same mix.
     const cloud=enabled && effects.clouds ? values[0] : 0;
     const size=values[1];
     const sun=enabled && effects.sun ? values[2] : 0;
@@ -319,19 +316,16 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     layer.style.setProperty("--rain",rain/100);
     layer.style.setProperty("--speed",Math.max(speed,1)/100);
     layer.toggleAttribute("data-still",!speed);
-    Object.assign(weatherScene,{layer,enabled,screen,atmosphere,mood,cloud,size,sun,rain,speed,
-      rainSheets:rain ? rainSheets : undefined,reduced:reduced.matches});
+    cover=cloud;
     if (enabled) {
       renderZoom();
       applyFade();
     }
-    syncSprites();
-    const wasEnabled=visibility?.enabled;
-    if (!visibility || wasEnabled!==enabled || visibility.clouds!==clouds || visibility.screen!==screen) {
+    syncSprites(mood);
+    if (!visibility || visibility.enabled!==enabled || visibility.clouds!==clouds || visibility.screen!==screen) {
       visibility={enabled,clouds,screen};
       onVisibility(visibility);
     }
-    if (enabled || wasEnabled) window.dispatchEvent(new Event("malaga:weather-frame"));
     if (!enabled) return;
     const scene=live && point ? presets.find(p=>p[0]===mood) : presets[index];
     $(".sky-picker strong").textContent=scene[1];
@@ -354,10 +348,14 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   async function refresh() {
     clearTimeout(timer);
     const token=++request;
-    loading=enabled && live;
+    // One hourly forecast serves the readout and optional live effects.
+    // Changing the visual preset or switching effects never makes a request.
+    loading=shown;
     if (loading) {
-      point=null;
-      lastTown=town();
+      const next=town();
+      if(lastTown!==next || !point || Date.now()>=point.time+3600000) point=null;
+      lastTown=next;
+      display(lastTown,point,true);
       islandObserver.observe(islands,{subtree:true,attributes:true,attributeFilter:["aria-pressed"]});
     } else islandObserver.disconnect();
     render();
@@ -367,7 +365,8 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     if(token!==request || !visible()) return;
     point=result;
     loading=false;
-    render();
+    display(lastTown,point,false);
+    if(enabled && live) render();
     record("map",result?.cached || result?.reused?"forecast-cache":"forecast",
       result ? result.cached?"stale":"ok" : navigator.onLine?"unavailable":"offline",
       {ms:Math.round(performance.now()-started),...(!result?{fault:"network"}:{})});
@@ -377,12 +376,12 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     if(live && point) index=presets.findIndex(p=>p[0]===conditions(point)[0]);
     index=(index+step+presets.length)%presets.length;
     live=false;
-    save(); refresh();
+    save(); render();
     record("map","weather-scene");
   }
   $(".sky-picker button").onclick=()=>select(-1);
   $(".sky-picker button:nth-child(3)").onclick=()=>select(1);
-  liveButton.onclick=()=>{ live=!live; save(); refresh(); record("map","weather-scene"); };
+  liveButton.onclick=()=>{ live=!live; save(); render(); record("map","weather-scene"); };
   inputs.forEach((input,i)=>{
     input.oninput=()=>{
       const overrides=edits[id()] ??= fields.map(()=>null);
@@ -425,7 +424,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
   document.addEventListener("click",event=>{
     if(!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button")) close();
   },true);
-  const refreshLive=()=>{if (enabled && live) refresh();};
+  const refreshLive=()=>{if (shown) refresh();};
   const islands=frame.querySelector("#islands");
   const islandObserver=new MutationObserver(()=>{
     if (town()!==lastTown) refreshLive();
@@ -446,5 +445,5 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     if (!active) close();
     syncVisibility();
   }
-  return {setActive,updateZoom,syncSprites,get enabled(){return !!enabled;}};
+  return {setActive,updateZoom,get enabled(){return !!enabled;}};
 }

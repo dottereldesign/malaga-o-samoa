@@ -1,4 +1,4 @@
-// Classic has eight independently drifting banks but only three source images.
+// The map has eight independently drifting banks but only three source images.
 // Bake the soft edge and shadow once per image. Applying two gradient masks
 // and a blurred drop-shadow to every scaled bank stalls mobile compositors.
 export const cloudArt=["sunlit-cumulus","leeward-cloudbank","distant-cloudlets"]

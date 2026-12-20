@@ -27,7 +27,6 @@ const Seascape = L.ImageOverlay.extend({
     image.decoding = "async";
     image.draggable = false;
     image.onerror = () => {
-      window.dispatchEvent(new CustomEvent("malaga:renderer-state",{detail:"fallback"}));
       this.fire("error");
       image.hidden = true;
       el.style.backgroundColor = ocean.color;
@@ -46,7 +45,6 @@ const Seascape = L.ImageOverlay.extend({
             this.stopWaves = animateSea(this._map,el,ocean.waves);
         }).catch(()=>{
           if (el === this._image) {
-            window.dispatchEvent(new CustomEvent("malaga:renderer-state",{detail:"fallback"}));
             mapContext({renderer:"fallback"});
             record("map","wave-ready","failed",{fault:"asset"});
             waveSettings(ocean.waves).setUnavailable(true);
@@ -69,6 +67,6 @@ const Seascape = L.ImageOverlay.extend({
 
 export function studioOceanLayer() {
   const {values} = waveSettings(ocean.waves);
-  mapContext({renderer:"still",waves:waveSliders.map(s=>values[s.key])});
+  mapContext({pipeline:"classic",renderer:"still",waves:waveSliders.map(s=>values[s.key])});
   return new Seascape(ocean.url,bounds,{pane:"tilePane"});
 }
