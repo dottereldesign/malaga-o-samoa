@@ -715,9 +715,18 @@ test("visitor services have distinct icons and selectable map results", async ({
         await page.getByRole("button", { name: "Close", exact: true }).click();
         await page.locator('#islands [data-island="Savaiʻi"]').click();
         await page.getByRole("button", { name: /Browse .* stays/ }).click();
-        await page.getByRole("searchbox", { name: "Search stays by name" }).fill("lauiula");
-        await expect(page.locator(".stay-list article")).toHaveCount(1);
-        await expect(page.locator(".stay-list article")).toContainText("Avg. WST 78 / night · per adult");
+        const search = page.getByRole("searchbox", { name: "Search stays by name" });
+        const stay = page.locator(".stay-list article");
+        await search.fill("lauiula");
+        await expect(stay).toHaveCount(1);
+        await expect(stay).toContainText("Contact the property for rates.");
+        await expect(stay).not.toContainText("WST");
+        await expect(stay.locator('a[href^="tel:"]')).toHaveAttribute("href","tel:+68553897");
+        await expect(stay.locator('a[href^="mailto:"]')).toHaveAttribute("href","mailto:lauiulabeachfales@gmail.com");
+        await search.fill("falealupo beach fales");
+        await expect(stay).toHaveCount(1);
+        await expect(stay).toContainText("From WST 100 / night · per adult");
+        await expect(stay.getByText("View published rates")).toHaveAttribute("href", "https://www.falealupobeachfales.ws/");
         await page.getByRole("button", { name: "Close", exact: true }).click();
         await page.locator('#islands [data-island="Upolu"]').click();
       }

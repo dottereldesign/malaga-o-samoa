@@ -52,6 +52,8 @@ Camera movement starts a 1.2 second sample unless one is underway. A stationary 
 
 The loopback client allows 8 MiB of attempted deliveries per rolling day across tabs. It queues up to 200 observations, prioritising incidents and errors. Recent activity is local to the tab. Collector summaries only include delivered events. Public builds on non-loopback hosts never start reporting.
 
+Close to that limit, an incident may omit its browser engine and motion preference so the collector can receive the dropped-event count alongside it. The incident code, session and full release ID remain available. Performance observations retain their browser and motion fields.
+
 SQLite lives outside the repository in `%LOCALAPPDATA%/Malaga-o-Samoa/diagnostics.sqlite3` on Windows and `$XDG_STATE_HOME/Malaga-o-Samoa/diagnostics.sqlite3` (default `~/.local/state`) elsewhere. The CLI and Vite must run as the same user, or share an explicitly configured `MALAGA_DIAGNOSTICS_DB` path. For isolated testing set that variable to a fresh local path before starting both.
 
 Each query and write removes events older than 24 hours. An hourly cleanup runs while Vite is active. After shutdown, cleanup resumes on next access. Storage is capped at 50,000 events. Replayed event IDs are acknowledged once in the database. The collector accepts only known screen/action/result enums, bounded numbers and random correlation IDs. Its routes require a loopback connection and a local hostname. All API reads return uncached JSON. The dashboard polls once per minute while visible.

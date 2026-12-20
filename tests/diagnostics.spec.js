@@ -187,7 +187,11 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
   await page.locator("#settings").click();
   await page.getByRole("button", {name:"Command centre"}).click();
   await expect(page.locator("[data-enabled]")).toBeEnabled();
-  await page.evaluate(() => navigator.locks.request("malaga-diagnostic-delivery", () => new Promise((resolve,reject) => {
+  const release = await page.locator('meta[name="guide-release"]').getAttribute("content");
+  // Leave 600 bytes for two 40-character release IDs. Exercise the same
+  // boundary in local builds, where both release strings are shorter.
+  const remaining = 600 - 2 * (40 - release.length);
+  await page.evaluate(remaining => navigator.locks.request("malaga-diagnostic-delivery", () => new Promise((resolve,reject) => {
     const req = indexedDB.open("malaga-diagnostics", 2);
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
@@ -196,7 +200,7 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
       const now = Date.now(), session = crypto.randomUUID();
       const traffic = tx.objectStore("traffic"), queue = tx.objectStore("queue");
       traffic.clear();
-      traffic.put({id:"budget",at:now,bytes:8*1024*1024-600});
+      traffic.put({id:"budget",at:now,bytes:8*1024*1024-remaining});
       queue.clear();
       for (let i=0;i<208;i++) queue.put({id:crypto.randomUUID(),session,at:now-1000+i,
         screen:"map",action:"open",result:"ok",engine:"chromium",motion:"reduced",release:"local"});
@@ -209,9 +213,13 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
       };
       tx.onabort = () => reject(tx.error);
     };
-  })));
+  })),remaining);
   await expect.poll(() => deliveries.some(e=>e.action==="incident")).toBe(true);
   expect(deliveries[0].action).toBe("incident");
+  expect(deliveries[0].release).toBe(release);
+  expect(deliveries[0].incident).toBeTruthy();
+  expect(deliveries.every(e=>validEvent(e))).toBe(true);
+  expect(Buffer.byteLength(JSON.stringify({events:deliveries}))).toBeLessThanOrEqual(remaining);
   const counts = deliveries.filter(e=>e.action==="drop");
   expect(counts.length).toBe(1);
   expect(counts[0].value).toBeGreaterThanOrEqual(8);

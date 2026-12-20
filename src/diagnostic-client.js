@@ -24,6 +24,19 @@ function bounded(events) {
   countDrops(events.length-valid.length);
   return valid.sort((a,b) => priority(b)-priority(a) || a.at-b.at);
 }
+function encodeDelivery(events, remaining) {
+  const body = JSON.stringify({events});
+  if (body.length <= remaining || events.at(-1).action !== "drop" || events[0].action !== "incident") return body;
+  // A full release SHA can squeeze the loss count out of the last batch
+  // of the day. Omit optional device traits from the incident envelope
+  // only. Keep its code, build and session, and every measured event intact.
+  const compact = events.map(event => {
+    if (event.action !== "incident") return event;
+    const {engine, motion, ...report} = event;
+    return report;
+  });
+  return JSON.stringify({events:compact});
+}
 function open() {
   database ??= new Promise((resolve, reject) => {
     const req = indexedDB.open("malaga-diagnostics", 2);
@@ -136,7 +149,7 @@ async function deliver(version) {
       // Reserve only the prefix that fits so a single urgent incident can
       // still be delivered near the end of the daily allowance.
       events = candidates.slice(0,20);
-      while (events.length && (body = JSON.stringify({events})).length > remaining) events.pop();
+      while (events.length && (body = encodeDelivery(events, remaining)).length > remaining) events.pop();
       if (!events.length) {
         let needed = body.length - remaining;
         for (const row of live) {
