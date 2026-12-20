@@ -1,3 +1,4 @@
+import {writePreference} from "./preferences.js";
 import {record, span} from "./diagnostics.js";
 import { setupLanguage } from "./tour-language.js";
 import { demoPoint } from "./guide-rules.js";
@@ -12,7 +13,7 @@ const gentleRise = [
 ];
 
 
-export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle, openMap }) {
+export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle, openMap, prepareMap }) {
   const byId = id => document.getElementById(id);
   const app = byId("app"), tour = byId("tour"), explore = byId("explore");
   const next = byId("intro-next"), locate = byId("tour-locate");
@@ -95,7 +96,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   function remind() {
     reminderAnimation?.cancel();
     locate.classList.add("needs-location");
-    byId("tour-position").textContent = "Choose Use my location to continue.";
+    byId("tour-position").textContent = "Choose Preview Apia to continue.";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     reminderAnimation = locate.animate({ backgroundColor: ["#fff", "#f9dce0", "#fff"] },
       { duration: 950, easing: "ease-in-out" });
@@ -180,7 +181,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     }
   }
 
-  async function finish() {
+  async function finish(direct = false) {
     byId("tour-map-error")?.remove();
     tour.hidden = true;
     app.dataset.intro = "map";
@@ -189,6 +190,11 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
       record("map","open","failed",{fault:"asset"});
       app.dataset.intro = "tour";
       tour.hidden = false;
+      if (direct) {
+        tour.querySelector(".tour-body").inert = false;
+        next.hidden = false;
+        showStep(steps.length - 1);
+      }
       const message = document.createElement("p");
       message.id = "tour-map-error";
       message.setAttribute("role","alert");
@@ -198,6 +204,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
       next.focus();
       return;
     }
+    writePreference("malaga-tour-complete", "yes");
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
     delete app.dataset.intro;
     explore.inert = nav.inert = false;
@@ -217,6 +224,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
       if (steps[step] === overview) stopReveal();
       const docking = steps[step] === overview ? dock() : null;
       await Promise.all([docking, slideTo(step + 1)]);
+      if (step === steps.length - 1) prepareMap();
       app.dataset.intro = steps[step] === overview ? "assembling" : "tour";
     }
     back.disabled = next.disabled = false;
@@ -249,7 +257,11 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     await slideTo(step - 1);
     back.disabled = next.disabled = false;
   };
-  app.addEventListener("welcome-finished", async () => {
+  app.addEventListener("welcome-finished", async event => {
+    if (event.detail?.direct) {
+      await finish(true);
+      return;
+    }
     next.disabled = true;
     locationShown = false;
     reminderAnimation?.cancel();

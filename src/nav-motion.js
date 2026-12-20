@@ -53,7 +53,7 @@ async function motion(node, frames, duration, delay = 0) {
   await animation.finished.catch(() => {});
 }
 
-export function setupNavMotion(openMap, populateMenu) {
+export function setupNavMotion(openMap, populateMenu, prepareMap) {
   const $ = id => document.getElementById(id);
   const app = $("app"), nav = $("nav");
   const title = app.querySelector(".header-wordmark");
@@ -77,7 +77,7 @@ export function setupNavMotion(openMap, populateMenu) {
   icons.slice(0, 3).forEach((svg, index) => {
     svg.closest("button").addEventListener("click", () => assemble(index, index === 2 ? petals : parts[index]));
   });
-  setupMenu(parts[3], populateMenu);
+  const showMenu = setupMenu(parts[3], populateMenu);
   async function revealTypesetter() {
     if (reduced.matches) return;
     const heading = title.parentElement;
@@ -101,5 +101,6 @@ export function setupNavMotion(openMap, populateMenu) {
     pieces.forEach(node => node.remove());
   }
 
-  setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle: revealTypesetter, openMap });
+  setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle: revealTypesetter, openMap, prepareMap });
+  return showMenu;
 }

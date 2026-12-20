@@ -52,8 +52,20 @@ export function showHistory(page) {
   page.insertAdjacentHTML("beforeend", `
     <section class="history-timeline" aria-label="Samoan history, earliest first">
       <ol class="history-events" role="list">${historyEvents.map(entry).join("")}</ol>
+      <div class="history-jump"><button type="button" hidden>${icon("prev",16)}<span>Topics</span></button></div>
     </section>`);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const topics = page.querySelector(".guide-sections");
+  const jump = page.querySelector(".history-jump button");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const cue = new IntersectionObserver(([entry]) => {
+    jump.hidden = entry.isIntersecting;
+  }, {root:page, rootMargin:"120px 0px 0px"});
+  cue.observe(topics);
+  jump.onclick = () => {
+    topics.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    page.scrollTo({top:0, behavior:reduced.matches ? "instant" : "smooth"});
+  };
+  if (reduced.matches) return () => cue.disconnect();
   const observer = new IntersectionObserver(changes => {
     for (const change of changes) {
       if (!change.isIntersecting) continue;
@@ -62,5 +74,5 @@ export function showHistory(page) {
     }
   }, { root: page });
   page.querySelectorAll(".history-date").forEach(date => observer.observe(date));
-  return () => observer.disconnect();
+  return () => { observer.disconnect(); cue.disconnect(); };
 }

@@ -16,6 +16,11 @@ const tracks = [...vocalTracks,
 ];
 const trackURL = index => import.meta.env.BASE_URL + "assets/radio/" + tracks[index].file;
 
+function mediaController() {
+  try { return navigator.serviceWorker?.controller; }
+  catch { return null; } // Storage can be unavailable in a private tab.
+}
+
 export function setupRadio(player, enabled) {
   const audio = new Audio();
   audio.hidden = true;
@@ -33,7 +38,7 @@ export function setupRadio(player, enabled) {
   let pulseDone = Promise.resolve();
   let releaseIntro;
   let index = 0, generation = 0, active = false, loading = false, unavailable = false;
-  let context, gain, timer, fadeFrame, clockFrame;
+  let context, gain, timer, fadeFrame, clockFrame, preloadController;
   warmAudioOutput(()=>enabled.checked || readPreference("malaga-nav-sound") !== "off");
 
   function sync() {
@@ -104,7 +109,7 @@ export function setupRadio(player, enabled) {
     sync();
   }
 
-  async function start({restart = false} = {}) {
+  async function start({restart = false, recovering = false} = {}) {
     if (!enabled.checked || active) return;
     const token = ++generation;
     const playback = welcomeSpan("radio","play");
@@ -113,7 +118,12 @@ export function setupRadio(player, enabled) {
     const track = tracks[index];
     const intro = !!releaseIntro;
     let cue, stalled = false;
-    const reload = unavailable || audio.getAttribute("src") !== trackURL(index);
+    // On the first visit Chrome can suspend a preloaded decoder and later
+    // resume its range requests through a newly installed offline worker.
+    // Open a fresh stream on the tap if the source changed hands. Keep the
+    // same Audio element, gesture and pulse deadline throughout.
+    const reload = unavailable || audio.getAttribute("src") !== trackURL(index) ||
+      (intro && (audio.error || preloadController !== mediaController()));
     loading = active = true;
     unavailable = false;
     retry.hidden = true;
@@ -122,6 +132,15 @@ export function setupRadio(player, enabled) {
 
     function fail(result, fault) {
       if (token !== generation) return;
+      if (intro && loading && !recovering && result !== "denied" && audio.error?.code === 2) {
+        // A controller can also take over between the tap and the cue.
+        // Limit recovery to one media read failure, never a blocked gesture.
+        record("radio","retry",result,{fault:"audio-network"});
+        unavailable = true;
+        stop();
+        void start({recovering:true});
+        return;
+      }
       if (loading) playback(result,{fault});
       else record("radio","play",result,{fault});
       unavailable = true;
@@ -226,7 +245,10 @@ export function setupRadio(player, enabled) {
     if (active) stop();
     index = 0;
     unavailable = false;
-    if (enabled.checked) audio.src = trackURL(0);
+    if (enabled.checked) {
+      preloadController = mediaController();
+      audio.src = trackURL(0);
+    }
     sync();
     return function playIntro(pulse) {
       if (!enabled.checked) return pulse;

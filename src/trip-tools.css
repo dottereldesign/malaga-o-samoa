@@ -1,0 +1,79 @@
+.trip-title {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.trip-title h2 { margin: 0; font-size: clamp(25px, 7vw, 31px); }
+.trip-title .guide-icon { width: 32px; height: 32px; }
+#page .trip-tool { gap: 14px; grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; overflow-wrap: anywhere; }
+.trip-tool .trip-overview:empty, .trip-undo:empty { display: none; }
+.trip-overview {
+  border-radius: 16px;
+  padding: 15px 16px;
+  color: #153f34;
+  background: #eef4ef;
+  font: 550 13px/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.trip-overview p { margin: 0 0 9px; font-weight: 600; }
+.trip-overview .budget-totals { padding: 0; gap: 8px; margin-bottom: 12px; }
+.trip-overview .budget-totals strong { font-size: clamp(16px, 4.6vw, 21px); color: #063f34; }
+.trip-meter { height: 6px; overflow: hidden; border-radius: 9px; background: #d5e4da; }
+.trip-meter i { display: block; height: 100%; border-radius: inherit; background: var(--emerald); }
+.budget-balance { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.budget-balance[data-over=true] { color: #992d16; }
+.trip-overview:has([data-over=true]) .trip-meter i { background: #ad482a; }
+.trip-tool .trip-editor form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.trip-tool .trip-editor label, .trip-editor .trip-actions { grid-column: 1 / -1; min-width: 0; }
+.trip-tool .trip-editor label:has([inputmode=decimal]) { grid-column: auto; align-content: end; }
+.trip-tool .trip-editor :is(input,select) { border-radius: 10px; min-height: 44px; max-width: 100%; }
+.trip-editor input[type=date] { appearance: none; }
+.trip-tool .trip-editor .trip-actions { gap: 8px; }
+.trip-editor .trip-actions .primary { flex: 1; }
+.trip-tool [role=status]:not(:empty), .trip-undo:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #fff3db;
+  color: #5c3616;
+  font: 500 14px/1.45 var(--sans);
+}
+.trip-tool [role=status] .secondary { background: white; }
+.trip-undo:not(:empty) { background: #eef4ef; color: #153f34; }
+.trip-undo button, .restore-preview button { min-height: 38px; text-decoration: underline; font-weight: 650; }
+.trip-tool .trip-records article { display: flex; align-items: center; gap: 0 12px; flex-wrap: wrap; padding: 9px 0; }
+.trip-tool .trip-records article > div:first-child { flex: 1 1 145px; min-width: 0; }
+.trip-tool .trip-records article > .trip-actions { margin-left: auto; gap: 0 8px; }
+.trip-tool .trip-records button { font-size: 13px; min-width: 43px; min-height: 44px; color: #006345; }
+.trip-tool .trip-records [data-remove] { color: #854324; }
+.trip-tool .trip-records .pack-check { min-height: 44px; cursor: pointer; font: 500 14px/1.45 var(--sans); }
+.trip-tool .trip-records .pack-check input { width: 22px; height: 22px; }
+.trip-tool .trip-day { margin-top: 5px; }
+.trip-tool .trip-records [data-planner-stop] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+}
+.trip-records [data-planner-stop] span { flex: 1; min-width: 0; }
+.trip-records [data-planner-stop] small { display: block; margin-top: 4px; font-weight: 450; color: var(--muted); }
+.trip-records [data-planner-stop] svg { color: #006345; }
+.trip-records article p { margin: 3px 0; font-size: 13px; }
+.restore-preview { font: 400 14px/1.5 var(--sans); overflow-wrap: anywhere; }
+.restore-preview article { background: #eef4ef; padding: 12px; margin-bottom: 10px; border-radius: 10px; }
+.restore-preview label, .restore-preview strong { display: block; font: 650 13px/1.45 var(--sans); color: #153f34; }
+.restore-preview article > div { margin-bottom: 9px; }
+.restore-preview select { width: 100%; min-height: 44px; margin-top: 4px; background: white; border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 16px; }
+.restore-preview summary { cursor: pointer; min-height: 40px; padding: 8px 0; font-weight: 600; }
+.restore-preview img { display: block; max-width: 100%; max-height: 100px; }
+.restore-preview details > div { padding: 6px 0; border-top: 1px solid var(--line); }

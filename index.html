@@ -63,7 +63,8 @@
   <body>
     <main id="app" data-intro="waiting">
       <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
-        <button id="open-character-sheet" type="button" aria-label="Character sheet" aria-haspopup="dialog" title="Character sheet"><span aria-hidden="true">CS</span></button>
+        <button id="open-character-sheet" type="button" aria-label="CS · Character sheet" aria-haspopup="dialog" title="Character sheet"><span aria-hidden="true">CS</span></button>
+        <button type="button" class="primary" id="open-guide" hidden>Open guide</button>
         <div class="loader-letterbox" aria-hidden="true"></div>
         <div class="loader-flag" aria-hidden="true" hidden>
           <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
@@ -109,7 +110,7 @@
           <div class="map-actions">
             <button id="toggle-map-tools" type="button" aria-label="Hide map design controls"></button>
             <button id="activity-filter" aria-haspopup="dialog" aria-label="Filter places" data-map-icon="filter"></button>
-            <button id="locate" title="Show demo location in Apia" aria-label="Show location" data-map-icon="locate"></button>
+            <button id="locate" title="Preview Apia" aria-label="Preview Apia" data-map-icon="locate"></button>
           </div>
           <div class="island-controls">
             <div id="islands" role="group" aria-label="Choose island">
@@ -120,7 +121,7 @@
         </div>
         <article id="card" inert aria-live="polite"></article>
       </section>
-      <section id="page" hidden></section>
+      <section id="page" tabindex="0" hidden></section>
       <section id="tour" aria-label="Guide introduction" hidden>
         <div class="tour-body">
           <div class="tour-pane">
@@ -170,10 +171,10 @@
                 </div>
                 <div class="map-tip" data-tip="location" hidden>
                   <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
-                  <span class="tip-caption" hidden>Tap here anytime to see your location on the map.</span>
+                  <span class="tip-caption" hidden>Tap here to return to the Apia preview.</span>
                 </div>
               </div>
-              <button class="secondary" id="tour-locate">Use my location</button>
+              <button class="secondary" id="tour-locate">Preview Apia</button>
               <span role="status" id="tour-position" class="visually-hidden"></span>
             </section>
           </div>
@@ -242,7 +243,7 @@
               <p>Current plan <strong>Free guide</strong></p>
               <button class="secondary" data-upgrade aria-expanded="false" aria-controls="membership-preview">Upgrade to membership</button>
               <div id="membership-preview" hidden>
-                <h4>Membership · $4.95 / month</h4>
+                <h4>Membership preview · $4.95 / month</h4>
                 <p data-member-summary></p>
               </div>
             </div>
@@ -254,6 +255,10 @@
             <label class="sound-row">
               <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
               <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
+            </label>
+            <label class="sound-row">
+              <span>Design previews<small>Show the character sheet and controls for styles, sounds and map effects.</small></span>
+              <input id="design-preview" type="checkbox" />
             </label>
             <div data-tone-picker></div>
             <div data-device-backup></div>

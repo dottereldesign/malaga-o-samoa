@@ -11,6 +11,9 @@
 .fx-row #fx-amount, .fx-row #fx-value { display: block; min-width: 0; width: 100%; padding: 0; border: 0; border-radius: 0; color: #182e24; background: transparent; font: 600 clamp(1.25rem,5vw,1.7rem)/1.35 var(--sans); font-variant-numeric: tabular-nums; overflow-x: auto; }
 .fx-row #fx-amount { appearance: textfield; }
 .fx-row #fx-amount::-webkit-inner-spin-button { appearance: none; }
+#fx-validation { display: block; margin-top: 10px; color: #912223; }
+#fx-retry { justify-self: start; }
+#fx-retry:disabled { cursor: default; opacity: .65; }
 .fx-picker { position: relative; display: flex; align-items: center; gap: 5px; padding: 5px 2px; font-weight: 700; }
 .fx-picker img { width: 23px; height: 23px; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #0001; }
 .fx-picker select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

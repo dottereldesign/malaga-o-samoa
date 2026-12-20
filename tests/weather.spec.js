@@ -268,16 +268,25 @@ test("corner weather follows the island without enabling animations or showing s
   expect(calls).toBe(1);
   await page.locator("#toggle-map-tools").click();
   await expect(badge.locator("strong")).toBeVisible();
+  const clearOfForecast=async label=>{
+    await expect(label).toBeInViewport();
+    await expect.poll(async()=>{
+      const b=await badge.boundingBox(), box=await label.boundingBox();
+      return b.x+b.width < box.x || b.y+b.height < box.y;
+    }).toBe(true);
+  };
+  // Opening a visible pin keeps the island in frame with the compact badge.
+  await page.locator('.placepin[title="Piula Cave Pool"]').click();
+  await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
+  await clearOfForecast(page.locator(".island-name span").filter({hasText:"Upolu"}));
+  // Search zooms in to the place. Its label replaces the off-screen island.
   await findPlace(page,"Lalomanu");
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
-  const label=page.locator(".island-name span").filter({hasText:"Upolu"}).first();
-  await expect.poll(async()=>{
-    const b=await badge.boundingBox(), island=await label.boundingBox();
-    return b.x+b.width < island.x || b.y+b.height < island.y;
-  }).toBe(true);
+  await clearOfForecast(page.locator(".map-label").filter({hasText:"Lalomanu"}));
   await page.locator("#islands button").first().click();
   await expect(badge).toHaveAttribute("aria-label",/Salelologa .*24°C/);
   await expect(badge.locator(".forecast-icon")).toHaveAttribute("data-symbol","rain");
+  await clearOfForecast(page.locator(".island-name span").filter({hasText:"Savaiʻi"}));
   await page.reload();
   await enterGuide(page);
   await expect(badge.locator("strong")).toHaveText("27°");

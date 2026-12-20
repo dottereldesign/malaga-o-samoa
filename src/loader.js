@@ -2,6 +2,7 @@ import {record} from "./diagnostics.js";
 import { flagPainter } from "./flag-paint.js";
 import {left, top, side, portraitSource, welcomeMasks, pulseSeconds, warmPulse} from "./portrait-light.js";
 import {welcomeSpan} from "./welcome-clock.js";
+import {readPreference} from "./preferences.js";
 
 // Each strip repeats exactly at its tile width so the loop has no visible seam.
 function strip(width, period, drawing, y = 813) {
@@ -154,21 +155,29 @@ export function startLoader(prepareRadio) {
   art.insertAdjacentHTML("beforeend", '<g fill="white">' + doubleGleam + '</g>');
   const portrait = loader.querySelector(".loader-portrait");
   const logo = loader.querySelector(".logo-start");
+  const directButton = loader.querySelector("#open-guide");
+  let tapGate;
   function waitForTap() {
+    tapGate = new AbortController();
+    const {signal} = tapGate;
     const pulse = prepareWarmPulse(logo);
     const playIntro = prepareRadio();
     logo.classList.add("awaiting-tap");
     logo.disabled = false;
     return new Promise(resolve => {
       const hintTimer = setTimeout(() => logo.classList.add("show-hint"),1000);
+      signal.addEventListener("abort", () => {
+        clearTimeout(hintTimer);
+        directButton.hidden = true;
+        logo.disabled = true;
+        logo.classList.remove("awaiting-tap","show-hint");
+      }, {once:true});
       logo.addEventListener("click", () => {
         tapped = welcomeSpan("welcome","continue-ready");
         record("welcome","logo-tap");
-        clearTimeout(hintTimer);
-        logo.disabled = true;
-        logo.classList.remove("awaiting-tap","show-hint");
+        tapGate.abort();
         resolve(playIntro(pulse()));
-      }, {once:true});
+      }, {once:true, signal});
     });
   }
   const headerPortrait = portrait.cloneNode(true);
@@ -178,12 +187,13 @@ export function startLoader(prepareRadio) {
   headerPortrait.querySelector("[clip-path]").setAttribute("clip-path", "url(#header-lenses)");
   headerPortrait.querySelector("#lens-art").removeAttribute("id");
   document.querySelector(".mast .header-portrait").replaceWith(headerPortrait);
-  async function close() {
+  async function close(direct) {
     if (loader.inert) return;
 
     loader.inert = true;
+    tapGate?.abort();
     start.disabled = true;
-    app.dispatchEvent(new Event("welcome-started"));
+    if (!direct) app.dispatchEvent(new Event("welcome-started"));
     painter.stop();
     const motions = [];
     function animate(element, frames, duration, easing = "ease-out") {
@@ -207,10 +217,11 @@ export function startLoader(prepareRadio) {
     for (const motion of motions) motion.cancel();
     loader.inert = false;
     app.querySelector("header").inert = false;
-    app.dispatchEvent(new Event("welcome-finished"));
+    app.dispatchEvent(new CustomEvent("welcome-finished", {detail:{direct}}));
 
   }
-  app.addEventListener("welcome-continue", close);
+  directButton.onclick = () => close(true);
+  app.addEventListener("welcome-continue", () => close(false));
   function begin(alreadyPainted = false) {
     loader.classList.remove("framing-flag");
     tour.hidden = false;
@@ -238,6 +249,7 @@ export function startLoader(prepareRadio) {
   function guideReady() {
     guideLoaded();
     ready = true;
+    directButton.hidden = !logo.classList.contains("awaiting-tap") || readPreference("malaga-tour-complete") !== "yes";
     revealStart();
   }
   function reopen(alreadyPainted) {

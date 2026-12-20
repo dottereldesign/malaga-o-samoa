@@ -1,6 +1,6 @@
 // One full-screen draw. The offline poster generator also uses this exact
 // renderer so the first frame and the reduced-motion view share a palette.
-export function createSea(canvas,images) {
+export async function createSea(canvas,images) {
   const gl=canvas.getContext("webgl", {
     antialias:false,alpha:false,depth:false,stencil:false,powerPreference:"low-power",
   });
@@ -133,6 +133,7 @@ export function createSea(canvas,images) {
       rgb=mix(rgb,bubbles,clamp(wash,0.,.95));
       gl_FragColor=vec4(rgb,1.);
     }`;
+  const parallel=gl.getExtension("KHR_parallel_shader_compile");
   const program=gl.createProgram();
   for (const [kind,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader=gl.createShader(kind);
@@ -142,6 +143,14 @@ export function createSea(canvas,images) {
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
+  gl.flush();
+  // The static sea is already visible. Let the driver finish linking while
+  // the map stays responsive. Querying LINK_STATUS immediately can block
+  // the first frame on a cold mobile GPU.
+  do {
+    await new Promise(requestAnimationFrame);
+    if (gl.isContextLost()) return null;
+  } while (parallel && gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR) === false);
   if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
     throw Error(gl.getAttachedShaders(program).map(s=>gl.getShaderInfoLog(s)).join("\n") + gl.getProgramInfoLog(program));
   }
@@ -157,7 +166,12 @@ export function createSea(canvas,images) {
   gl.enableVertexAttribArray(vertexId);
   gl.vertexAttribPointer(vertexId,2,gl.FLOAT,false,0,0);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-  images.forEach((image,index)=>{
+  for (const [index,image] of images.entries()) {
+    // Keep the large coastal field upload separate from both mipmap builds.
+    if (index===2) {
+      await new Promise(requestAnimationFrame);
+      if (gl.isContextLost()) return null;
+    }
     gl.activeTexture(gl.TEXTURE0+index);
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
@@ -170,7 +184,7 @@ export function createSea(canvas,images) {
       gl.generateMipmap(gl.TEXTURE_2D);
     }
     gl.uniform1i(gl.getUniformLocation(program,["spectrum","detail","coast"][index]),index);
-  });
+  }
   let previous, previousTuning;
   return function draw(look,frame,time,width,height,tuning=look.defaults ?? null){
     if(gl.isContextLost()) return false;

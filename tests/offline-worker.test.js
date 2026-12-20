@@ -17,7 +17,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   const portrait = "assets/character/master.svg";
   const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
-  let broken = cloud, holdFailure;
+  let broken = cloud, holdFailure, workerSource, rejectedWorker;
   const server = createServer(async (req, res) => {
     const relative = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     requests.push(relative);
@@ -28,33 +28,40 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
       return;
     }
     try {
-      const data = await readFile(path.join(dir, relative));
+      // Chromium can check for updates after a fetch in either tab. Offer a
+      // rejected build just once, then serve the incumbent until the next
+      // explicit attempt. A background retry cannot pick up the old fault
+      // after the fixture has already moved to the next one.
+      let data;
+      if (relative === "sw.js") {
+        data = rejectedWorker ?? workerSource;
+        rejectedWorker = undefined;
+      } else data = await readFile(path.join(dir, relative));
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Content-Type", relative.endsWith(".html") ? "text/html" : relative.endsWith(".js") ? "text/javascript" : "application/octet-stream");
       res.end(data);
     } catch { res.writeHead(404); res.end(); }
   });
   let browser;
-  async function release(label, quotaFailure = false) {
+  async function release(label, fault) {
     await writeFile(path.join(dir, "index.html"), `<title>${label}</title><script>
       navigator.serviceWorker.addEventListener("message", ({data}) => {
         if (data?.type === "offline-lifecycle") window.events.push(data);
       });
       window.events = [];
-      navigator.serviceWorker.register("sw.js");
+      window.workerRegistration = navigator.serviceWorker.register("sw.js");
     </script>`);
     await writeFile(path.join(dir, "app.js"), label);
     execFileSync(process.execPath, ["scripts/offline.mjs", dir]);
-    if (quotaFailure) {
-      const worker = path.join(dir,"sw.js");
-      await writeFile(worker,`
+    const source = await readFile(path.join(dir,"sw.js"), "utf8");
+    if (!fault) workerSource = source;
+    else rejectedWorker = fault === "quota" ? `
         const put = Cache.prototype.put;
         Cache.prototype.put = function(key,response) {
           if (String(key).includes("app.js?")) throw new DOMException("Test quota","QuotaExceededError");
           return put.call(this,key,response);
         };
-      ` + await readFile(worker,"utf8"));
-    }
+      ` + source : source;
   }
   try {
     await mkdir(path.dirname(path.join(dir,cloud)),{recursive:true});
@@ -139,10 +146,14 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     await page.evaluate(() => localStorage.setItem("malaga-saved",'["lalomanu"]'));
     const other = await context.newPage();
     await other.goto(url);
+    // Complete the navigation-triggered check against version one. A second
+    // check mid-test could otherwise install an unmodified copy of version two
+    // between the simulated network and quota failures.
+    await other.evaluate(async () => { await (await window.workerRegistration).update(); });
     const attempts = async () => (await Promise.all([page,other].map(p => p.evaluate(() =>
       window.events.map(e => [e.action,e.result,e.fault ?? null]))))).flat();
-    await release("two");
     broken = "app.js";
+    await release("two","asset");
     const updateState = (target = page) => target.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready;
       const result = new Promise(resolve => reg.addEventListener("updatefound", () => {
@@ -156,8 +167,8 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     });
     assert.equal(await updateState(),"redundant");
     assert.equal(await page.evaluate(()=>fetch("app.js").then(r=>r.text())),"one");
+    await release("two","quota");
     broken = null;
-    await release("two",true);
     assert.equal(await updateState(),"redundant");
     assert.equal((await query(other,"offline-health")).coreReady,true);
     assert.equal(await other.evaluate(()=>fetch("app.js").then(r=>r.text())),"one");

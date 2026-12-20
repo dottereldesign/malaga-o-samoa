@@ -8,7 +8,9 @@
 #app[data-map-style="studio"] .map-actions {
   right: 12px;
   bottom: 12px;
+  pointer-events: none;
 }
+#app[data-map-style="studio"]:not([data-intro]) .map-actions button { pointer-events: auto; }
 #app[data-map-style="studio"] :is(.map-actions button, .tip-control) {
   color: var(--pin-ink);
   background: var(--pin-paper);
@@ -32,12 +34,40 @@
   text-shadow: 0 1px 2px var(--island-halo), 0 2px 9px var(--island-halo);
 }
 #app[data-map-style="studio"] #map .map-label {
-  translate: -50% -100%;
+  translate: calc(-50% + var(--label-x, 0px)) calc(-100% + var(--label-y, 0px));
   background: #082e29 !important; border-color: #fff9 !important;
   border-radius: 8px !important; padding: 6px 10px !important;
 }
 #app[data-map-style="studio"] .leaflet-tooltip-top.map-label:before { border-top-color: #082e29; }
 #app[data-map-style="studio"] #map .leaflet-tooltip-top.map-label { margin-top: -14px; }
+
+/* The map canvas extends behind the card. Keep a long stay listing within
+   the visible part of the map and allow its links to scroll independently. */
+#map .service-popup .leaflet-popup-content {
+  max-width: min(292px, 100cqw - 62px);
+  max-height: min(330px, 100cqh - 100px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#explore[data-card-open] #map .service-popup .leaflet-popup-content {
+  max-height: clamp(70px, 100cqh - var(--sheet-height) - 100px, 330px);
+}
+
+/* A short leader keeps the true point visible if its sign would sit under
+   a control. Leaflet still owns the marker's geographic transform. */
+#map .pin-offset::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--leader-length);
+  height: 1px;
+  background: #23372c;
+  box-shadow: 0 0 1px 1px #fff7d98c;
+  transform-origin: left center;
+  transform: rotate(var(--leader-angle));
+  pointer-events: none;
+}
 
 @media (max-width:350px) {
   #app[data-map-style="studio"] .map-actions { right: 6px; }

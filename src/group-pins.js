@@ -1,7 +1,7 @@
 import { islandAtLongitude } from "./guide-rules.js";
 
 // Merge nearest neighbours in projected pixels so panning never reshuffles the groups.
-export function groupPins(map, pins) {
+export function groupPins(map, pins, capacity = Infinity) {
   const radius = map.getZoom() < 10 ? 66 : 44;
   const groups = pins.map((pin, order) => ({
     order,
@@ -13,7 +13,7 @@ export function groupPins(map, pins) {
   // invalidates rows that pointed at them, plus distances to the new centre.
   // Original pin order breaks exact-distance ties, including coincident pins.
   function consider(group, other) {
-    if (group.island !== other.island) return;
+    if (group.island !== other.island || group.pins.length + other.pins.length > capacity) return;
     const distance = group.center.distanceTo(other.center);
     if (distance < group.distance ||
         (distance === group.distance && group.neighbour && other.order < group.neighbour.order)) {

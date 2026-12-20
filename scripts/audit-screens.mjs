@@ -30,7 +30,8 @@ export async function auditGuideScreens(page, snapshot) {
   await page.route("https://open.er-api.com/**", route => route.fulfill({status:503,body:""}));
   await page.route("https://api.frankfurter.dev/**", route => route.fulfill({status:503,body:""}));
   await button("Currency").click();
-  await page.locator("#fx-status").filter({hasText:"No exchange rate available"}).waitFor();
+  await page.locator("#fx-status").filter({hasText:"Rate temporarily unavailable"}).waitFor();
+  await button("Retry").waitFor();
   await snapshot("Currency unavailable");
   await button("Language").click();
   await page.evaluate(() => {

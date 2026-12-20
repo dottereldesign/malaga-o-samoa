@@ -2,6 +2,57 @@ import {test,expect} from "@playwright/test";
 import {enterGuide} from "./support/guide.js";
 import {validEvent} from "../diagnostics/schema.js";
 
+test("stored inputs identify the screen at the tap, including after dialogs close", async ({page, request}) => {
+  test.setTimeout(60000);
+  await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
+  await page.route("https://open.er-api.com/**", route => route.abort());
+  await page.route("https://api.frankfurter.dev/**", route => route.abort());
+  await page.goto("./");
+  await enterGuide(page);
+  // A click is reported at the second frame. Keep adjacent inputs separate
+  // so the stored timeline can be compared directly with the audit journey.
+  const settle = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await settle();
+  const start = await page.evaluate(() => Date.now());
+  const expected = [];
+  async function tap(selector, screen) {
+    expected.push(screen);
+    await page.locator(selector).click();
+    await settle();
+  }
+  await tap("#settings", "map");
+  await tap("#dialog [data-close]", "settings");
+  await tap("#nav [data-tab=Handbook]", "map");
+  await tap("[data-section=Currency]", "handbook");
+  await tap("#nav [data-tab=Saved]", "currency");
+  await tap("#search", "saved");
+  await tap("#dialog [data-close]", "search");
+  await tap("#nav [data-tab=Map]", "saved");
+  await tap('#islands [data-island="Savaiʻi"]', "map");
+  await tap("#menu-button", "map");
+  await tap('#menu-sheet [data-tab="Trip Budget"]', "menu");
+  await tap("#nav [data-tab=Map]", "trip-tools");
+  await tap("#settings", "map");
+  await tap("[data-command-centre]", "settings");
+  await tap("[data-return]", "diagnostics");
+  await tap("[data-command-centre]", "settings");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dialog")).not.toBeVisible();
+  await tap("#settings", "map");
+  await tap("[data-command-centre]", "settings");
+  await page.locator("[data-report]").click();
+  const id = (await page.locator("[data-code]").textContent()).split(" · ").at(-1);
+  // The prioritised incident can arrive before the preceding queue batches.
+  await expect.poll(async () => {
+    const response = await request.get("./__diagnostics/v1/incidents/" + id);
+    if (!response.ok()) return [];
+    const {timeline} = await response.json();
+    if (!timeline.some(e => e.at >= start && e.action === "search" && e.screen === "search" && e.ms >= 0)) return [];
+    return timeline.filter(e => e.at >= start && e.action === "input").map(e => e.screen);
+  }, {timeout:25000}).toEqual(expected);
+});
+
 test("map measurements reach the local centre and the performance dashboard",async({page,request})=>{
   test.setTimeout(90000);
   const invalid=[],errors=[];
@@ -26,7 +77,7 @@ test("map measurements reach the local centre and the performance dashboard",asy
   await page.locator("#wave-density").fill("145");
   await page.locator(".wave-done").click();
   await page.locator("#locate").click();
-  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
   await page.locator("#atlas").hover();
   await page.mouse.wheel(0,-75);
   await page.waitForTimeout(6200);
@@ -122,11 +173,13 @@ test("pausing recording in another tab clears waiting incidents and updates the 
 
 test("queued incidents and a bounded loss count fit the remaining daily allowance", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("sou-radio-enabled","off"));
-  let observe = false;
   const deliveries = [];
+  // The startup timer can already be flushing when the centre opens. Reset
+  // the capture inside the same lock as the budget fixture, after that flush.
+  await page.exposeFunction("resetCapturedBatches", () => { deliveries.length = 0; });
   await page.route("**/__diagnostics/v1/events", route => {
     const events = route.request().postDataJSON().events;
-    if (observe) deliveries.push(...events);
+    deliveries.push(...events);
     return route.fulfill({json:{accepted:events.map(e=>e.id)}});
   });
   await page.goto("./");
@@ -134,7 +187,6 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
   await page.locator("#settings").click();
   await page.getByRole("button", {name:"Command centre"}).click();
   await expect(page.locator("[data-enabled]")).toBeEnabled();
-  observe = true;
   await page.evaluate(() => navigator.locks.request("malaga-diagnostic-delivery", () => new Promise((resolve,reject) => {
     const req = indexedDB.open("malaga-diagnostics", 2);
     req.onerror = () => reject(req.error);
@@ -148,7 +200,13 @@ test("queued incidents and a bounded loss count fit the remaining daily allowanc
       queue.clear();
       for (let i=0;i<208;i++) queue.put({id:crypto.randomUUID(),session,at:now-1000+i,
         screen:"map",action:"open",result:"ok",engine:"chromium",motion:"reduced",release:"local"});
-      tx.oncomplete = () => { db.close(); document.querySelector("[data-report]").click(); resolve(); };
+      tx.oncomplete = () => {
+        db.close();
+        window.resetCapturedBatches().then(() => {
+          document.querySelector("[data-report]").click();
+          resolve();
+        }, reject);
+      };
       tx.onabort = () => reject(tx.error);
     };
   })));

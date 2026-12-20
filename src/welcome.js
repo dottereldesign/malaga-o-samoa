@@ -3,9 +3,24 @@ import {startLoader} from "./loader.js";
 import {setupNavSounds} from "./nav-sounds.js";
 import {setupRadio} from "./sou-radio.js";
 import {installOfflineRecovery} from "./offline-health.js";
+import {readPreference, writePreference} from "./preferences.js";
 
 startDiagnostics();
 const settings = document.querySelector("#settings-template").content;
+// Keep the design workbench available on local previews. Public visitors can
+// explicitly bring it back without changing their saved appearance choices.
+const preview = settings.querySelector("#design-preview");
+const choice = readPreference("malaga-design-preview");
+preview.checked = choice == null ? ["localhost","127.0.0.1","[::1]"].includes(location.hostname) : choice === "on";
+function showDesignControls() {
+  document.documentElement.toggleAttribute("data-visitor", !preview.checked);
+}
+showDesignControls();
+preview.onchange = () => {
+  writePreference("malaga-design-preview", preview.checked ? "on" : "off");
+  showDesignControls();
+  window.dispatchEvent(new Event("malaga:design-preview"));
+};
 const prepareRadio = setupRadio(document.querySelector(".sou-radio"), settings.querySelector("#radio-enabled"));
 const guideReady = startLoader(prepareRadio);
 const characterButton = document.querySelector("#open-character-sheet");

@@ -21,7 +21,9 @@ test("keyboard traveller can search, save, reorder and return to a place at larg
     const box=page.getByRole("searchbox");
     await tabTo(page,box);
     await page.keyboard.type(place);
-    const result=page.locator("#results").getByRole("button",{name:new RegExp(place)});
+    const result=page.locator("#results").getByRole("button").first();
+    await expect(result).toHaveAccessibleName(new RegExp("^"+place));
+    await expect(result).toHaveAttribute("data-place", /.+/);
     await tabTo(page,result);
     await page.keyboard.press("Enter");
     const save=page.locator("#card").getByRole("button",{name:"Save",exact:true});
@@ -86,7 +88,7 @@ test.describe("camera interruption",()=>{
     const box=await page.locator("#atlas").boundingBox();
     const cx=box.x+box.width/2,cy=box.y+box.height/2;
     const cdp=await context.newCDPSession(page);
-    await page.getByRole("button",{name:/Show location/}).tap();
+    await page.getByRole("button",{name:/Preview Apia/}).tap();
     await page.waitForTimeout(200);
     for (const radius of [20,35,50,65]){
       await cdp.send("Input.dispatchTouchEvent",{

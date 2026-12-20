@@ -235,7 +235,9 @@ export function observe() {
   const invalidate=()=>{epoch++; since=performance.now();};
   for (const type of ["visibilitychange","freeze","resume"]) document.addEventListener(type,invalidate);
   for (const type of ["pagehide","pageshow","malaga:diagnostic-preference"]) window.addEventListener(type,invalidate);
-  document.addEventListener("click",event=>{
+  // Capture before the menu's document listener can dismiss the originating
+  // screen. The timing still ends at the second frame after the interaction.
+  window.addEventListener("click",event=>{
     if (!enabled || !event.isTrusted || document.hidden) return;
     const screen=diagnosticScreen(), start=performance.now(), version=epoch;
     const current=()=>enabled && version===epoch && !document.hidden;

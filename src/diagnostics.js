@@ -23,11 +23,16 @@ export function mapSnapshot() {
   return style ? {style,scene} : {};
 }
 export function diagnosticScreen() {
-  if (document.querySelector("#dialog[open] .stay-list")) return "directory";
-  if (document.querySelector(".command-centre")) return "diagnostics";
-  if (document.querySelector("#dialog[open] #membership-preview:not([hidden]), #dialog[open] [data-plan-summary]")) return "membership";
-  if (document.querySelector(".settings-content")?.isConnected) return "settings";
-  if (document.querySelector("#query")) return "search";
+  // The shared dialog keeps its contents mounted after close. They describe
+  // the foreground only while it is open. Avoid forcing a layout to check.
+  const dialog = document.getElementById("dialog");
+  if (dialog?.open) {
+    if (dialog.querySelector(".stay-list")) return "directory";
+    if (dialog.querySelector(".command-centre")) return "diagnostics";
+    if (dialog.querySelector("#membership-preview:not([hidden]), [data-plan-summary]")) return "membership";
+    if (dialog.querySelector(".settings-content")) return "settings";
+    if (dialog.querySelector("#query")) return "search";
+  }
   if (document.querySelector("#portrait-loader")) return "welcome";
   if (document.querySelector("#tour:not([hidden])")) return "onboarding";
   if (document.querySelector("#menu-sheet.open")) return "menu";

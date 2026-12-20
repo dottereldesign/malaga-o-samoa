@@ -18,6 +18,7 @@ function freePosition(origin, occupied) {
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const scatterLimit = 12;
 
 export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
   const displayed = L.layerGroup().addTo(map);
@@ -34,12 +35,14 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     for (const event of inputEvents) document.removeEventListener(event, cancelPendingGroup, true);
   });
 
-  function select(marker) {
+  function select(marker, focusing) {
     if (selected === marker && !revealed) return;
     selected = marker;
     if (revealed && revealed.marker !== marker) {
       revealed = undefined;
-      render();
+      // Direct focus immediately reveals the next marker. Avoid rebuilding
+      // the intermediate cluster layout only to discard it on that same tap.
+      if (!focusing) render();
     } else updateBadges();
   }
   function updateBadges() {
@@ -56,6 +59,7 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       return;
     }
     const bounds = L.latLngBounds(members.map(pin => pin.location));
+    revealed = undefined;
     const size = visibleSize();
     const padding = L.point(Math.min(90, size.x / 3), Math.min(100, size.y / 3));
     padding.y += map.getSize().y - size.y;
@@ -66,8 +70,20 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       scatter: true, focus: fromKeyboard,
     };
     map.closePopup();
-    map.setView(cameraCenter(bounds.getCenter(), zoom), zoom, { animate: !reducedMotion.matches });
+    // The weighted centre of a crowded badge keeps the busiest part in
+    // view even when the group's bounds include a distant outlier.
+    const center = members.length > scatterLimit ? origin : bounds.getCenter();
+    map.setView(cameraCenter(center, zoom), zoom, { animate: !reducedMotion.matches });
     if (current === zoom) render();
+  }
+
+  function scatter(marker, pin) {
+    if (!expanded?.scatter || !expanded.members.has(pin) || reducedMotion.matches) return;
+    const offset = map.project(expanded.origin).subtract(map.project(marker.getLatLng()));
+    marker.getElement().firstElementChild.animate([
+      { transform: `translate(${offset.x}px, ${offset.y}px) scale(.6)`, opacity: 0.45 },
+      { transform: "none", opacity: 1 },
+    ], { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)" });
   }
 
   function addBadge(group) {
@@ -108,6 +124,29 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       singles.set(focused, focused.location);
       occupied.push(map.project(focused.location));
     }
+    if (expanded) {
+      // Apia alone can hold more than 80 stays in one badge. Spread the
+      // nearest groups first, then fan out the chosen group on the next tap.
+      const members = [...expanded.members];
+      const spread = groupPins(map, members, members.length > scatterLimit ? scatterLimit : 1);
+      for (const group of spread) {
+        const origin = group.center;
+        const spot = freePosition(origin, occupied);
+        occupied.push(spot);
+        if (spot !== origin) {
+          L.polyline([map.unproject(origin), map.unproject(spot)], {
+            color: "#4e665a", weight: 1.5, opacity: 0.7, interactive: false,
+          }).addTo(leaders);
+        }
+        if (group.pins.length === 1) {
+          const pin = group.pins[0];
+          singles.set(pin, spot === origin ? pin.location : map.unproject(spot));
+        } else {
+          group.center = spot;
+          groups.push(group);
+        }
+      }
+    }
     const nextBadges = new Map();
     for (const group of groups) {
       const first = group.pins[0];
@@ -125,22 +164,11 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       } else {
         badge = addBadge(group);
       }
+      scatter(badge, first);
       nextBadges.set(first, badge);
     }
     for (const badge of activeBadges.values()) badges.removeLayer(badge);
     activeBadges = nextBadges;
-    for (const pin of expanded?.members || []) {
-      const origin = map.project(pin.location);
-      const spot = freePosition(origin, occupied);
-      const location = spot === origin ? pin.location : map.unproject(spot);
-      occupied.push(spot);
-      singles.set(pin, location);
-      if (spot !== origin) {
-        L.polyline([pin.location, location], {
-          color: "#4e665a", weight: 1.5, opacity: 0.7, interactive: false,
-        }).addTo(leaders);
-      }
-    }
 
     const wanted = new Set([...singles.keys()].map(pin => pin.marker));
     displayed.eachLayer(marker => { if (!wanted.has(marker)) displayed.removeLayer(marker); });
@@ -148,16 +176,14 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
       const marker = pin.marker;
       if (!marker.getLatLng().equals(location)) marker.setLatLng(location);
       displayed.addLayer(marker);
-      if (expanded?.scatter && expanded.members.has(pin) && !reducedMotion.matches) {
-        const offset = map.project(expanded.origin).subtract(map.project(location));
-        marker.getElement().firstElementChild.animate([
-          { transform: `translate(${offset.x}px, ${offset.y}px) scale(.6)`, opacity: 0.45 },
-          { transform: "none", opacity: 1 },
-        ], { duration: 340, easing: "cubic-bezier(.2,.75,.25,1)" });
-      }
+      scatter(marker, pin);
     }
     if (expanded) {
-      if (expanded.focus) expanded.members.values().next().value.marker.getElement().focus({ preventScroll: true });
+      if (expanded.focus) {
+        const pin = expanded.members.values().next().value;
+        const target = pin.marker.getElement() || activeBadges.get(pin)?.getElement();
+        target?.focus({ preventScroll: true });
+      }
       expanded.focus = expanded.scatter = false;
     }
     updateBadges();
@@ -199,8 +225,17 @@ export function mapClusters(map, waypoint, visibleSize, cameraCenter) {
     render();
   });
   function reveal(marker, zoom) {
+    cancelPendingGroup();
+    // A direct jump supersedes the current cluster expansion. Restore its
+    // geographic point before asking the camera to centre on this marker.
+    if (expanded) {
+      const pin = pins.find(pin => pin.marker === marker);
+      if (pin) marker.setLatLng(pin.location);
+      expanded = undefined;
+    }
     revealed = { marker, zoom };
     if (map.getZoom() === zoom) render();
   }
-  return { setMarkers, select, reveal, collapse, isExpanded: () => Boolean(expanded) };
+  const focusedElement = () => revealed?.marker.getElement();
+  return { setMarkers, select, reveal, collapse, focusedElement, isExpanded: () => Boolean(expanded) };
 }

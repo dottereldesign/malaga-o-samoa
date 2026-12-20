@@ -26,7 +26,7 @@ test("published timings preserve the existing sheet and add ten Golden Edge loop
 test("Golden Edge videos scrub, wrap and switch back to the original sheets", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
-  await page.getByRole("button", {name:"Character sheet", exact:true}).click();
+  await page.getByRole("button", {name:"CS · Character sheet", exact:true}).click();
   const sheet = page.locator("#character-sheet");
   const cards = sheet.locator("[data-study]");
   await expect(cards.first()).toContainText("211");
@@ -65,7 +65,7 @@ test("all 50 light studies animate around fixed black lenses and can be compared
   expect(new Set(glowStudies.map(s=>s.title)).size).toBe(50);
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("./");
-  await page.getByRole("button",{name:"Character sheet",exact:true}).click();
+  await page.getByRole("button",{name:"CS · Character sheet",exact:true}).click();
   const sheet=page.locator("#character-sheet");
   const cards=sheet.locator("[data-study]");
   await expect(cards).toHaveCount(260);
@@ -121,7 +121,7 @@ test("all 50 light studies animate around fixed black lenses and can be compared
 
 test("character sheet opens from the welcome portrait and returns to the same step", async ({page}) => {
   await page.goto("./");
-  const opener = page.getByRole("button", {name:"Character sheet", exact:true});
+  const opener = page.getByRole("button", {name:"CS · Character sheet", exact:true});
   const sheet = page.getByRole("dialog", {name:"Character sheet", exact:true});
   await expect(opener).toBeVisible();
 
@@ -141,7 +141,7 @@ test("character sheet opens from the welcome portrait and returns to the same st
 test("animation studies form two labelled columns within the phone viewport", async ({page}) => {
   await page.setViewportSize({width:360, height:740});
   await page.goto("./");
-  await page.getByRole("button", {name:"Character sheet", exact:true}).click();
+  await page.getByRole("button", {name:"CS · Character sheet", exact:true}).click();
   const sheet = page.getByRole("dialog", {name:"Character sheet", exact:true});
   const studies = sheet.locator("button[data-study]");
   await expect(studies.nth(2)).toBeVisible();

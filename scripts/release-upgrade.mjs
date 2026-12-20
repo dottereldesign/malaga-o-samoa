@@ -145,8 +145,8 @@ try {
   await expect(page.locator(".trip-records article")).toHaveCount(1);
   await openTool("Trip Budget");
   await page.getByLabel("Expense",{exact:true}).fill("Taxi");
-  await page.getByLabel("Planned (SAT)").fill("68.50");
-  await page.getByLabel("Spent (SAT)").fill("65");
+  await page.getByLabel(/Planned \((?:SAT|WST)\)/).fill("68.50");
+  await page.getByLabel(/Spent \((?:SAT|WST)\)/).fill("65");
   // Abort one genuine IndexedDB transaction between queueing the write and commit.
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
@@ -160,7 +160,7 @@ try {
   await expect(page.locator(".trip-tool")).toHaveJSProperty("inert",false);
   assert.equal((await snapshot(page)).tools["Trip Budget"].length,0);
   await page.getByRole("button",{name:"Add expense"}).click();
-  await expect(page.locator(".budget-totals")).toContainText("SAT 68.50");
+  await expect(page.locator(".budget-totals")).toContainText(/(?:SAT|WST) 68\.50/);
   const other = await context.newPage();
   await other.goto(url);
   await startWelcome(other,false);

@@ -8,22 +8,58 @@ import {frameReport} from "./map-metrics.js";
 // Reuse one context across map mounts. Only the active
 // layer can own the canvas. Removed layers leave no timer or listener.
 let renderer, owner, releaseTimer;
+async function waveField(name) {
+  const url=import.meta.env.BASE_URL+"assets/map-studio/ocean/"+name+".png";
+  if (typeof createImageBitmap==="function") {
+    const response=await fetch(url);
+    if (!response.ok) throw Error("texture");
+    const blob=await response.blob();
+    try {
+      // These are data channels, not display colours. Decode off the upload
+      // path and preserve all four channels, including independent alpha.
+      return await createImageBitmap(blob,{premultiplyAlpha:"none",colorSpaceConversion:"none"});
+    } catch {
+      // Some browsers support only a subset of ImageBitmap decode options.
+    }
+  }
+  const image=new Image();
+  image.src=url;
+  await image.decode();
+  return image;
+}
 async function prepare(entry) {
-  const images=await Promise.all(["spectrum","water-detail","coast-distance"].map(async name=>{
-    const image=new Image();
-    image.src=import.meta.env.BASE_URL+"assets/map-studio/ocean/"+name+".png";
-    await image.decode().catch(()=>{throw Error("texture");});
-    return image;
-  }));
+  const images=await Promise.all(["spectrum","water-detail","coast-distance"].map(waveField))
+    .catch(()=>{throw Error("texture");});
   const canvas=document.createElement("canvas");
   canvas.setAttribute("aria-hidden","true");
-  const draw=createSea(canvas,images);
+  let draw;
+  try {
+    draw=await createSea(canvas,images);
+  } finally {
+    for (const image of images) image.close?.();
+  }
   if(!draw) return null;
   canvas.addEventListener("webglcontextlost",()=>{
     canvas.remove();
     if(renderer===entry) renderer=null;
   },{once:true});
   return {canvas,draw};
+}
+
+// The welcome transition and the final tour screen can prepare the same
+// graphics resources the map will claim. Do not start a draw loop, attach
+// the canvas or retain an unused context if the user changes their mind.
+export async function warmSea() {
+  if (renderer || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const entry = renderer = {};
+  const context = await (entry.pending = prepare(entry)).catch(() => null);
+  if (renderer !== entry || owner) return;
+  if (!context) { renderer = null; return; }
+  releaseTimer = setTimeout(() => {
+    if (renderer !== entry || owner) return;
+    renderer = null;
+    context.canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+  }, 45000);
 }
 
 export function animateSea(map,layer,look) {
@@ -303,7 +339,7 @@ export function animateSea(map,layer,look) {
       return;
     }
     if(running) return;
-    if(!covered || !explore.hasAttribute("data-card-open")) updateCover();
+    if(covered && !explore.hasAttribute("data-card-open")) updateCover();
     running=true;
     loadStart=performance.now();
     if(!ready && active()) mapContext({renderer:"loading"});
@@ -332,10 +368,18 @@ export function animateSea(map,layer,look) {
   const observer=new MutationObserver(sync);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-intro"]});
   observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
-  const coverObserver=new MutationObserver(updateCover);
-  coverObserver.observe(explore,{attributes:true,attributeFilter:["data-card-open","data-tuning"]});
-  card.addEventListener("transitionend",updateCover);
-  map.on("resize",updateCover);
+  // Observe the actual sheet footprint after layout. Reading getAnimations()
+  // in the mutation callback forces a full layout in the Saved click handler.
+  const coverObserver=new ResizeObserver(updateCover);
+  coverObserver.observe(atlas);
+  coverObserver.observe(explore);
+  const tuningObserver=new MutationObserver(updateCover);
+  tuningObserver.observe(explore,{attributes:true,attributeFilter:["data-tuning"]});
+  function afterSlide(event){
+    if(event.target===card && event.propertyName==="transform") updateCover();
+  }
+  card.addEventListener("transitionend",afterSlide);
+  card.addEventListener("transitioncancel",afterSlide);
   document.addEventListener("visibilitychange",sync);
   motion.addEventListener("change",retune);
   settings.addEventListener("input",retune);
@@ -351,8 +395,9 @@ export function animateSea(map,layer,look) {
     map.off("zoomend",endZoom);
     observer.disconnect();
     coverObserver.disconnect();
-    card.removeEventListener("transitionend",updateCover);
-    map.off("resize",updateCover);
+    tuningObserver.disconnect();
+    card.removeEventListener("transitionend",afterSlide);
+    card.removeEventListener("transitioncancel",afterSlide);
     map.off("move resize",moved);
     map.off("moveend",settled);
     document.removeEventListener("visibilitychange",sync);

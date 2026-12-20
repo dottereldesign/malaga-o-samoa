@@ -133,8 +133,8 @@ test("locating the demo waypoint pulls back before arriving in Apia", async ({ p
     observer.observe(el, {attributes:true, attributeFilter:["style"]});
     return start;
   });
-  await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
-  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here", { timeout: 8000 });
+  await page.getByRole("button", { name: "Preview Apia" }).click();
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview", { timeout: 8000 });
   expect(await terrain.evaluate(el => performance.now() - Number(el.dataset.approachStart))).toBeGreaterThan(1200);
   expect(await terrain.evaluate(el => Number(el.dataset.minWidth))).toBeLessThan(startWidth);
   expect(await terrain.evaluate(el => el.offsetWidth)).toBeGreaterThan(startWidth);
@@ -233,7 +233,7 @@ test.describe("touch map controls", () => {
     await expect(page.locator(".map-actions svg")).toHaveCount(3);
     const filter = page.locator("#activity-filter"), locate = page.locator("#locate");
     await expect(filter).toHaveAccessibleName("Filter places");
-    await expect(locate).toHaveAccessibleName(/Show location/);
+    await expect(locate).toHaveAccessibleName(/Preview Apia/);
     expect((await locate.boundingBox()).width).toBe(44);
     const top = await filter.boundingBox(), bottom = await locate.boundingBox();
     expect(top.x).toBe(bottom.x);
@@ -536,8 +536,8 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: "Savaiʻi", exact: true }).click();
   await page.locator('.placepin[title="Salelologa Market"]').click();
   await expect(page.locator("#card h2")).toHaveText("Salelologa Market");
-  await page.getByRole("button", { name: "Show location · demo in Apia" }).click();
-  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
+  await page.getByRole("button", { name: "Preview Apia" }).click();
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
   await filter.click();
   await page.getByRole("button", { name: "All guide places" }).click();
   await expect.poll(() => mappedPlaces(page)).toBe(14);
@@ -666,10 +666,10 @@ test("free trip tools work offline and keep personal entries after a reload", as
   await expect(content.locator(".trip-records article")).toHaveCount(1);
   await open("Trip Budget");
   await content.getByLabel("Expense", {exact:true}).fill("Taxi");
-  await content.getByLabel("Planned (SAT)").fill("68.50");
-  await content.getByLabel("Spent (SAT)").fill("65");
+  await content.getByLabel("Planned (WST)").fill("68.50");
+  await content.getByLabel("Spent (WST)").fill("65");
   await content.getByRole("button", {name:"Add expense"}).click();
-  await expect(content.locator(".budget-totals")).toContainText("SAT 68.50");
+  await expect(content.locator(".budget-totals")).toContainText("WST 68.50");
   await open("Packing List");
   await content.getByLabel("Packing item").fill("Snorkel");
   await content.getByRole("button", {name:"Add item"}).click();
@@ -686,7 +686,7 @@ test("free trip tools work offline and keep personal entries after a reload", as
   await open("Travel & Accommodation");
   await expect(content.getByRole("link", {name:"Booking enquiries"})).toHaveCount(2);
   for (const island of ["Upolu", "Savaiʻi"]) {
-    await content.getByRole("button", {name:`Browse ${island} stays`}).click();
+    await content.getByRole("button", {name:`${island} ${stays.filter(stay => stay.island === island).length} stays`}).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.locator(".stay-detail")).toHaveCount(stays.filter(stay => stay.island === island).length);
     await dialog.getByRole("button", {name:"Close", exact:true}).click();
@@ -867,7 +867,7 @@ test.describe("Handbook tools", () => {
     await page.getByRole("button",{name:"Handbook",exact:true}).click();
     for (let i=0;i<2;i++) {
       await page.getByRole("button",{name:"Currency",exact:true}).click();
-      await expect(page.locator("#fx-status")).toContainText("No exchange rate available");
+      await expect(page.locator("#fx-status")).toContainText("Rate limit reached");
       await page.getByRole("button",{name:"Food",exact:true}).click();
     }
     expect(calls).toBe(1);
@@ -1037,7 +1037,7 @@ test("six-step onboarding docks the icons and opens the demo location in the gui
   await expect(page.locator("#tour-dot")).toBeHidden();
   await next.click();
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
-  const locate = page.getByRole("button", {name:"Use my location"});
+  const locate = page.getByRole("button", {name:"Preview Apia"});
   await expect(locate).toBeFocused();
   await expect(locate).toHaveCSS("border-top-color", "rgb(206, 17, 38)");
   await expect(page.getByLabel("Reminder style")).toHaveCount(0);
@@ -1061,8 +1061,8 @@ test("six-step onboarding docks the icons and opens the demo location in the gui
   await next.click();
   await expect(page.locator("#nav")).not.toHaveAttribute("inert", "");
   await expect(page.locator("#card")).toBeHidden();
-  await page.getByRole("button", {name:"Show location · demo in Apia"}).click();
-  await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
+  await page.getByRole("button", {name:"Preview Apia"}).click();
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
   const docked = await page.locator("#nav").boundingBox();
   expect(docked.y + docked.height).toBeCloseTo(page.viewportSize().height, 0);
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1213,7 +1213,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.click();
-  const locate = page.getByRole("button", {name:"Use my location"});
+  const locate = page.getByRole("button", {name:"Preview Apia"});
   await locate.scrollIntoViewIfNeeded();
   const beforeLocation = await locate.boundingBox();
   await locate.click();
@@ -1264,7 +1264,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await page.getByRole("button", {name: "Finished"}).click();
   await expect(page.locator("#tour")).toBeHidden();
   await expect(page.locator("#card")).toBeHidden();
-  await expect(page.getByRole("button", {name:"Show location · demo in Apia"})).toBeVisible();
+  await expect(page.getByRole("button", {name:"Preview Apia"})).toBeVisible();
 });
 
 test("onboarding tones match their previews and choosing a language plays one tick", async ({page}) => {
@@ -1402,7 +1402,7 @@ test("the location preview flies from the island overview to Apia", async ({ pag
   const scale = () => camera.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
   await expect(camera).toBeVisible();
   expect(await scale()).toBeLessThan(1.1);
-  await page.getByRole("button", {name:"Use my location"}).click();
+  await page.getByRole("button", {name:"Preview Apia"}).click();
   await expect.poll(scale, { intervals: [50] }).toBeGreaterThan(1.1);
   expect(await scale()).toBeLessThan(2);
   await expect.poll(scale).toBe(2);

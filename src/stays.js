@@ -1,6 +1,7 @@
 import { normalizeSearch } from "./guide-rules.js";
 import { isRecording, record, span } from "./diagnostics.js";
 import stays from "./stays.json";
+export { stays };
 
 export const featuredStays = stays.filter(stay => stay.featured);
 export const staysOn = island => stays.filter(stay => stay.island === island);
@@ -33,10 +34,14 @@ function formatReviewDate(iso) {
   return dateFormat.format(new Date(iso + "T00:00:00Z"));
 }
 
-export function stayDetail(stay) {
+const contactable = stay => Boolean(stay.phone || stay.email || stay.booking || stay.website);
+
+export function stayDetail(stay, linkMap = false) {
   const row = document.createElement("article");
   row.className = "stay-detail";
-  row.append(element("h3", stay.name));
+  const title = element("h3", stay.name);
+  title.translate = false;
+  row.append(title);
   if (stay.address) row.append(element("p", stay.address));
   if (stay.rates) {
     const { rates, currency = "WST", basis = "" } = stay;
@@ -52,53 +57,88 @@ export function stayDetail(stay) {
     }
     if (rates.length > 1) row.append(element("small",
       `${rates.length} published options · ${currency} ${Math.min(...rates)}–${Math.max(...rates)}`));
-  } else row.append(element("small", "Contact the property for rates."));
+  } else row.append(element("small", contactable(stay) ? "Contact the property for rates." : "No published rates."));
   const links = document.createElement("div");
+  if (linkMap && stay.xy) {
+    const show = element("button", "Show on map");
+    show.type = "button";
+    show.dataset.stay = stays.indexOf(stay);
+    links.append(show);
+  }
   if (stay.phone) {
     const phone = element("a", stay.phone);
     phone.href = "tel:" + stay.phone.replaceAll(" ", "");
     links.append(phone);
   }
+  if (stay.email) {
+    const email = element("a", stay.email);
+    email.href = "mailto:" + stay.email;
+    email.translate = false;
+    links.append(email);
+  }
   if (stay.booking) links.append(sourceLink(stay.booking, "Booking enquiries"));
   if (stay.website && stay.website !== stay.rateSource && stay.website !== stay.source)
     links.append(sourceLink(stay.website, "Property website"));
-  if (stay.source !== stay.rateSource) links.append(sourceLink(stay.source,
-    stay.source.includes("openstreetmap.org/") ? "Map listing" : "Property listing"));
-  if (stay.rateSource) links.append(sourceLink(stay.rateSource, "View published rates"));
+  if (stay.listing) links.append(sourceLink(stay.listing, "Property listing"));
+  if (stay.source !== stay.rateSource && stay.source !== stay.booking) links.append(sourceLink(stay.source,
+    stay.source.includes("openstreetmap.org/") ? "View map listing" : "Property listing"));
+  if (stay.rateSource && stay.rateSource !== stay.booking) links.append(sourceLink(stay.rateSource, "View published rates"));
   row.append(links);
   return row;
 }
 
-export function fillStayDirectory(container, island) {
+export function fillStayDirectory(container, island, initial = "") {
   const rendered = span("directory","render");
-  const stays = staysOn(island);
+  const listings = staysOn(island);
   const search = document.createElement("input");
   search.type = "search";
   search.placeholder = "Search stays by name";
   search.setAttribute("aria-label", search.placeholder);
   const list = document.createElement("div");
-  const rows = stays.map(stay => ({name: normalizeSearch(stay.name), node: stayDetail(stay)}));
+  const rows = listings.map(stay => ({name: normalizeSearch(stay.name), node: stayDetail(stay, true), stay}));
+  const options = document.createElement("div");
+  options.className = "stay-filters";
+  const count = element("output", "");
+  const flags = new Set();
+  for (const [key, label] of [["rates", "Published rates"], ["contact", "Direct contact"]]) {
+    const button = element("button", label);
+    button.type = "button";
+    button.setAttribute("aria-pressed","false");
+    button.onclick = () => {
+      if (!flags.delete(key)) flags.add(key);
+      button.setAttribute("aria-pressed", String(flags.has(key)));
+      filter();
+    };
+    options.append(button);
+  }
+  options.append(count);
   const empty = element("p", "No stays match this name.");
   list.append(...rows.map(row => row.node));
-  container.append(search, list);
+  container.append(search, options, list);
+  count.value = rows.length + " / " + rows.length;
   rendered();
 
   let filterTimer, slowest = 0;
-  search.addEventListener("input", () => {
+  function filter() {
     const start = isRecording() ? performance.now() : null;
     const needle = normalizeSearch(search.value);
     // Walk backwards so the next matching sibling is always known. Leave
     // retained rows in place and keep the original order when clearing.
-    let next = null;
+    let next = null, visible = 0;
     for (let i = rows.length - 1; i >= 0; i--) {
-      const {name, node} = rows[i];
-      if (name.includes(needle)) {
+      const {name, node, stay} = rows[i];
+      if (name.includes(needle) && (!flags.has("rates") || stay.rates) && (!flags.has("contact") || contactable(stay))) {
         if (!node.parentNode) list.insertBefore(node, next);
         next = node;
+        visible++;
       } else if (node.parentNode) node.remove();
     }
+    count.value = visible + " / " + rows.length;
     if (next) empty.remove();
-    else if (!empty.parentNode) list.append(empty);
+    else {
+      empty.textContent = flags.size ? "No stays match these filters." : "No stays match this name.";
+      if (!empty.parentNode) list.append(empty);
+    }
 
     // Report one worst synchronous update per typing burst, without query
     // text, result names or a stream of individual keystrokes.
@@ -110,8 +150,13 @@ export function fillStayDirectory(container, island) {
         slowest = 0;
       }, 400);
     }
-  });
+  }
+  search.addEventListener("input", filter);
+  if (initial) {
+    search.value = initial;
+    filter();
+  }
   list.addEventListener("click", event => {
-    if (event.target.closest("a")) record("directory", "select");
+    if (event.target.closest("a,button")) record("directory", "select");
   });
 }

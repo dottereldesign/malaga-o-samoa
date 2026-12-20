@@ -7,13 +7,15 @@ import bounds from "./bounds.json";
 import { places } from "./content.js";
 import { demoPoint } from "./guide-rules.js";
 import { mapClusters } from "./map-clusters.js";
+import { setupSignLayout } from "./map-sign-layout.js";
 import { studioOceanLayer } from "./studio-oceans.js";
 import {ProjectedImage} from "./projected-image.js";
 import {setupWeather} from "./map-weather.js";
 import {setupCamera,flyToWaypoint} from "./map-camera.js";
 import { studioMarker } from "./studio-markers.js";
 
-export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
+export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance, onPopupChange) {
+  let measuring = false;
   // Leaflet checks the destination against maxBounds before it emits any
   // zoom events. Use the destination scale for the canvas padding too.
   const GuideMap = L.Map.extend({
@@ -27,6 +29,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     setZoomAround(anchor, zoom, options) {
       updateLimits(Math.max(this.getMinZoom(),Math.min(zoom,this.getMaxZoom())));
       return L.Map.prototype.setZoomAround.call(this,anchor,zoom,options);
+    },
+    panInsideBounds(bounds, options) {
+      if (measuring) return this;
+      return L.Map.prototype.panInsideBounds.call(this, bounds, options);
     },
   });
   const map = new GuideMap("map", {
@@ -43,6 +49,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   });
   monitorCamera(map);
   const frame = document.getElementById("atlas");
+  const card = document.getElementById("card");
   function visibleSize() {
     return L.point(frame.clientWidth, frame.clientHeight);
   }
@@ -173,6 +180,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     L.marker(point, {
       interactive: false,
       keyboard: false,
+      // Labels have reserved space. Draw them over any connecting lines.
+      zIndexOffset: 1500,
       icon: L.divIcon({
         className: "island-name",
         html: `<span>${name.replace("ʻ", '<b class="island-mark">ʻ</b>')}</span>`,
@@ -181,7 +190,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       }),
     }).addTo(map);
   }
-  const waypointLabel = "You are here";
+  const waypointLabel = "Apia preview";
   const waypoint = L.marker(demoPoint, {
     title: waypointLabel,
     alt: waypointLabel,
@@ -190,15 +199,20 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     icon: L.divIcon({ className: "demo-waypoint", iconSize: [44, 44], iconAnchor: [22, 22] }),
   }).addTo(map);
   function setWaypoint(point) {
-    waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(waypointLabel);
+    const label = point ? "You are here" : waypointLabel;
+    waypoint.options.title = waypoint.options.alt = label;
+    const icon = waypoint.getElement();
+    if (icon) icon.title = label;
+    waypoint.setLatLng(point || demoPoint).closePopup().bindPopup(label);
     const control = document.getElementById("locate");
-    control.title = point ? "Show my location" : "Show demo location in Apia";
-    control.setAttribute("aria-label", point ? "Show location · your location" : "Show location · demo in Apia");
+    control.title = point ? "Show my location" : "Preview Apia";
+    control.setAttribute("aria-label", point ? "Show location · your location" : "Preview Apia");
   }
   function locate() {
     if (locatingFlight || afterZoom === locate) return;
     beginExploring();
     if (zooming) {
+      requestPopup("waypoint");
       afterZoom = locate;
       return;
     }
@@ -218,6 +232,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       waypoint.openPopup();
       return;
     }
+    requestPopup("waypoint");
     locatingFlight = flyToWaypoint(map, target, size.y, () => {
       locatingFlight = undefined;
       waypoint.openPopup();
@@ -226,6 +241,39 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   const markers = new Map();
   const services = new Map();
   const clusters = mapClusters(map, waypoint, visibleSize, cameraCenter);
+  setupSignLayout(map, frame, clusters.focusedElement);
+  // A tall property listing can overlap the forecast on a small phone.
+  // Put it above the controls while keeping the marker at its true point.
+  const popupPane = map.createPane("servicePopup", map.getContainer());
+  popupPane.classList.add("leaflet-popup-pane");
+  let servicePopup, pendingPopup = "";
+  // Search and Locate resolve after a camera flight. Keep the intended
+  // popup on the same history step as the action that requested it.
+  const popupId = () => pendingPopup || servicePopup?.options.serviceId || (waypoint.isPopupOpen() ? "waypoint" : "");
+  function requestPopup(id) {
+    if (pendingPopup === id) return;
+    pendingPopup = id;
+    onPopupChange();
+  }
+  function dismissPopup() {
+    if (pendingPopup) cancelQueuedPan();
+    map.closePopup();
+  }
+  const positionPopup = () =>
+    L.DomUtil.setPosition(popupPane, L.DomUtil.getPosition(map.getPane("mapPane")));
+  map.on("popupopen", ({popup}) => {
+    pendingPopup = "";
+    onPopupChange();
+    if (popup.options.pane !== "servicePopup") return;
+    servicePopup = popup;
+    positionPopup();
+    map.on("move", positionPopup);
+  });
+  map.on("popupclose", () => {
+    servicePopup = undefined;
+    map.off("move", positionPopup);
+    onPopupChange();
+  });
   let guideServiceIcon = "";
   function pinIcon(glyph, extraClass = "") {
     return L.divIcon({
@@ -269,7 +317,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       [-13.425, -172.17],
     ],
   };
-  let fittedSize, fittedFrameHeight, framedIsland, exploredCenter;
+  let fittedSize, fittedFrameHeight, fittedCardHeight, framedIsland, exploredCenter;
   let exploring = false;
   const wholeGuide = L.latLngBounds(extents.Upolu).extend(L.latLngBounds(extents.Savaiʻi));
   const projectedSize = map.project(wholeGuide.getSouthEast(),0)
@@ -306,7 +354,7 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     return map.containerPointToLatLng(visibleSize().divideBy(2));
   }
   function recordView() {
-    if ((!exploring && !clusters.isExpanded()) || !fittedSize || frame.parentElement.hidden) return;
+    if (measuring || (!exploring && !clusters.isExpanded()) || !fittedSize || frame.parentElement.hidden) return;
     // ResizeObserver keeps the fitted viewport up to date. Reading the DOM
     // here would force layout while Leaflet is still positioning the pins.
     exploredCenter = map.containerPointToLatLng([fittedSize.x/2,fittedFrameHeight/2]);
@@ -346,8 +394,10 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     if (afterCrossing) map.off("moveend", afterCrossing);
     afterCrossing = undefined;
     cancelLocation();
+    requestPopup("");
   }
   function cancelLocation() {
+    if (pendingPopup === "waypoint") requestPopup("");
     if (afterZoom === locate) afterZoom = undefined;
     if (locatingFlight) {
       const cancel = locatingFlight;
@@ -374,9 +424,18 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     container.addEventListener(event, beginExploring, { capture: true, passive: true });
   }
   function measureFrame() {
-    map.invalidateSize({ pan: false });
+    // invalidateSize emits moveend with the new canvas but the old camera.
+    // Applying the previous bounds at that moment starts an asynchronous
+    // correction that can drag the newly fitted island back under the card.
+    measuring = true;
+    try {
+      map.invalidateSize({ pan: false });
+    } finally {
+      measuring = false;
+    }
     fittedSize = map.getSize();
     fittedFrameHeight = frame.clientHeight;
+    fittedCardHeight = card.offsetHeight;
     updateScale();
     const overlap = fittedSize.y - fittedFrameHeight;
     return overlap;
@@ -428,9 +487,20 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       map.setView(cameraCenter(destination, zoom), zoom, { animate: false });
     }
   }
+  // Revealing a hidden tab invalidates style for the whole map. Reuse the
+  // last measured viewport for the immediate Saved/search flight unless the
+  // window changed. ResizeObserver still checks the rendered size on return.
+  let resized = false;
+  const markResized = () => { resized = true; };
+  window.addEventListener("resize", markResized);
+  map.once("unload", () => window.removeEventListener("resize", markResized));
+  function resume(island) {
+    if (resized || !fittedSize) fitOnResize(island);
+  }
   function fitOnResize(island) {
     const { clientWidth, clientHeight } = map.getContainer();
     if (!clientWidth || !clientHeight) return;
+    resized = false;
     if (clientWidth === fittedSize?.x && clientHeight === fittedSize?.y) {
       if (fittedFrameHeight === frame.clientHeight) return;
       fittedFrameHeight = frame.clientHeight;
@@ -443,7 +513,12 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       const center = exploredCenter || visibleCenter();
       measureFrame();
       const zoom = Math.max(map.getZoom(),map.getMinZoom());
-      map.setView(cameraCenter(center, zoom), zoom, { animate: false });
+      map.setView(cameraCenter(center, zoom), zoom, { animate: false, reset: true });
+      // Preserve the geographic anchor across repeated odd-pixel rotations.
+      exploredCenter = center;
+      // Width and available reading space changed. Re-check the close
+      // button against the new viewport, not the old portrait dimensions.
+      servicePopup?.update();
       return;
     }
     fit(island);
@@ -456,17 +531,25 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     },
   });
   let lastSelection, lastGlyph = "";
-  function select(p) {
+  function select(p, focusing = false) {
     const opening = p && !lastSelection;
-    const changed = lastGlyph !== guideServiceIcon ? places
+    const iconChanged = lastGlyph !== guideServiceIcon;
+    const changed = iconChanged ? places
       : lastSelection === p ? [] : [lastSelection, p].filter(Boolean);
     lastSelection = p;
     lastGlyph = guideServiceIcon;
     for (const place of changed) {
       const m = markers.get(place.id);
-      m.unbindTooltip()
-        .setIcon(pinIcon(guideServiceIcon || place.type, place === p ? "chosen" : ""))
-        .setZIndexOffset(place === p ? 100 : 0);
+      m.unbindTooltip();
+      if (iconChanged) {
+        m.setIcon(pinIcon(guideServiceIcon || place.type, place === p ? "chosen" : ""));
+      } else {
+        // A selection changes the gold rim, not the artwork. Keep the
+        // existing image and keyboard focus, including on clustered pins.
+        m.options.icon.options.className = place === p ? "placepin chosen" : "placepin";
+        m.getElement()?.classList.toggle("chosen", place === p);
+      }
+      m.setZIndexOffset(place === p ? (focusing ? 1000 : 100) : 0);
       if (place === p)
         m.bindTooltip(new PlaceLabel({
           permanent: true,
@@ -475,8 +558,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
           className: "leaflet-tooltip-top map-label",
         },m).setContent(place.id === "apia" ? "Apia" : place.name)).openTooltip();
     }
-    clusters.select(p && markers.get(p.id));
-    if (opening && !zooming && !locatingFlight && map.getZoom() > map.getMinZoom()+.001) {
+    clusters.select(p && markers.get(p.id), focusing);
+    if (opening && !focusing && !zooming && !locatingFlight && map.getZoom() > map.getMinZoom()+.001) {
       // Keep the traveller's framing unless the new sheet covers the pin.
       const point = map.latLngToContainerPoint(p.xy);
       const height = visibleSize().y;
@@ -488,30 +571,49 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       }
     }
   }
-  function focusPlace(place, fitted=false) {
-    record("map","saved-focus");
+  function focusMarker(marker, fitted, popup) {
     beginExploring();
+    if (popup) requestPopup(popup);
     if (zooming) {
-      afterZoom = () => focusPlace(place);
+      afterZoom = () => focusMarker(marker, false, popup);
       return;
     }
+    map._stop();
     map.closePopup();
-    clusters.collapse();
     const zoom = map.getMaxZoom();
-    const marker = markers.get(place.id);
     clusters.reveal(marker, zoom);
-    marker.setZIndexOffset(1000);
-    map.setView(cameraCenter(place.xy, zoom, fitted ? fittedFrameHeight : undefined), zoom, {
+    if (marker.options.zIndexOffset !== 1000) marker.setZIndexOffset(1000);
+    if (popup) {
+      afterCrossing = () => {
+        cancelArrival();
+        if (map.hasLayer(marker) && !frame.parentElement.hidden) marker.openPopup();
+      };
+      map.on("moveend", afterCrossing);
+    }
+    // A newly opened card occupies one fixed grid track. Its height was
+    // measured with the viewport, before revealing a hidden map invalidated
+    // layout. Don't force a full layout just to centre the first flight.
+    const height = fitted ? fittedFrameHeight : fittedSize?.y - fittedCardHeight;
+    map.setView(cameraCenter(marker.getLatLng(), zoom, height || undefined), zoom, {
       animate: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       pan: { duration: 0.55 },
     });
+  }
+  function focusPlace(place, fitted = false, source = "saved") {
+    if (source === "saved") record("map","saved-focus");
+    focusMarker(markers.get(place.id), fitted, false);
+  }
+  function focusService(id) {
+    const marker = services.get(id);
+    if (marker) focusMarker(marker, false, id);
   }
   function filter(matches, points = [], serviceGlyph = "") {
     guideServiceIcon = serviceGlyph;
     services.clear();
     const filtered = places.filter(matches).map(place => markers.get(place.id));
     for (const [id, category, name, lat, lon, stay] of points) {
-      const popup = () => {
+      const popup = pin => {
+        pin.getPopup().options.autoPanPaddingBottomRight = [8, map.getSize().y - frame.clientHeight + 58];
         const detail = stay ? stayDetail(stay) : document.createElement("div");
         if (!stay) {
           const title = document.createElement("strong");
@@ -528,11 +630,11 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       const marker = L.marker([lat, lon], {
         title: name, alt: name,
         icon: pinIcon(category, "service-pin"),
-      }).bindPopup(popup);
-      services.set(marker,category);
+      }).bindPopup(popup, { className: "service-popup", pane: "servicePopup", serviceId: id });
+      services.set(id, marker);
       filtered.push(marker);
     }
     clusters.setMarkers(filtered);
   }
-  return { fit, fitOnResize, select, focusPlace, filter, locate, cancelLocation, setWaypoint, prepareTerrain, releaseTerrain };
+  return { fit, resume, fitOnResize, select, focusPlace, focusService, filter, locate, cancelLocation, setWaypoint, popupId, dismissPopup, prepareTerrain, releaseTerrain };
 }

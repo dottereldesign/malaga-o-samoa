@@ -19,6 +19,14 @@
   color: #000;
   font-family: var(--sans);
 }
+#app[data-intro="waiting"] #tour:has(#intro-next[hidden]) { pointer-events: none; visibility: hidden; }
+#open-guide:not([hidden]) {
+  position: absolute; z-index: 5;
+  bottom: max(7cqh, env(safe-area-inset-bottom), 14px);
+  border-radius: 32px; min-width: 142px; min-height: 46px;
+}
+:root[data-visitor] :is(#open-character-sheet,.tour-styles,.language-hover-preview,
+  [data-tone-picker],.plan-selector,#toggle-map-tools,.weather-open,.wave-open) { display: none !important; }
 #open-character-sheet {
   position: absolute;
   top: max(5px, env(safe-area-inset-top));

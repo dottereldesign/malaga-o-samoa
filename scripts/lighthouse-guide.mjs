@@ -105,7 +105,7 @@ try {
         await page.locator(["#tour-language","#tour-navigation","#tour-location","#tour-places","#tour-membership"][index]).waitFor();
         if (index === 1) await page.locator('.tour-rows li:last-child[data-reveal="ready"]').waitFor({timeout:60000});
         await snapshot(name);
-        if (index === 2) await button("Use my location").click();
+        if (index === 2) await button("Preview Apia").click();
         await page.locator("#intro-next").click();
       }
       await button("Filter places").waitFor();
@@ -148,7 +148,7 @@ try {
       await button("Menu").click();
       await snapshot("Menu");
       await button("Travel & Accommodation").click();
-      await button("Browse Upolu stays").click();
+      await page.locator('#page [data-stays="Upolu"]').click();
       await span("Search accommodation",async () => {
         await page.getByRole("searchbox",{name:"Search stays by name"}).fill("zz-no-match");
         await page.getByText("No stays match this name.").waitFor();

@@ -49,6 +49,7 @@ export function setupMenu(strips, populateMenu) {
     button.setAttribute("aria-label", open ? "Close menu" : "Menu");
     morph(open);
     if (open) panel.querySelector("[data-tab]").focus({preventScroll:true});
+    else if (panel.contains(document.activeElement)) button.focus({preventScroll:true});
   }
   button.addEventListener("click", () => show(panel.inert));
   document.addEventListener("click", event => {
@@ -64,4 +65,5 @@ export function setupMenu(strips, populateMenu) {
   document.addEventListener("focusin", event => {
     if (!panel.inert && !panel.contains(event.target) && !button.contains(event.target)) show(false);
   });
+  return show;
 }

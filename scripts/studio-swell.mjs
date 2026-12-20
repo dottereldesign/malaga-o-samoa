@@ -25,7 +25,7 @@ try {
         const img=new Image(); img.src=url; await img.decode(); return img;
       }));
       window.surface=document.createElement("canvas");
-      window.draw=createSea(surface,imgs);
+      window.draw=await createSea(surface,imgs);
     },fields);
     for(const look of waveLooks){
       const [still,preview,offshore]=await page.evaluate(preset=>{

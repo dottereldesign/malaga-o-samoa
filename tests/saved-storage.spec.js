@@ -112,7 +112,7 @@ test("aborting a budget transaction keeps the draft and one retry commits it exa
   await openBudget();
   const expense = page.getByLabel("Expense",{exact:true});
   await expense.fill("Bus to ferry");
-  await page.getByLabel("Planned (SAT)").fill("12.50");
+  await page.getByLabel("Planned (WST)").fill("12.50");
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(...args) {
@@ -135,5 +135,5 @@ test("aborting a budget transaction keeps the draft and one retry commits it exa
   await enterGuide(page);
   await openBudget();
   await expect(page.locator(".trip-records article")).toHaveCount(1);
-  await expect(page.locator(".budget-totals")).toContainText("SAT 12.50");
+  await expect(page.locator(".budget-totals")).toContainText("WST 12.50");
 });

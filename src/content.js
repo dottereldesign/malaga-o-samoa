@@ -9,7 +9,7 @@ export const sources = {
   islands: tourism + "discover/the-islands-of-samoa/",
   history: "https://nzhistory.govt.nz/politics/samoa/black-saturday",
   independence:
-    "https://home.nps.gov/npsa/learn/historyculture/history-and-the-islands-of-samoa.htm",
+    "https://www.nps.gov/npsa/learn/historyculture/history-and-the-islands-of-samoa.htm",
   fale: tourism + "samoa-travel-blog/your-guide-to-samoan-fales/",
 };
 // Approximate visitor-area pins, not entrances or navigation waypoints.

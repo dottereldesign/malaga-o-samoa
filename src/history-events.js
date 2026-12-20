@@ -13,7 +13,7 @@ const noteDetails = {
   },
   1100: {
     art: "history/mound", artCaption: "An artist’s view of Pulemelei’s stone terraces.",
-    icon: "mountain", sourceName: "The Pulemelei Investigations",
+    icon: "mountain", sourceName: "Helene Martinsson-Wallin",
   },
   1200: {
     art: "history/adzes", artCaption: "Basalt adze blades for shaping wood.",

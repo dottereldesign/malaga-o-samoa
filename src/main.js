@@ -11,9 +11,11 @@ import { personalTools, showTripTool } from "./trip-tools.js";
 import { showPhrasebook, phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
-import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn } from "./stays.js";
+import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn, stays } from "./stays.js";
+import {buildPlaceIndex} from "./place-index.js";
 import { vocalTracks } from "./sou-radio.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
+import { guideHistory } from "./guide-history.js";
 import { places, notes } from "./content.js";
 import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
@@ -110,13 +112,13 @@ const filterButton = $("#activity-filter");
 const islandButtons = document.querySelectorAll("#islands [data-island]");
 let visibleIsland = selected.island;
 function showVisibleIsland(island) {
+  const changed = visibleIsland !== island;
   visibleIsland = island;
   for (const button of islandButtons)
     button.setAttribute("aria-pressed", String(button.dataset.island === island));
-  if (activity === "Accommodation" && selected.island !== island) {
-    selected = places.find(place => place.island === island);
-    renderCard();
-  }
+  // Area summaries follow the viewport even when a drag, zoom or Locate
+  // crosses the strait. A landmark card still belongs to the selected pin.
+  if (changed && serviceCategory) renderCard();
 }
 const pointIsland = point => islandAtLongitude(point[4]);
 let serviceCategory = false;
@@ -126,8 +128,10 @@ function renderFilter() {
   filterButton.title = activity ? "Filter places · " + activity : "Filter places";
   filterButton.setAttribute("aria-label", filterButton.title);
 }
-function applyFilter(name) {
+function applyFilter(name, focus) {
+  navigation.changed();
   record("map","filter");
+  if (tab !== "Map") showTab("Map", {restoreCard:false});
   activity = name;
   serviceCategory = name in visitorServices && name !== "Tours & activities";
   filteredPoints = name === "Accommodation" ? stayPoints : serviceCategory ? servicePoints.filter(point => point[1] === name) : [];
@@ -136,11 +140,16 @@ function applyFilter(name) {
   if (serviceCategory) {
     const island = filteredPoints.length && !filteredPoints.some(point => pointIsland(point) === visibleIsland)
       ? pointIsland(filteredPoints[0]) : visibleIsland;
-    if (selected.island !== island) selected = places.find(p => p.island === island);
     setCardOpen(true);
     maps.select(null);
-    maps.fit(selected.island);
-    renderCard();
+    if (focus) {
+      renderCard();
+      maps.focusService(focus);
+      return;
+    }
+    const changed = visibleIsland !== island;
+    maps.fit(island);
+    if (!changed) renderCard();
   } else {
     const matches = places.filter(matchesActivity);
     selected = matches.find(p => p.island === visibleIsland) || matches[0];
@@ -159,25 +168,53 @@ filterButton.onclick = () => {
       filterOption(name, name, serviceIcon(name))).join("")}</div>`);
 };
 renderFilter();
+function guardLocateRepeat({clientX, clientY, detail}) {
+  if (!detail) return;
+  // Closing the card slides Filter and then the map under the original
+  // fingertip. Treat a second tap there as part of the same Locate action.
+  // Other targets and the map's drag and pinch handlers remain available.
+  const guard = new AbortController();
+  function repeat(event) {
+    if (event.isPrimary === false || Math.hypot(event.clientX-clientX, event.clientY-clientY) > 24) return;
+    if (event.type !== "pointerdown") event.preventDefault();
+    event.stopPropagation();
+  }
+  for (const type of ["pointerdown","click","dblclick"]) {
+    explore.addEventListener(type,repeat,{capture:true,signal:guard.signal});
+  }
+  setTimeout(() => guard.abort(),350);
+}
 $("#locate").onclick = event => {
   animateGuideIcon(event.currentTarget);
+  // A place sheet belongs to its pin. Service totals follow the camera.
+  if (!serviceCategory && explore.hasAttribute("data-card-open")) {
+    guardLocateRepeat(event);
+    setCardOpen(false);
+  }
   maps.locate();
 };
 const byId = (id) => places.find((p) => p.id === id);
-function setCardOpen(open) {
+// Retain just our own handles. Querying animations while revealing a hidden
+// map forces a synchronous style and layout pass on mobile.
+const controlSlides = new WeakMap();
+function setCardOpen(open, resuming = false) {
   if (explore.hasAttribute("data-card-open") === open) return;
   record("map",open ? "card-open" : "card-close");
   const controls = [...explore.querySelectorAll(".island-controls, .map-actions")];
-  const before = controls.map(el => el.getBoundingClientRect().top);
+  // Coming from a hidden map, the controls move by exactly one sheet.
+  // Avoid synchronously laying out the whole map to measure that distance.
+  const before = resuming ? null : controls.map(el => el.getBoundingClientRect().top);
   explore.toggleAttribute("data-card-open", open);
   $("#card").inert = !open;
   if (!open) maps?.select(null);
   for (const [i, el] of controls.entries()) {
-    el.getAnimations().forEach(animation => animation.cancel());
+    controlSlides.get(el)?.cancel();
     if (explore.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
-    const offset = before[i] - el.getBoundingClientRect().top;
-    if (offset) el.animate([{translate: `0 ${offset}px`}, {translate: "0 0"}],
-      {duration: 420, easing: "cubic-bezier(.22,.75,.22,1)"});
+    const offset = resuming ? "var(--sheet-height)" : `${before[i] - el.getBoundingClientRect().top}px`;
+    if (offset !== "0px") controlSlides.set(el, el.animate(
+      [{translate: `0 ${offset}`}, {translate: "0 0"}],
+      {duration: 420, easing: "cubic-bezier(.22,.75,.22,1)"},
+    ));
   }
 }
 explore.addEventListener("keydown", event => {
@@ -185,7 +222,8 @@ explore.addEventListener("keydown", event => {
   setCardOpen(false);
   $("#map").focus({preventScroll: true});
 });
-function selectPlace(p, fit = false) {
+function selectPlace(p, fit = false, willFocus = false) {
+  navigation.changed();
   record("map","select");
   if (!matchesActivity(p)) {
     activity = "";
@@ -195,9 +233,10 @@ function selectPlace(p, fit = false) {
     maps.filter(matchesActivity);
   }
   selected = p;
-  if (tab !== "Map") showTab("Map", {restoreCard:false});
-  setCardOpen(true);
-  maps.select(p);
+  const resuming = tab !== "Map";
+  if (resuming) showTab("Map", {restoreCard:false});
+  setCardOpen(true, resuming);
+  maps.select(p, willFocus);
   renderCard();
   if (fit) maps.fit(p.island);
 }
@@ -218,6 +257,7 @@ function moveCardLine(row,index,duration) {
 }
 function showCardSection(tab, offset=0) {
   if (tab.getAttribute("aria-selected") === "true") return;
+  navigation.changed();
   record("map","card-tab","ok",{metric:"count",value:Number(tab.dataset.index)+1});
   const card = $("#card");
   const active = card.querySelector('[role="tab"][aria-selected="true"]');
@@ -335,16 +375,16 @@ function renderCard() {
       : !places.some(place => place.island === island && matchesActivity(place));
   }
   if (serviceCategory) {
-    const count = filteredPoints.filter(point => pointIsland(point) === p.island).length;
+    const count = filteredPoints.filter(point => pointIsland(point) === visibleIsland).length;
     if (activity === "Accommodation") {
-      const total = staysOn(p.island).length;
+      const total = staysOn(visibleIsland).length;
       $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
-        <h2>Accommodation</h2><p>${total} stays on ${p.island}, with ${count} on the map. Tap a pin for prices and property details.</p>
-        <button class="primary" data-stays="${p.island}">Browse ${total} stays</button>`;
+        <h2>Accommodation</h2><p>${total} stays on ${visibleIsland}, with ${count} on the map. Tap a pin for prices and property details.</p>
+        <button class="primary" data-stays="${visibleIsland}">Browse ${total} stays</button>`;
       return;
     }
     $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
-      <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${p.island} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
+      <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${visibleIsland} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
       <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
     return;
   }
@@ -399,6 +439,7 @@ function populateMenu() {
   }).join("");
 }
 function showTab(next, {restoreCard=true} = {}) {
+  navigation.remember();
   const screen = {Map:"map",Handbook:"handbook",Saved:"saved","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
   const end = span(screen, "open");
   tab = next;
@@ -410,7 +451,7 @@ function showTab(next, {restoreCard=true} = {}) {
   if (tab === "Map") {
     closePage?.();
     closePage = null;
-    maps.fitOnResize(visibleIsland);
+    maps.resume(visibleIsland);
     // Opening a place from Saved or search selects and paints it immediately
     // after restoring the viewport. Don't rebuild the same card twice.
     if (restoreCard) {
@@ -422,7 +463,8 @@ function showTab(next, {restoreCard=true} = {}) {
     if (tab==="Saved" && saved.size) maps.prepareTerrain();
     else maps.releaseTerrain();
   }
-  page.scrollTop = 0;
+  if (!page.hidden) page.scrollTop = 0;
+  navigation.changed();
   end();
 }
 function pager(index, count, prefix) {
@@ -443,6 +485,7 @@ const link = (url, text) =>
 function renderPage() {
   closePage?.();
   closePage = null;
+  page.setAttribute("aria-label", tab);
   if (tab === "Saved") {
     try { saved = readSaved(); }
     catch {
@@ -454,21 +497,28 @@ function renderPage() {
       (id, order) => editSaved("reorder", id, order));
     return;
   }
-  if (personalTools.includes(tab)) return showTripTool(page, tab, places, saved);
+  if (personalTools.includes(tab)) {
+    closePage = showTripTool(page, tab, places, saved);
+    return;
+  }
   if (tab === "Getting Around" || tab === "Car Hire") {
     page.innerHTML = `<div class="section-title"><h2>${tab}</h2></div><div class="trip-directory">${tab === "Car Hire" ? rentals : transport}</div>`;
     return;
   }
   if (tab === travelPage) {
     page.innerHTML = `<div class="section-title"><h2>${travelPage}</h2></div>
+      <div class="trip-directory stay-guide">
+        <div class="stay-islands" role="group" aria-label="Accommodation">${["Upolu", "Savaiʻi"].map(island =>
+          `<button class="secondary" data-stays="${island}"><span translate="no">${island}</span>
+           <small>${staysOn(island).length} <span>stays</span></small>${icon("next",16)}</button>`).join("")}</div>
+        <div class="featured-stays"></div>
+      </div>
       <label class="agent-picker">Travel agent<select id="travel-agent"><option value="">All travel agents</option>${travelAgents.map(a =>
         `<option ${a.name === agent ? "selected" : ""}>${a.name}</option>`
       ).join("")}</select></label><div class="travel-agents">${travelAgents.filter(a => !agent || a.name === agent).map(a =>
         `<article><h3>${a.name}</h3><p>${a.detail}</p>${link(a.url, "View Samoa packages at " + a.name)}</article>`
-      ).join("")}</div><div class="trip-directory"><h2>Accommodation</h2>
-        <div class="featured-stays"></div>
-        ${["Upolu", "Savaiʻi"].map(island => `<button class="secondary" data-stays="${island}">Browse ${island} stays</button>`).join("")}</div>`;
-    page.querySelector(".featured-stays").replaceChildren(...featuredStays.map(stayDetail));
+      ).join("")}</div>`;
+    page.querySelector(".featured-stays").replaceChildren(...featuredStays.map(stay => stayDetail(stay, true)));
     $("#travel-agent").onchange = e => {
       agent = e.target.value;
       renderPage();
@@ -499,32 +549,41 @@ function renderPage() {
       .join("")
   }</div>
   ${pager(pageNo, pages, "page")}${["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;
-  if (section === "Currency") showCurrency(page.querySelector(".guide-tool"));
+  if (section === "Currency") closePage = showCurrency(page.querySelector(".guide-tool"));
   if (section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
 }
 let searchIndex, searchLanguage;
+function directoryRow(item) {
+  const row = document.createElement("button");
+  row.className = "row";
+  if (item.stay != null) row.dataset.stay = item.stay;
+  else row.dataset.service = item.service;
+  row.innerHTML = `<i>${serviceIcon(item.category, 20)}</i><span><strong translate="no"></strong><small></small></span>${icon("next",16)}`;
+  row.querySelector("strong").textContent = item.name;
+  row.querySelector("small").textContent = item.island + " · " + item.category;
+  return row;
+}
 function results() {
   const end = span("search","search");
   const needle = normalizeSearch(query);
-  if (searchLanguage !== document.documentElement.lang) {
+  if (needle && searchLanguage !== document.documentElement.lang) {
     searchLanguage = document.documentElement.lang;
-    searchIndex = places.map(place => {
-      const categories = Object.keys(activityTypes).filter(key => activityTypes[key].includes(place.type));
-      const terms = [place.name, place.region, place.type, place.island, ...categories];
-      return normalizeSearch(terms.flatMap(term => [term, t(term)]).join(" "));
-    });
+    searchIndex = buildPlaceIndex(places, stays, servicePoints, t);
   }
-  const match = places.filter((_, index) => searchIndex[index].includes(needle));
-  $("#results").innerHTML =
-    match
-      .slice(searchPage * 3, searchPage * 3 + 3)
-      .map(placeRow)
-      .join("") || "<p>No places found. Try an island or a place name.</p>";
+  const match = needle ? searchIndex(needle) : places.map(place => ({place}));
+  const list = $("#results");
+  list.replaceChildren();
+  for (const item of match.slice(searchPage * 3, searchPage * 3 + 3)) {
+    if (item.place) list.insertAdjacentHTML("beforeend", placeRow(item.place));
+    else list.append(directoryRow(item));
+  }
+  if (!match.length) list.innerHTML = "<p>No places found. Try an island or a place name.</p>";
   $("#searchpager").innerHTML = pager(
     searchPage,
     Math.ceil(match.length / 3),
     "searchpage",
   );
+  end();
 }
 const creditGroups = () => [
   ["Map & visitor services", [
@@ -648,10 +707,19 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (d.mapCredit !== undefined) return openSettings(true);
-  if (d.stays) {
-    modal(`<h2>Stays on ${d.stays}</h2><p>Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
+  const stay = d.stay != null && stays[d.stay];
+  if (d.stays || (stay && !stay.xy)) {
+    const island = d.stays || stay.island;
+    modal(`<h2>Stays on ${island}</h2><p>Averages use published nightly starting rates across room types. Confirm dates and availability with the property.</p><div class="stay-list"></div>`);
     record("directory","open");
-    fillStayDirectory(body.querySelector(".stay-list"), d.stays);
+    fillStayDirectory(body.querySelector(".stay-list"), island, stay?.name);
+    return;
+  }
+  if (stay || d.service != null) {
+    const point = stay ? stayPoints.find(p => p[5] === stay) : servicePoints[d.service];
+    if (!point) return;
+    if (dialog.open) dialog.close();
+    applyFilter(point[1], point[0]);
     return;
   }
   if (d.close !== undefined) dialog.close();
@@ -664,6 +732,7 @@ document.addEventListener("click", (e) => {
   if (d.section) {
     record("handbook","select");
     section = d.section;
+    navigation.changed();
     pageNo = 0;
     renderPage();
     page.scrollTop = 0;
@@ -676,8 +745,6 @@ document.addEventListener("click", (e) => {
   }
   if (d.island === visibleIsland) return;
   if (d.island && serviceCategory) {
-    selected = places.find(p => p.island === d.island);
-    renderCard();
     maps.fit(d.island, true);
   } else if (d.island) {
     setCardOpen(false);
@@ -685,11 +752,12 @@ document.addEventListener("click", (e) => {
   }
   if (d.place) {
     const fromSaved = tab === "Saved" && page.contains(b);
+    const fromPlanner = d.plannerStop !== undefined;
     const cardWasOpen = explore.hasAttribute("data-card-open");
     const place = byId(d.place);
     if (dialog.open) dialog.close();
-    selectPlace(place, !fromSaved);
-    if (fromSaved) maps.focusPlace(place,cardWasOpen);
+    selectPlace(place, false, true);
+    maps.focusPlace(place, cardWasOpen, fromSaved ? "saved" : fromPlanner ? "planner" : "search");
   }
   if (d.save !== undefined) {
     const id = selected.id;
@@ -728,14 +796,61 @@ function loadAtlas() {
   });
 }
 $("#app").addEventListener("welcome-finished", () => { void loadAtlas().catch(() => {}); }, {once:true});
-setupNavMotion(async point => {
+function prepareMap() {
+  if (maps || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Overlap setup with the existing compositor transition. The map is still
+  // mounted by the normal entry path, which handles unavailable assets.
+  document.querySelector(".tour-map-camera img").loading = "eager";
+  void loadAtlas().catch(() => {});
+  void import("./animated-ocean.js").then(({warmSea}) => warmSea()).catch(() => {});
+}
+$("#open-guide").addEventListener("click", prepareMap);
+const showMenu = setupNavMotion(async point => {
   const {atlas} = await loadAtlas();
-  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance);
+  maps ??= atlas(selectPlace, showVisibleIsland, () => setCardOpen(false), mapAppearance, navigation.changed);
   setCardOpen(false);
-  showTab("Map");
+  showTab("Map", {restoreCard:false});
   routeOrigin=point || undefined;
   maps.setWaypoint(point);
-}, populateMenu);
+  navigation.start();
+}, populateMenu, prepareMap);
+const navigation = guideHistory({
+  app: $("#app"), menu: $("#menu-sheet"), dialog, explore, page, showMenu,
+  read() {
+    const card = tab === "Map" && explore.hasAttribute("data-card-open");
+    return { tab, section, card, activity: tab === "Map" ? activity : "",
+      popup: tab === "Map" ? maps.popupId() : "",
+      place: card && !serviceCategory ? selected.id : "",
+      panel: card && $("#card [aria-selected=true]")?.dataset.detail,
+      scroll: page.hidden ? 0 : page.scrollTop };
+  },
+  restore(view) {
+    if (view.tab !== "Map") {
+      section = view.section;
+      showTab(view.tab);
+      page.scrollTop = view.scroll;
+      ($("#nav [aria-current]") || $("#menu-button")).focus({preventScroll:true});
+      return;
+    }
+    if (tab !== "Map") showTab("Map");
+    const service = view.popup !== "waypoint" && view.popup;
+    if (maps.popupId() !== view.popup) maps.dismissPopup();
+    if (view.activity !== activity) applyFilter(view.activity, service);
+    if (view.place) {
+      const place = byId(view.place);
+      const cardWasOpen = explore.hasAttribute("data-card-open");
+      const refocus = selected !== place || !cardWasOpen;
+      selectPlace(place, false, refocus);
+      if (refocus) maps.focusPlace(place, cardWasOpen, "search");
+      if (view.panel) showCardSection($("#tab-" + view.panel));
+    } else setCardOpen(view.card);
+    if (view.popup && maps.popupId() !== view.popup) {
+      if (service) maps.focusService(service);
+      else maps.locate();
+    }
+    $("#map").focus({preventScroll:true});
+  },
+});
 new ResizeObserver(() => {
   if (tab === "Map") maps?.fitOnResize(visibleIsland);
 }).observe($("#atlas"));

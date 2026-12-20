@@ -16,7 +16,9 @@ export function setupMapAppearance() {
     tools.title = preview ? "Show map design controls" : "Hide map design controls";
     tools.setAttribute("aria-label",tools.title);
   }
-  setPreview(false);
+  const updateMode = () => setPreview(document.documentElement.hasAttribute("data-visitor"));
+  updateMode();
+  window.addEventListener("malaga:design-preview", updateMode);
   tools.onclick = () => {
     setPreview(!atlas.hasAttribute("data-preview"));
     record("map","preview");

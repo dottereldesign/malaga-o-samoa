@@ -110,3 +110,19 @@ test("each published price has a dated review and attributable rate source", () 
     assert.equal(new Date(stay.ratesReviewed).toISOString().slice(0,10), stay.ratesReviewed);
   }
 });
+
+test("stay contacts have valid routes and source-only entries remain traceable", () => {
+  const stays = JSON.parse(readFileSync(new URL("../src/stays.json", import.meta.url)));
+  for (const stay of stays) {
+    assert.ok(stay.name && stay.source);
+    if (stay.phone) assert.match(stay.phone, /^\+685 \d{5,7}$/, stay.name);
+    if (stay.email) assert.match(stay.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, stay.name);
+    for (const key of ["source", "listing", "booking", "website"]) {
+      if (stay[key]) assert.ok(/^https?:$/.test(new URL(stay[key]).protocol), stay.name);
+    }
+    if (!stay.phone && !stay.email && !stay.booking && !stay.website) {
+      assert.equal(stay.xy?.length, 2, stay.name);
+      assert.ok(stay.xy.every(Number.isFinite), stay.name);
+    }
+  }
+});

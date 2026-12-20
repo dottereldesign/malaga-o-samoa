@@ -32,7 +32,7 @@ export function setupMembership(panel) {
     <button type="button" data-plan-step="-1" aria-label="Previous membership design">${icon("prev", 16)}</button>
     <select aria-label="Choose membership design">${designs.map(([id,name], i) => `<option value="${id}">${i + 1}/${designs.length} · ${name}</option>`).join("")}</select>
     <button type="button" data-plan-step="1" aria-label="Next membership design">${icon("next", 16)}</button></div>
-    <div class="plan-cover"><h2 tabindex="-1">Membership</h2><p class="offer-price"><strong>$4.95</strong> / month</p>
+    <div class="plan-cover"><h2 tabindex="-1">Membership</h2><p class="offer-price"><strong>$4.95</strong> / month<span class="plan-preview">Preview</span></p>
       <button type="button" class="plan-upgrade" data-tour-upgrade>${jewel} Upgrade ${icon("next", 15)}</button></div>
     <div class="plan-details"></div>`;
   const select = panel.querySelector("select");

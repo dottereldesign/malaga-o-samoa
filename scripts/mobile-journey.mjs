@@ -98,7 +98,7 @@ try {
     await nav("Menu").tap();
     await page.getByRole("button",{name:"Travel & Accommodation"}).tap();
     await expect(page.getByLabel("Travel agent")).toBeVisible();
-    await page.getByRole("button",{name:"Browse Upolu stays"}).tap();
+    await page.locator('#page [data-stays="Upolu"]').tap();
     await page.getByRole("searchbox",{name:"Search stays by name"}).fill("Taufua");
     await expect(page.locator(".stay-list article")).toContainText(["Taufua Beach Fales"]);
     await page.getByRole("button",{name:"Close",exact:true}).tap();

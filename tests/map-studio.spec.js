@@ -31,6 +31,7 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and ignores 
   await expect(page.locator(".studio-toolbar,.studio-looks,#studio-gallery,#camera-editor,.camera-open,#ocean-picker,#map-icon-picker")).toHaveCount(0);
   await expect(page.locator(".studio-natural img")).toHaveAttribute("src",/ocean\/surf\.webp$/);
   await expect(page.locator("#map .leaflet-image-layer")).toHaveAttribute("src",/land\/rainforest\.webp$/);
+  await expect(page.locator("#map .leaflet-image-layer")).toHaveJSProperty("decoding","async");
   await expect(page.locator("#app")).toHaveAttribute("data-pins","pin-sign-charcoal");
   await page.locator(".wave-open").click();
   const values = () => page.locator("#wave-editor input").evaluateAll(inputs=>inputs.map(el=>el.valueAsNumber));
@@ -115,7 +116,9 @@ test("Map studio lets an open card pan up and keeps the zoom anchor at the wides
     await expect.poll(async()=>clouds.boundingBox()).toEqual(await land.boundingBox());
   };
   await aligned();
-  await findPlace(page,"Lalomanu");
+  // Search now flies directly to street level where clouds have faded.
+  // A direct sign tap opens the same card at overview scale.
+  await page.locator('.placepin[title="Piula Cave Pool"]').click();
   const frame = page.locator("#atlas");
   const area = await frame.boundingBox();
   const center = [area.x+area.width/2,area.y+area.height/2];
@@ -574,6 +577,34 @@ test.describe("Animated oceans", () => {
 
 test.describe("Touch map",()=>{
   test.use({hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block"});
+  test("Map studio taps at the old location button stay with the camera as the sheet closes",async ({page})=>{
+    await page.goto("./");
+    await enterGuide(page);
+    await findPlace(page,"Lalomanu");
+    await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const locate=page.locator("#locate");
+    // Schedule the repeat on the page clock. A round trip to Playwright's
+    // driver can outlast the entire double-tap window under CPU load.
+    await locate.evaluate(button=>{
+      button.addEventListener("click",({clientX,clientY})=>{
+        setTimeout(()=>{
+          const target=document.elementFromPoint(clientX,clientY);
+          const touch={clientX,clientY,bubbles:true,cancelable:true,pointerType:"touch",isPrimary:true};
+          target.dispatchEvent(new PointerEvent("pointerdown",touch));
+          target.dispatchEvent(new PointerEvent("pointerup",touch));
+          window.repeatHandled=!target.dispatchEvent(new PointerEvent("click",{...touch,detail:1}));
+        },120);
+      },{once:true});
+    });
+    await locate.tap();
+    await expect.poll(()=>page.evaluate(()=>window.repeatHandled)).toBe(true);
+    await expect(page.locator("#dialog")).toBeHidden();
+    await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview",{timeout:3000});
+    await page.locator("#activity-filter").tap();
+    await expect(page.locator("#dialog")).toBeVisible();
+  });
+
   test("Map studio centres location above the card in one trip and ignores repeat taps",async ({page})=>{
     test.setTimeout(60000);
     // Odd dimensions exercise the half-pixel centre of a real phone.
@@ -593,6 +624,14 @@ test.describe("Touch map",()=>{
         for(const change of changes) if(change.oldValue===null) window.trips++;
       }).observe(el,{attributes:true,attributeOldValue:true,attributeFilter:["data-map-busy"]});
       const button=document.getElementById("locate"),pin=el.querySelector(".demo-waypoint");
+      // Timestamp the actual arrival in the page. A later assertion poll
+      // can add hundreds of milliseconds on a busy browser test runner.
+      const arrival=new MutationObserver(()=>{
+        if (el.querySelector(".leaflet-popup-content")?.textContent !== "Apia preview") return;
+        window.arrived=performance.now();
+        arrival.disconnect();
+      });
+      arrival.observe(el.querySelector(".leaflet-popup-pane"),{childList:true,subtree:true});
       window.positions=[];
       function sample(){
         const {m41,m42}=new DOMMatrixReadOnly(pin.style.transform);
@@ -606,14 +645,15 @@ test.describe("Touch map",()=>{
       },{once:true});
     });
     await button.tap();
-    await expect(popup).toHaveText("You are here",{timeout:3000});
+    await expect(popup).toHaveText("Apia preview",{timeout:3000});
     const arrival=await atlas.evaluate(el=>{
       const view=el.getBoundingClientRect(),pin=el.querySelector(".demo-waypoint").getBoundingClientRect();
-      return {trips:window.trips,ms:performance.now()-window.departed,positions:window.positions,
+      return {trips:window.trips,ms:window.arrived-window.departed,positions:window.positions,
         dx:Math.abs(pin.left+pin.width/2-view.left-view.width/2),
         dy:Math.abs(pin.top+pin.height/2-view.top-view.height/2)};
     });
     expect(arrival.trips).toBe(1);
+    expect(arrival.ms).toBeGreaterThan(0);
     expect(arrival.ms).toBeLessThan(2500);
     expect(arrival.dx).toBeLessThan(2);
     expect(arrival.dy).toBeLessThan(2);
@@ -629,7 +669,7 @@ test.describe("Touch map",()=>{
     await page.locator(".leaflet-popup-close-button").click();
     await expect(popup).toHaveCount(0);
     await button.tap();
-    await expect(popup).toHaveText("You are here");
+    await expect(popup).toHaveText("Apia preview");
     expect(await page.evaluate(()=>window.trips)).toBe(1);
     await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   });
@@ -639,7 +679,7 @@ test.describe("Touch map",()=>{
     await enterGuide(page);
     await page.locator("#locate").click();
     const popup=page.locator(".leaflet-popup-content");
-    await expect(popup).toHaveText("You are here");
+    await expect(popup).toHaveText("Apia preview");
     await page.emulateMedia({reducedMotion:"no-preference"});
     // Queue the request during the actual CSS zoom, independent of frame rate.
     await page.locator("#atlas").evaluate(el=>{
@@ -658,7 +698,7 @@ test.describe("Touch map",()=>{
       document.querySelector('[data-island="Savaiʻi"]').click();
     });
     await expect.poll(()=>page.evaluate(()=>window.handoff)).toEqual({queued:true,arrived:true});
-    await expect(popup).toHaveText("You are here");
+    await expect(popup).toHaveText("Apia preview");
     await expect(page.locator('[data-island="Upolu"]')).toHaveAttribute("aria-pressed","true");
   });
 
@@ -676,7 +716,7 @@ test.describe("Touch map",()=>{
     await expect(page.locator(".leaflet-popup")).toHaveCount(0);
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator("#locate").tap();
-    await expect(page.locator(".leaflet-popup-content")).toHaveText("You are here");
+    await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
   });
 
   test("Map studio carries frozen water through a real pinch and restores the poster on loss",async ({page,context,browserName})=>{

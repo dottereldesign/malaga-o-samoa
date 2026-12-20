@@ -14,6 +14,12 @@ export function zoomTarget(map, event) {
 // Leaflet projects and rounds *both* corners independently. A single scale
 // derived from the zoom level would drift from the water at fractional zoom.
 export const ProjectedImage = L.ImageOverlay.extend({
+  _initImage() {
+    L.ImageOverlay.prototype._initImage.call(this);
+    // Keep the full-resolution terrain decode off the first animated paint.
+    this._image.decoding = "async";
+  },
+
   getEvents() {
     const events = L.ImageOverlay.prototype.getEvents.call(this);
     // A new gesture may interrupt flyTo before it fires zoomend.

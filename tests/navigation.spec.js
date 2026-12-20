@@ -1,0 +1,200 @@
+import { test, expect } from "@playwright/test";
+import { enterGuide, findPlace } from "./support/guide.js";
+
+const pos = page => page.evaluate(() => history.state?.malaga?.i);
+const at = (page, i) => expect.poll(() => pos(page)).toBe(i);
+const nav = (page, name) => page.locator(`#nav [data-tab="${name}"]`).click();
+
+test("reloading after tab changes leaves one guide root and preserves the previous document", async ({page}) => {
+  await page.route("**/outside.html", route => route.fulfill({contentType:"text/html",body:"<h1>Previous site</h1>"}));
+  await page.goto("./outside.html");
+  await page.goto("./");
+  await enterGuide(page);
+  for (const [index, tab] of ["Handbook","Map","Handbook"].entries()) {
+    await nav(page,tab);
+    await at(page,index + 1);
+  }
+  await page.reload();
+  await page.locator("#open-guide").click();
+  await expect(page.locator("#map")).toBeVisible();
+  await at(page,0);
+  await page.locator("#settings").click();
+  await at(page,1);
+  await page.goBack();
+  await expect(page.locator("#dialog")).toBeHidden();
+  await at(page,0);
+  await page.goBack();
+  await expect(page.getByRole("heading",{name:"Previous site"})).toBeVisible();
+});
+
+test("Back and Forward resolve the top layer without leaving the guide", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await at(page, 0);
+  const menu = page.locator("#menu-button");
+  await menu.click();
+  await at(page, 1);
+  await page.goBack();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.goForward();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.locator('#menu-sheet [data-tab="Getting Around"]').click();
+  await expect(page.locator("#page h2").first()).toHaveText("Getting Around");
+  await page.goBack();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await findPlace(page, "Lalomanu");
+  await page.locator("#card [data-save]").click();
+  await page.locator("#tab-story").click();
+  await menu.click();
+  await at(page, 2);
+  await page.goBack();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#tab-story")).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await expect(page.locator("#card")).toBeHidden();
+  await page.goForward();
+  await expect(page.locator("#tab-story")).toHaveAttribute("aria-selected", "true");
+  await nav(page, "Saved");
+  await page.locator("#page [data-place=lalomanu]").click();
+  await at(page, 3);
+  await page.locator("#settings").click();
+  await at(page, 4);
+  await page.goBack();
+  await expect(page.locator("#dialog")).toBeHidden();
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await page.goBack();
+  await expect(page.locator("#page [data-place=lalomanu]")).toBeVisible();
+  await nav(page, "Handbook");
+  await page.locator('[data-section="Currency"]').click();
+  await page.locator("#settings").click();
+  await at(page, 4);
+  await page.locator("#dialog [data-close]").click();
+  await at(page, 3);
+  await page.goBack();
+  await expect(page.locator("#page [data-place=lalomanu]")).toBeVisible();
+});
+
+test("service totals track the actual island across the Apia shortcut", async ({ page }) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await findPlace(page, "Lalomanu");
+  await expect(page.locator("#card")).toBeVisible();
+  await page.locator("#locate").click();
+  await expect(page.locator("#card")).toBeHidden();
+  await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
+  await page.locator('[data-island="Savaiʻi"]').click();
+  await page.locator("#activity-filter").click();
+  await page.locator('[data-filter="Medical care"]').click();
+  await expect(page.locator("#card p")).toContainText("5 mapped locations in the Savaiʻi area");
+  await page.locator("#locate").click();
+  await expect(page.locator('[data-island="Upolu"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#card p")).toContainText("24 mapped locations in the Upolu area");
+  await expect(page.locator(".leaflet-popup")).toContainText("Apia preview");
+});
+
+test("Back dismisses the Apia preview at the root and Forward reopens it", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator("#locate").click();
+  const popup = page.locator(".leaflet-popup-content");
+  await expect(popup).toHaveText("Apia preview");
+  await at(page, 1);
+  await page.goBack();
+  await at(page, 0);
+  await expect(popup).toBeHidden();
+  await expect(page.locator("#map")).toBeVisible();
+  await page.goForward();
+  await expect(popup).toHaveText("Apia preview");
+  await page.locator(".leaflet-popup-close-button").click();
+  await at(page, 0);
+});
+
+test("a stay search is one history step and Forward reopens the exact property", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.locator("#search").click();
+  await page.getByRole("searchbox").fill("Aga Reef Resort");
+  await page.locator("#results [data-stay]").first().click();
+  const heading = page.locator("#map .service-popup h3");
+  await expect(heading).toHaveText("Aga Reef Resort");
+  await at(page, 1);
+  await page.goBack();
+  await at(page, 0);
+  await expect(heading).toBeHidden();
+  await expect(page.locator("#card")).toBeHidden();
+  await page.goForward();
+  await expect(heading).toHaveText("Aga Reef Resort");
+  await at(page, 1);
+});
+
+test("Back from a service pin keeps the filter and Forward restores the same map record", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await page.locator("#activity-filter").click();
+  await page.locator('[data-filter="Internet access"]').click();
+  await at(page, 1);
+  await page.locator("#map .service-pin").click();
+  const popup = page.locator("#map .service-popup");
+  await expect(popup).toContainText("LTS Internet Cafe");
+  const record = popup.getByRole("link", {name:"Open map record"});
+  const url = await record.getAttribute("href");
+  await at(page, 2);
+  await page.goBack();
+  await expect(popup).toBeHidden();
+  await expect(page.locator("#card h2")).toHaveText("Internet access");
+  await page.goForward();
+  await expect(popup).toContainText("LTS Internet Cafe");
+  await expect(record).toHaveAttribute("href", url);
+});
+
+test("a completed tour offers direct entry with an optional replay", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("#open-guide")).toBeHidden();
+  await enterGuide(page);
+  await expect(page.locator("#map")).toBeVisible();
+  await page.locator("#settings").click();
+  await page.locator("#design-preview").uncheck();
+  await page.locator("#dialog [data-close]").click();
+  await expect(page.locator("#toggle-map-tools")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#open-character-sheet")).toBeHidden();
+  await page.locator("#open-guide").click();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#tour")).toBeHidden();
+  await expect(page.locator(".weather-open")).toBeHidden();
+  await expect(page.locator("#nav button > :is(svg,img)").first()).toBeVisible();
+  await page.locator("#settings").click();
+  await page.locator("#design-preview").check();
+  await page.locator("#dialog [data-close]").click();
+  await expect(page.locator("#toggle-map-tools")).toBeVisible();
+  await page.locator("#replay-welcome").click();
+  await expect(page.locator("#open-character-sheet")).toHaveAccessibleName("CS · Character sheet");
+  await expect(page.locator("#open-guide")).toBeHidden();
+  await enterGuide(page);
+  await expect(page.locator("#map")).toBeVisible();
+});
+
+test("history readers can jump to topics and return from a menu tool at the same position", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await nav(page, "Handbook");
+  const handbook = page.locator("#page");
+  const jump = handbook.getByRole("button", {name:"Topics", exact:true});
+  await expect(jump).toBeHidden();
+  await handbook.evaluate(el => el.scrollTo(0, 1400));
+  await expect(jump).toBeInViewport();
+  const y = await handbook.evaluate(el => el.scrollTop);
+  await page.locator("#menu-button").click();
+  await page.locator('#menu-sheet [data-tab="Car Hire"]').click();
+  await expect(handbook.locator("h2").first()).toHaveText("Car Hire");
+  await page.goBack();
+  await expect(jump).toBeInViewport();
+  await expect.poll(() => handbook.evaluate(el => el.scrollTop)).toBe(y);
+  await jump.click();
+  await expect(handbook.locator('[data-section="History"]')).toBeFocused();
+  await expect(jump).toBeHidden();
+  await handbook.locator('[data-section="Food"]').click();
+  await expect(handbook.locator(".handbook-note")).toHaveCount(3);
+});

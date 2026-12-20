@@ -16,7 +16,7 @@ export async function enterGuide(page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (await page.locator("#portrait-loader").count()) await startWelcome(page);
   for (let step = 1; step < 4; step++) {
-    if (step === 2) await page.getByRole("button", {name: "Use my location"}).click();
+    if (step === 2) await page.locator("#tour-locate").click();
     await page.getByRole("button", {name: "Next", exact: true}).click();
   }
   await page.getByRole("button", {name: "Finished", exact: true}).click();

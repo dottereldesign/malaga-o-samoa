@@ -70,9 +70,7 @@ test("Sou Radio waits for the simultaneous warm pulse and gleam, then frames the
   await expect(page.locator(".loader-flag")).toBeVisible();
 });
 
-test("Sou Radio plays, pauses, skips and repeats the bundled tracks after an offline reload", async ({page,context}) => {
-  await page.emulateMedia({reducedMotion:"reduce"});
-  await page.goto("./");
+async function waitForOfflineRadio(page) {
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   const health = await page.evaluate(() => new Promise(resolve => {
     const channel = new MessageChannel();
@@ -80,6 +78,56 @@ test("Sou Radio plays, pauses, skips and repeats the bundled tracks after an off
     navigator.serviceWorker.controller.postMessage({type:"offline-prepare"},[channel.port2]);
   }));
   expect(health.packs.radio).toMatchObject({cached:3,total:3});
+}
+
+test("a first tap after offline takeover starts a fresh cached audio stream", async ({page,context}) => {
+  await page.addInitScript(() => {
+    window.loads = [];
+    document.addEventListener("loadstart", event => {
+      if (event.target.matches?.(".sou-audio")) window.loads.push(!!navigator.serviceWorker.controller);
+    }, true);
+  });
+  await page.goto("./");
+  await waitForOfflineRadio(page);
+  await page.waitForFunction(() => document.querySelector(".sou-audio")?.readyState >= 2);
+  await expect(page.locator(".sou-audio")).toHaveJSProperty("paused", true);
+  await context.setOffline(true);
+  await page.locator(".logo-start").click();
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  await expect.poll(() => page.locator(".sou-audio").evaluate(a => a.currentTime)).toBeGreaterThan(2.2);
+  expect(await page.evaluate(() => window.loads)).toEqual([false,true]);
+  await expect(page.locator("#radio-unlock")).toHaveJSProperty("inert", true);
+});
+
+test("a transient intro read error retries once without replaying the pulse", async ({page}) => {
+  await page.goto("./");
+  await page.locator(".sou-audio").evaluate(a => {
+    window.attempts = 0;
+    const play = a.play.bind(a);
+    a.play = () => {
+      window.attempts++;
+      if (window.attempts === 1) {
+        Object.defineProperty(a, "error", {configurable:true, value:{code:2}});
+        a.dispatchEvent(new Event("error"));
+        delete a.error;
+        return Promise.reject(new DOMException("Interrupted stream", "AbortError"));
+      }
+      return play();
+    };
+  });
+  await page.locator(".logo-start").click();
+  await expect(page.locator(".welcome-pulse")).toHaveCount(3);
+  await expect(page.locator("#portrait-loader")).toHaveClass(/framing-flag/);
+  await expect(page.locator(".welcome-pulse")).toHaveCount(0);
+  await expect(page.locator(".sou-audio")).toHaveCount(1);
+  await expect(page.locator(".sou-audio")).toHaveJSProperty("paused", false);
+  expect(await page.evaluate(() => window.attempts)).toBe(2);
+});
+
+test("Sou Radio plays, pauses, skips and repeats the bundled tracks after an offline reload", async ({page,context}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("./");
+  await waitForOfflineRadio(page);
   await context.setOffline(true);
   expect((await page.reload()).fromServiceWorker()).toBe(true);
   const gleam = page.locator(".logo-start .lens-drift");
