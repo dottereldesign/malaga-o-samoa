@@ -53,9 +53,9 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
   }
   const base = new ProjectedImage(appearance.artwork, bounds, { interactive: false }).addTo(map);
   monitorSurface(base,"land-load");
-  // Prepare one full-resolution texture while Saved is visible. Re-rasterising
-  // the large WebP at successive zoom scales can stall the opening flight.
-  // A second ImageOverlay gets precisely the same Leaflet transforms as base.
+  // Keep a full-resolution copy for the Saved zoom. Android can composite a
+  // bitmaprenderer as opaque black over the sea even when the bitmap has
+  // alpha. Draw the decoded WebP once into a transparent 2D layer instead.
   let texture, preparing;
   function releaseTerrain() {
     preparing=null;
@@ -67,23 +67,24 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
     texture=null;
   }
   async function prepareTerrain() {
-    if (texture || preparing || !window.createImageBitmap ||
+    if (texture || preparing ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const source=base.getElement();
     if (!source.naturalWidth) return;
     const canvas=document.createElement("canvas");
-    const surface=canvas.getContext("bitmaprenderer");
-    if (!surface) return;
     preparing=canvas;
     try {
-      const bitmap=await createImageBitmap(source);
-      if (preparing!==canvas || !frame.parentElement.hidden) {
-        bitmap.close();
-        return;
-      }
-      canvas.width=bitmap.width;
-      canvas.height=bitmap.height;
-      surface.transferFromImageBitmap(bitmap);
+      await source.decode();
+      if (preparing!==canvas || !frame.parentElement.hidden) return;
+      canvas.width=source.naturalWidth;
+      canvas.height=source.naturalHeight;
+      const surface=canvas.getContext("2d", {alpha:true});
+      if (!surface) return;
+      surface.drawImage(source,0,0);
+      if (surface.isContextLost?.()) return;
+      canvas.addEventListener("contextlost",()=>{
+        if (texture?.getElement()===canvas) releaseTerrain();
+      },{once:true});
       const CachedTerrain=ProjectedImage.extend({
         _initImage() {
           this._image=canvas;
@@ -93,8 +94,8 @@ export function atlas(onSelect, onVisibleIsland, onBackgroundTap, appearance) {
       texture=new CachedTerrain(null,bounds).addTo(map);
       base.setOpacity(0);
     } catch {
-      // Bitmap allocation can fail under memory pressure. Keep the WebP.
-      releaseTerrain();
+      // A superseded decode must not tear down a newer Saved visit.
+      if (preparing===canvas) releaseTerrain();
     } finally {
       if (preparing===canvas) preparing=null;
     }

@@ -358,6 +358,45 @@ test("Map studio uses one continuous natural sea through zoom, pan and resize", 
 });
 
 test.describe("Animated oceans", () => {
+  test("Saved flight keeps the sea transparent and falls back to the island image on context loss", async ({page}) => {
+    await page.addInitScript(()=>localStorage.setItem("malaga-saved",JSON.stringify(["lalomanu","saleaula"])));
+    await page.goto("./");
+    await enterGuide(page);
+    await waitForMap(page);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const saved=page.locator('#nav [data-tab="Saved"]');
+    const texture=page.locator(".land-texture");
+    const base=page.locator("#map .leaflet-image-layer");
+    await saved.click();
+    await expect(texture).toHaveCount(1);
+
+    // A bitmaprenderer could pass a browser screenshot yet paint black on
+    // the Android display. Check the backing surface as well as its pixels.
+    const alpha=await texture.evaluate(canvas=>{
+      if (!canvas.getContext("2d")) return null;
+      const sample=document.createElement("canvas");
+      sample.width=64;
+      sample.height=40;
+      const ctx=sample.getContext("2d");
+      ctx.drawImage(canvas,0,0,sample.width,sample.height);
+      const pixels=ctx.getImageData(0,0,sample.width,sample.height).data;
+      const opacity=pixels.filter((_,i)=>i%4===3);
+      return [Math.min(...opacity),Math.max(...opacity)];
+    });
+    expect(alpha).toEqual([0,255]);
+    await page.locator('#page [data-place="lalomanu"]').click();
+    await expect(base).toHaveCSS("opacity","0");
+    await texture.dispatchEvent("contextlost");
+    await expect(texture).toHaveCount(0);
+    await expect(base).toHaveCSS("opacity","1");
+    await expect(page.locator("#map .map-label")).toHaveText("Lalomanu");
+    await saved.click();
+    await expect(texture).toHaveCount(1);
+    await page.locator('#page [data-place="saleaula"]').click();
+    await expect(page.locator("#map .map-label")).toHaveText(["Saleaula Lava Field"]);
+    await expect(texture).toBeVisible();
+  });
+
   test("Saved flight keeps live waves at full density above the card and restores hidden water", async ({page,browserName}) => {
     test.skip(browserName !== "chromium", "Inspect the live WebGL surface in Chromium");
     test.setTimeout(90000);
