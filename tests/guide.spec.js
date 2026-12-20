@@ -1504,11 +1504,22 @@ test("a zoomed-out crossing pans first and arrives at the destination overview",
   await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);
   const wide = await terrain.boundingBox();
   await page.emulateMedia({reducedMotion:"no-preference"});
+  // A busy test runner can finish the click round trip after the pan.
+  // Sample in the page from the tap and require travel before zooming.
+  await terrain.evaluate((image, start) => {
+    document.addEventListener("click", () => {
+      const until = performance.now() + 2000;
+      function observePan() {
+        const frame = image.getBoundingClientRect();
+        if (Math.abs(frame.width - start.width) >= 1) return;
+        if (frame.x > start.x + 4) image.dataset.pannedAtScale = "true";
+        else if (performance.now() < until) requestAnimationFrame(observePan);
+      }
+      requestAnimationFrame(observePan);
+    }, {capture:true,once:true});
+  }, wide);
   await other.click();
-  await expect.poll(async () => {
-    const frame = await terrain.boundingBox();
-    return frame.x > wide.x + 4 && Math.abs(frame.width - wide.width) < 1;
-  }, {intervals:[16]}).toBe(true);
+  await expect(terrain).toHaveAttribute("data-panned-at-scale", "true");
   await expect.poll(async () => {
     const frame = await terrain.boundingBox();
     return Math.max(...["x","y","width","height"].map(key => Math.abs(frame[key] - destination[key])));
