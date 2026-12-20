@@ -563,10 +563,11 @@ const creditGroups = () => [
   ]],
   ["Artwork & icons", [
     ["Circle Flags by HatScripts", "https://github.com/HatScripts/circle-flags", "Language picker flags · MIT"],
+    ["Anton by the Anton Project Authors", import.meta.env.BASE_URL + "fonts/Anton-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],
-    ["OpenAI ImageGen", null, "Coastal fale illustration and Handbook studies of pottery and pandanus weaving"],
+    ["OpenAI ImageGen", null, "Coastal fale illustration and Handbook history illustrations"],
   ]],
 ];
 settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);

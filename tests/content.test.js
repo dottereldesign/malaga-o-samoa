@@ -39,11 +39,11 @@ test("every place and field note has a cited source", () => {
 test("history is chronological, cited, and illustrated with bundled artwork", () => {
   const years = historyEvents.map(event => event.year);
   assert.deepEqual(years, [...years].sort((a, b) => a - b));
+  assert.equal(new Set(historyEvents.map(event => event.art)).size, historyEvents.length);
   for (const event of historyEvents) {
     assert.ok(event.date && event.title && event.body && event.sourceName && event.icon);
     assert.equal(new URL(event.source).protocol, "https:");
-    if (!event.art) continue;
-    assert.ok(event.artCaption);
+    assert.ok(event.art && event.artCaption, event.title);
     const image = readFileSync(new URL(`../public/assets/${event.art}.webp`, import.meta.url));
     assert.equal(image.toString("ascii", 8, 12), "WEBP");
   }

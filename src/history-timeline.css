@@ -1,51 +1,133 @@
+@font-face {
+  font-family: "Anton";
+  src: url("/fonts/anton-regular.woff2") format("woff2");
+  font-display: swap;
+}
+
 #page:has(> .history-timeline) {
-  --history-ink: #201c19;
-  --history-accent: #332d27;
-  background: #f6f1e8 url("./assets/history-rag.webp") repeat local left top / 700px auto;
-  color: var(--history-ink);
+  --panel: #d7f2e8;
+  --accent: #00543f;
+  padding-inline: 0;
+  padding-bottom: 0;
+  color: #0e211f;
+  background: var(--panel);
+}
+#page:has(> .history-timeline) .guide-sections {
+  margin-inline: var(--topic-gutter);
 }
 #page:has(> .history-timeline) .guide-sections button {
-  color: var(--history-ink);
-  border-color: #857b6d;
+  color: inherit;
+  border-color: #45655b;
 }
 #page:has(> .history-timeline) .guide-sections [aria-pressed="true"] {
   color: white;
-  background: #005634;
-  border-color: #005634;
+  background: var(--accent);
+  border-color: var(--accent);
 }
-.history-timeline { container-type: inline-size; min-width: 0; }
+
+.history-timeline { container-type: inline-size; min-width: 0; flex: none; }
 .history-events { list-style: none; padding: 0; margin: 0; }
 .history-event {
-  border-left: 2px solid #c9bdab;
-  padding: 0 0 30px 12px;
+  padding: 5cqi 6.6cqi;
+  background: var(--panel);
+  overflow-wrap: anywhere;
 }
-.history-event:last-child { padding-bottom: 0; }
-.history-entry { border-top: 3px solid #494239; padding-top: 10px; }
-.history-date {
-  margin-bottom: 5px; color: var(--history-accent);
-  text-transform: uppercase; letter-spacing: .08em;
-  font: 700 .8rem/1.4 var(--sans); font-variant-numeric: tabular-nums;
-}
+.history-event:first-child { padding-top: 0; }
+.history-event[data-year="-200"] { --panel: #d9edfc; --accent: #164579; }
+.history-event[data-year="1100"] { --panel: #fff0c9; --accent: #70430d; }
+.history-event[data-year="1200"] { --panel: #c8ecee; --accent: #004e5f; }
+.history-event[data-year="1768"] { --panel: #dfe5fa; --accent: #313f79; }
+.history-event[data-year="1830"] { --panel: #e9f3ce; --accent: #365324; }
+.history-event[data-year="1862"] { --panel: #ffebc5; --accent: #74400d; }
+.history-event[data-year="1899"] { --panel: #d7e7f1; --accent: #284765; }
+.history-event[data-year="1905"] { --panel: #cdeee0; --accent: #135338; }
+.history-event[data-year="1909"] { --panel: #f4edce; --accent: #5a4710; }
+.history-event[data-year="1914"] { --panel: #d6e4fb; --accent: #203e6c; }
+.history-event[data-year="1918"] { --panel: #eae6fa; --accent: #514070; }
+.history-event[data-year="1929"] { --panel: #e7efd2; --accent: #364d22; }
+.history-event[data-year="1930"] { --panel: #cbebf9; --accent: #164970; }
+.history-event[data-year="1950"] { --panel: #f9edc9; --accent: #6d4513; }
+.history-event[data-year="1962"] { --panel: #d0eee8; --accent: #064e4d; }
+.history-event[data-year="1982"] { --panel: #f6f0d9; --accent: #5e4b20; }
+.history-event[data-year="1984"] { --panel: #dce4fb; --accent: #253e72; }
+.history-event[data-year="1996"] { --panel: #cbece2; --accent: #005141; }
+.history-event[data-year="2019"] { --panel: #fbebc4; --accent: #693e0e; }
+.history-event[data-year="2024"] { --panel: #c4ebf4; --accent: #004c64; }
+.history-event[data-year="2025"] { --panel: #e4f1cf; --accent: #37551d; }
+.history-event[data-year="9999"] { --panel: #cef0e3; --accent: #054d3b; }
+
+.history-entry { border-top: 2px solid var(--accent); }
 .history-entry h2 {
-  margin: 0; color: var(--history-ink);
-  font: 600 clamp(1.45rem, 7.4cqi, 2.15rem)/1.12 var(--serif);
-  letter-spacing: -.028em; text-wrap: pretty;
+  margin: 2.4cqi 0 4.5cqi;
+  font: 700 clamp(1.65rem, 7.3cqi, 2.35rem)/1.07 var(--serif);
+  letter-spacing: -.025em;
+  text-wrap: balance;
 }
-.history-entry p { margin: 10px 0; font: 400 1rem/1.58 var(--sans); }
+.history-illustration { margin: 0; }
+.history-date {
+  margin-inline: -1.3cqi;
+  font-family: "Anton", var(--sans);
+}
+.history-era {
+  text-transform: uppercase;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: .5em;
+  padding: 0 1.3cqi .6cqi;
+  font-size: clamp(1.02rem, 4.2cqi, 1.4rem);
+  line-height: 1.2;
+  letter-spacing: .01em;
+}
+.history-era span:last-child { text-align: right; }
+.history-year {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--accent);
+}
+.history-date img {
+  position: relative;
+  display: block;
+  width: 94%;
+  aspect-ratio: 2.7;
+  object-fit: contain;
+  height: auto;
+  margin: -12cqi auto 0;
+  filter: drop-shadow(0 1.2cqi 1cqi rgb(23 30 20 / 18%));
+}
+/* The two date ranges are shallower, and the mound sits low in its frame. */
+.history-range + img { margin-top: -6cqi; }
+.history-event[data-year="1100"] img { margin-top: -10cqi; }
+.history-event[data-year="-800"] img { margin-top: -17cqi; }
+.history-event[data-year="-200"] img,
+.history-event[data-year="1768"] img,
+.history-event[data-year="2024"] img { margin-top: -15cqi; }
+.history-today + img { margin-top: -13cqi; }
+.history-illustration figcaption {
+  margin-top: 1.8cqi;
+  padding-bottom: 1.9cqi;
+  border-bottom: 1px solid var(--accent);
+  font: 500 .83rem/1.4 var(--sans);
+  text-wrap: pretty;
+}
+.history-entry p { margin: 2.2cqi 0 1.1cqi; font: 400 1rem/1.48 var(--sans); text-wrap: pretty; }
 .history-source {
-  display: inline-block; max-width: 100%; padding-block: 4px;
-  color: var(--history-accent); font: 600 .83rem/1.45 var(--sans);
-  text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere;
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 8px;
+  color: inherit;
+  font: 600 .85rem/1.45 var(--sans);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
 }
 .history-source:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .history-source svg { vertical-align: middle; }
-.history-illustration { margin: 12px 0 0; padding-block: 8px; border-block: 1px solid #bcaf9c; }
-.history-illustration img {
-  display: block; width: 100%; height: auto; max-height: 220px;
-  object-fit: contain; mix-blend-mode: multiply;
-}
-.history-illustration figcaption { margin-top: 5px; font: 500 .83rem/1.45 var(--sans); }
+
 @media (prefers-reduced-motion: no-preference) {
-  .history-event.is-revealed .history-entry { animation: history-gallery .62s cubic-bezier(.2,.75,.24,1); }
+  .history-date.is-revealed img { animation: history-rise .8s cubic-bezier(.2,.75,.24,1); }
 }
-@keyframes history-gallery { from { transform: translateY(9px); } }
+@keyframes history-rise {
+  from { transform: translateY(12px); opacity: .5; }
+}

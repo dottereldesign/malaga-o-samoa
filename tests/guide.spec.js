@@ -732,77 +732,87 @@ test("visitor services have distinct icons and selectable map results", async ({
   await expect(page.locator(".service-pin")).toHaveCount(0);
 });
 test.describe("Handbook tools", () => {
-  test("History uses edge-to-edge cotton rag and AAA text contrast", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("malaga-history-style", "constellation"));
+  test("History gives each date a distinct full-width colour, illustrated overlap and AAA contrast", async ({ page }) => {
     await page.goto("./");
     await enterGuide(page);
-    await page.getByRole("button", { name: "Handbook", exact: true }).click();
+    await page.getByRole("button", {name: "Handbook", exact: true}).click();
     const surface = page.locator("#page");
-    await expect(page.locator(".history-picker, .history-node")).toHaveCount(0);
-    await expect(surface.locator(".history-event").first()).toContainText("Around 800 BCE");
-    for (const width of [320, 390, 768]) {
-      await page.setViewportSize({ width, height: 740 });
-      const frame = await page.locator("#app").boundingBox();
-      const paper = await surface.boundingBox();
-      expect([paper.x, paper.width]).toEqual([frame.x, frame.width]);
-      expect(await surface.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
-    }
-    const minContrast = await surface.evaluate(async el => {
-      const linear = Array.from({length: 256}, (_, channel) => {
-        const c = channel / 255;
-        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
-      });
-      const luminance = (r, g, b) => .2126 * linear[r] + .7152 * linear[g] + .0722 * linear[b];
-      const cssLuminance = rgb => luminance(...rgb.match(/[\d.]+/g).map(Number));
-      const image = new Image();
-      image.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)[1];
-      await image.decode();
+    const chapters = surface.locator(".history-event");
+    await expect(chapters.first()).toContainText("Around 800 BCE");
+    await expect(chapters.last().locator(".history-year")).toHaveText("TODAY");
+    await expect(surface).toHaveCSS("background-image", "none");
+    await expect(surface.locator(".history-paper-edge")).toHaveCount(0);
+
+    const coverage = await chapters.evaluateAll(async entries => {
       const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(image, 0, 0);
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let darkest = 1;
-      for (let i = 0; i < pixels.length; i += 4)
-        darkest = Math.min(darkest, luminance(pixels[i], pixels[i+1], pixels[i+2]));
-      const colors = [...el.querySelectorAll("button, .history-date, h2, p, figcaption, a")];
-      return Math.min(...colors.map(node => {
+      canvas.width = 90;
+      canvas.height = 33;
+      const ctx = canvas.getContext("2d", {willReadFrequently: true});
+      return Promise.all(entries.map(async entry => {
+        const img = entry.querySelector("img");
+        img.loading = "eager";
+        await img.decode();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let clear = 0, solid = 0;
+        for (let i = 3; i < pixels.length; i += 4) {
+          if (pixels[i] < 10) clear++;
+          if (pixels[i] > 200) solid++;
+        }
+        return {src: img.currentSrc, color: getComputedStyle(entry).backgroundColor, clear, solid};
+      }));
+    });
+    expect(new Set(coverage.map(i => i.src)).size).toBe(coverage.length);
+    expect(new Set(coverage.map(i => i.color)).size).toBe(coverage.length);
+    for (const {src, clear, solid} of coverage) {
+      expect(clear, src).toBeGreaterThan(100);
+      expect(solid, src).toBeGreaterThan(100);
+    }
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({width, height: 740});
+      const failures = await surface.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        const errors = [];
+        if (el.scrollWidth > el.clientWidth) errors.push("Page overflow");
+        for (const chapter of el.querySelectorAll(".history-event")) {
+          const frame = chapter.getBoundingClientRect();
+          const date = chapter.querySelector(".history-year").getBoundingClientRect();
+          const art = chapter.querySelector("img").getBoundingClientRect();
+          const overlap = (date.bottom - art.top) / date.height;
+          if (Math.abs(frame.left - bounds.left) > 1 || Math.abs(frame.width - el.clientWidth) > 1)
+            errors.push("Inset panel at " + chapter.dataset.year);
+          if (overlap < .12 || overlap > .5 || art.bottom <= date.bottom)
+            errors.push("Year overlap at " + chapter.dataset.year + " is " + overlap);
+        }
+        return errors;
+      });
+      expect(failures).toEqual([]);
+    }
+    const minContrast = await surface.evaluate(el => {
+      const luminance = rgb => {
+        const [r, g, b] = rgb.match(/[\d.]+/g).map(value => {
+          const c = Number(value) / 255;
+          return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+        });
+        return .2126 * r + .7152 * g + .0722 * b;
+      };
+      const colors = el.querySelectorAll("button, .history-era, .history-year, h2, p, figcaption, a");
+      return Math.min(...Array.from(colors, node => {
         const style = getComputedStyle(node);
-        const ink = cssLuminance(style.color);
-        const bg = style.backgroundColor === "rgba(0, 0, 0, 0)" ? darkest : cssLuminance(style.backgroundColor);
+        const ink = luminance(node.matches(".history-year") ? style.fill : style.color);
+        const panel = node.closest(".history-event") ?? el;
+        const bg = luminance(style.backgroundColor === "rgba(0, 0, 0, 0)"
+          ? getComputedStyle(panel).backgroundColor : style.backgroundColor);
         return (Math.max(ink, bg) + .05) / (Math.min(ink, bg) + .05);
       }));
     });
     expect(minContrast).toBeGreaterThanOrEqual(7);
-    // Sample the clear margin above the tabs from the painted page.
-    const paper = await surface.boundingBox();
-    const firstTab = await surface.locator(".guide-sections button").first().boundingBox();
-    const sample = await page.screenshot({ clip: {
-      x: Math.round(paper.x + paper.width / 4),
-      y: Math.round((paper.y + firstTab.y) / 2 - 3),
-      width: Math.floor(paper.width / 2), height: 6,
-    } });
-    const grainRange = await page.evaluate(async png => {
-      const image = new Image();
-      image.src = "data:image/png;base64," + png;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const context = canvas.getContext("2d");
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
-      const tones = [];
-      for (let i = 0; i < pixels.length; i += 4) tones.push(pixels[i + 1]);
-      tones.sort((a, b) => a - b);
-      return tones[Math.floor(tones.length * .9)] - tones[Math.floor(tones.length * .1)];
-    }, sample.toString("base64"));
-    expect(grainRange, "visible cotton grain across the page margin").toBeGreaterThan(5);
-    const weaving = surface.locator(".history-event").filter({hasText: "The fine mat and the families it joins"});
+    const weaving = chapters.filter({hasText: "The fine mat and the families it joins"});
     await weaving.scrollIntoViewIfNeeded();
-    await expect.poll(() => weaving.locator("img").evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(weaving.locator("figcaption")).toContainText("ʻie Samoa");
     await page.getByRole("button", {name: "Customs", exact: true}).click();
+    await expect(chapters).toHaveCount(0);
     await expect(surface).toHaveCSS("background-image", "none");
   });
   test.use({ serviceWorkers: "block" });
@@ -1574,13 +1584,16 @@ test("Settings groups credits and keeps its close button in reach on short scree
   await expect(page.getByRole("button",{name:"Settings"})).toBeFocused();
 });
 
-test("guide translations cover stories, handbook content and localized search offline", async ({ page, context }) => {
+test("guide translations cover stories, handbook content and localized search offline", async ({ page, context, browserName }) => {
   const readCatalog = code => JSON.parse(readFileSync(new URL("../src/locales/" + code + ".json", import.meta.url), "utf8"));
   const french = readCatalog("fr");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
+  // Windows WebKit rejects emulated offline requests before the service worker sees them.
+  // Block requests that reach the network so cached languages can still be tested.
+  if (browserName === "webkit") await context.route("**/*", route => route.abort("internetdisconnected"));
+  else await context.setOffline(true);
   await startWelcome(page, false);
   const picker = page.locator("#preferred-language");
   for (const code of await picker.locator("option").evaluateAll(options => options.map(option => option.value))) {
@@ -1603,6 +1616,9 @@ test("guide translations cover stories, handbook content and localized search of
   await page.locator("#tab-details").click();
   await page.locator('#nav [data-tab="Handbook"]').click();
   await expect(page.locator(".history-entry").first()).toContainText(french["Pottery beneath the lagoon"]);
+  await expect(page.locator(".history-era").first()).toContainText("Vers");
+  await expect(page.locator(".history-year").last()).toHaveText(french.Today.toUpperCase());
+  await expect(page.locator(".history-illustration figcaption").first()).toHaveText(french["Artist’s study of tooth-stamped Lapita pottery."]);
   await page.locator('[data-section="Language"]').click();
   const phrase = "Where is the beach?";
   await page.locator(".guide-tool input").fill(french[phrase]);
@@ -1614,7 +1630,9 @@ test("guide translations cover stories, handbook content and localized search of
   await page.locator('.trip-editor [name="title"]').fill("Water bottle");
   await page.locator('.trip-editor [type="submit"]').click();
   await expect(page.locator(".trip-records [translate=no]")).toHaveText("Water bottle");
-  await page.reload();
+  // WebKit also intercepts main-frame navigation before the worker. Check the response directly.
+  if (browserName === "webkit") await context.unroute("**/*");
+  expect((await page.reload()).fromServiceWorker()).toBe(true);
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.locator(".tour-start-label")).toHaveText(french["Get Started"]);
 });
