@@ -162,10 +162,20 @@
 
 [data-edition="47"] .history-entry h2 { font-size: 15cqw; line-height:.84; }
 [data-edition="47"] .history-event:first-child h2 { max-width: 80%; text-shadow: 0 0 7px white; }
-[data-edition="47"] .history-event:first-child .history-date { --accent: #fffee4cd; color:white; text-shadow: 0 1px 5px #000; }
+[data-edition="47"] .history-event:first-child .history-date {
+  --accent: #fffce4b3;
+  color: white;
+  margin-top: 6cqw;
+  text-shadow: 0 1px 5px #152821;
+}
+[data-edition="47"] .history-event:first-child .history-era span:last-child {
+  position: absolute;
+  right: 1cqw;
+  top: 27cqw;
+}
 [data-edition="47"] .history-era { font: 400 3.6cqw/1.1 var(--body); letter-spacing: .18em; }
-[data-edition="47"] .history-year { width: 94%; font-variant-numeric: lining-nums; transform: scaleY(1.18); text-shadow:none; }
-[data-edition="47"] .history-event:first-child img { margin-top: -3cqw; }
+[data-edition="47"] .history-year { width: 86%; margin-left: 0; font-variant-numeric: lining-nums; text-shadow:none; }
+[data-edition="47"] .history-event:first-child img { margin-top: 2cqw; }
 [data-edition="47"] .history-illustration figcaption { margin-top: 5cqw; }
 
 [data-edition="56"] .history-entry h2 { font-size: 14cqw; letter-spacing: -.085em; line-height: .9; text-wrap:auto; }
@@ -216,7 +226,19 @@
 [data-edition="37"] .chapter-book { --crop-height: 168%; }
 [data-edition="37"] .chapter-progress .read { background: var(--headline); }
 
-[data-edition="47"] .chapter-book { --crop-height: 164%; }
+[data-edition="47"] .chapter-book { background:var(--paper); }
+/* Extend the mist beneath the heading. Anchor the church to the copy,
+   so shorter screens crop sky instead of flattening the building. */
+[data-edition="47"] [data-art="evening"] .custom-art { overflow:visible; }
+[data-edition="47"] [data-art="evening"] .custom-art img { display:none; }
+[data-edition="47"] [data-art="evening"] .custom-art::after {
+  bottom: -34cqw;
+  background-size: cover;
+  background-position: center clamp(-36cqw, calc(100% + 77cqw), 0px);
+  mask-image: linear-gradient(black calc(100% - 43cqw), transparent calc(100% - 6cqw));
+}
+[data-edition="47"] .custom-copy { position:relative; }
+[data-edition="47"] .custom-copy .book-kicker { text-shadow:0 0 5px #fff; }
 [data-edition="47"] .custom-copy h2 { font-size: 17.5cqw; line-height: .86; max-width: 80%; text-wrap:auto; }
 [data-edition="47"] .custom-intro { font-weight: 400; }
 [data-edition="47"] .custom-art::before {
@@ -226,6 +248,7 @@
   left: 5%;
   color:#ffffff65;
   font: italic 400 min(33cqw,16cqh)/1 var(--face);
+  font-variant-numeric: lining-nums;
   z-index:1;
 }
 [data-edition="56"] .chapter-book { --crop-height: 184%; background: #0706a9; color: var(--paper); }
@@ -303,12 +326,19 @@
 [data-edition="37"] .food-list button img { height: 26cqw; object-fit: contain; transform:scale(1.24); clip-path:inset(10% 0); }
 [data-edition="37"] .food-list button strong { border-left:1px solid #59230055; padding-left: 3cqw; font-size: 6.7cqw; }
 
-[data-edition="47"] .food-cover { height: 43cqw; padding: 14cqw 9cqw 0; }
+[data-edition="47"] .food-cover { background:transparent; height: 45cqw; padding: 16cqw 9cqw 0; }
 [data-edition="47"] .food-cover span { font: 400 3.4cqw/1 var(--body); letter-spacing:.3em; }
 [data-edition="47"] .food-cover h2 { font-size: 25cqw; }
-[data-edition="47"] .food-list { background:#e1dedb var(--menu) center bottom/100% 190cqw; }
-[data-edition="47"] .food-list button { background: var(--menu) bottom/100% 190cqw; }
-[data-edition="47"] .food-list button img { scale:1.26; }
+[data-edition="47"] .food-list,
+[data-edition="47"] .dish-story {
+  --paper: #e0ddda;
+  background: linear-gradient(transparent 115cqw, var(--paper) 183cqw) top/100% 195cqw no-repeat,
+    var(--menu) center -6cqw/100% auto no-repeat var(--paper);
+}
+[data-edition="47"] .food-list button img { height: 42cqw; }
+[data-edition="47"] .food-list button:first-of-type strong { padding-top: 9cqw; }
+[data-edition="47"] .dish-copy,
+[data-edition="47"] .dish-foot { background:transparent; }
 [data-edition="47"] .food-list button strong { margin-left: 3cqw; font: 400 min(7cqw,calc(var(--name-size)*.63))/1.15 var(--body); letter-spacing:.02em; }
 [data-edition="47"] .food-list button + button strong::before { content:""; position:absolute; inset:-6cqw 0 auto; border-top: 1px solid #0005; }
 
@@ -342,7 +372,8 @@
 
 /* Extend the paper behind longer text and later chapters. */
 [data-edition="47"] .history-event:first-child {
-  background-image: linear-gradient(transparent 126cqw,var(--paper) 158cqw), var(--past);
+  background: linear-gradient(transparent 129cqw, var(--paper) 144cqw) top/100% 192cqw no-repeat,
+    var(--past) center -12cqw/100% auto no-repeat var(--paper);
 }
 [data-edition="57"] .history-event:first-child {
   background-image: linear-gradient(transparent 124cqw,var(--paper) 148cqw), var(--past);
@@ -352,7 +383,6 @@
 [data-edition="56"] .history-event:not(:first-child) { background:var(--paper) var(--menu) top/100% 560cqw no-repeat; }
 [data-edition="57"] .history-event:not(:first-child) { background:var(--paper) var(--past) top/100% 580cqw no-repeat; }
 [data-edition="31"] .dish-story { background:var(--menu) center 43%/100% 170%; }
-[data-edition="47"] .dish-story { background:var(--menu) top/100% 100%; }
 [data-edition="56"] .dish-story { background:var(--menu) top/100% 180%; }
 [data-edition="57"] .dish-story { background:var(--menu) top/100% 110%; }
 [data-edition] .dish-copy { position:relative; }
@@ -360,6 +390,9 @@
 [data-edition="57"] .dish-story h2 { text-shadow:0 0 4px white,0 0 10px white; }
 [data-edition="37"] .dish-foot { background:var(--ink); }
 @container handbook (height < 500px) {
+  [data-edition="47"] [data-art="evening"] .custom-art::after {
+    mask-image: linear-gradient(black calc(100% - 48cqw), transparent calc(100% - 22cqw));
+  }
   [data-edition] .custom-art { min-height: 48px; }
   [data-edition] .custom-copy h2 { font-size: 26px; }
   [data-edition] .custom-copy p { font-size: 13px; }
