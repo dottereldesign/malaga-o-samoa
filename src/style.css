@@ -9,6 +9,7 @@
   --paper: #fff;
   --ink: #332c20;
   --emerald: #00834d;
+  --samoa-blue: #002b7f;
   --rust: #9e512e;
   --line: #d7dcd8;
   --muted: #6b6654;
@@ -729,7 +730,6 @@ input {
   text-align: left;
   font: 600 12px/1.2 var(--sans);
 }
-#activity-filter[data-active="true"] { box-shadow: inset 0 0 0 2px var(--emerald); }
 @media (max-width: 370px) {
   .map-actions { bottom: 84px; }
 }
@@ -787,7 +787,7 @@ input {
 .travel-agents p { margin: 4px 0 10px; }
 .trip-directory article, .trip-records article { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .trip-directory h3, .trip-day { margin: 0 0 6px; font: 600 20px/1.2 var(--serif); }
-.trip-directory p, .trip-tool p, .settings-membership p { margin: 4px 0 10px; font: 400 14px/1.5 var(--sans); }
+.trip-directory p, .trip-tool p { margin: 4px 0 10px; font: 400 14px/1.5 var(--sans); }
 .directory-links, .trip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .directory-links a, .trip-records button { color: var(--emerald); font: 600 13px/1.5 var(--sans); }
 .trip-tool { display: grid; gap: 18px; }
@@ -804,13 +804,7 @@ input {
 .budget-totals strong { display: block; font-size: 19px; }
 .trip-records img { display: block; width: auto; max-width: 100%; max-height: 260px; border-radius: 8px; }
 .journal-notes { white-space: pre-wrap; }
-.settings-membership { border-bottom: 1px solid var(--line); margin-bottom: 18px; padding-bottom: 16px; }
-.settings-membership strong { margin-left: 10px; }
-.settings-membership h4 { margin: 16px 0 6px; font: 600 18px var(--serif); }
 .menu-pages [data-membership] small { color: #ce1126; }
-.filter-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
-.filter-options button { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; text-align: left; font: 600 12px/1.25 var(--sans); }
-.filter-options button[aria-pressed=true] { color: white; background: var(--emerald); }
 .guide-tool { display: grid; gap: 10px; }
 .guide-tool h2, .guide-tool p, .guide-tool dl, .guide-tool dd { margin: 0; }
 .guide-tool label { display: grid; gap: 4px; font: 600 13px/1.5 var(--serif); }
@@ -1039,15 +1033,8 @@ input {
 @media (prefers-reduced-motion: reduce) {
   #menu-sheet { transition: none; }
 }
-dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); border-radius: 20px; }
-.settings-panel { display: flex; flex-direction: column; max-height: min(84dvh, 670px); font-family: var(--sans); }
-.settings-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #e8e7df; }
-.settings-heading h2 { margin: 0; font: 600 30px/1.1 var(--serif); }
-.settings-heading .round { width: 36px; height: 36px; flex: none; }
-.settings-content { min-height: 0; overflow: auto; padding: 20px 22px 22px; }
-.settings-content h3 { margin: 0 0 10px; color: #57644c; font: 650 12px/1.4 var(--serif); letter-spacing: .035em; }
 .sound-row { margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; background: #f4f5ee; border-radius: 12px; cursor: pointer; font: 650 15px/1.4 var(--serif); }
-.sound-row small, .settings-credits small { display: block; color: #596057; font: 400 12px/1.5 var(--sans); }
+.sound-row small { display: block; color: #596057; font: 400 12px/1.5 var(--sans); }
 .sound-row input {
   appearance: none; flex: 0 0 42px; width: 42px; height: 25px; padding: 2px; margin: 0;
   border: 1px solid #839079; border-radius: 18px; background: #e2e5dc; cursor: pointer;
@@ -1055,15 +1042,6 @@ dialog:has(.settings-panel) { padding: 0; width: min(calc(100% - 24px), 416px); 
 .sound-row input::before { content: ""; display: block; width: 19px; height: 19px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #29332554; }
 .sound-row input:checked { background: var(--emerald); border-color: var(--emerald); }
 .sound-row input:checked::before { transform: translateX(17px); }
-.settings-credits details { border-top: 1px solid #e3e5dc; }
-.settings-credits details:last-child { border-bottom: 1px solid #e3e5dc; }
-.settings-credits summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 45px; padding: 8px 3px; cursor: pointer; font: 600 14px/1.35 var(--sans); }
-.settings-credits summary::-webkit-details-marker { display: none; }
-.settings-credits summary svg { color: var(--emerald); }
-.settings-credits details[open] summary svg { transform: rotate(90deg); }
-.settings-credits ul { list-style: none; padding: 0 12px 12px; margin: 0; border-left: 2px solid #dce2d3; }
-.settings-credits li { padding: 5px 0; font: 600 13px/1.45 var(--sans); }
-.settings-credits .source { margin: 0; width: fit-content; font-size: 13px; }
 /* A full directory occupies 94dvh. Keep its top edge and the input in place
    as results shrink, including on devices with a non-overlay scrollbar. */
 dialog:has(.stay-list) { margin-block-start: 3dvh; overflow-y: scroll; }
@@ -1242,10 +1220,10 @@ dialog:has(.stay-list) { margin-block-start: 3dvh; overflow-y: scroll; }
 #saved-feedback:empty { position: absolute; }
 
 /* The notice has its own row, clear of the weather, place cards and navigation. */
-#app:not([data-intro]):has(> #guide-update:not([hidden])) {
+#app:not([data-intro]):has(> #guide-update:not([hidden])):not(:has(#settings[aria-current])) {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
-#app:not([data-intro]):has(> #guide-update:not([hidden])) .nav-footer { grid-row: 4; }
+#app:not([data-intro]):has(> #guide-update:not([hidden])):not(:has(#settings[aria-current])) .nav-footer { grid-row: 4; }
 #app[data-intro] > #guide-update {
   position: absolute;
   z-index: 2002;
@@ -1261,6 +1239,7 @@ dialog:has(.stay-list) { margin-block-start: 3dvh; overflow-y: scroll; }
 }
 #app[data-intro]:not(:has(.logo-start.awaiting-tap)) > #guide-update { display: none; }
 :root:not([data-visitor]) #app[data-intro] > #guide-update { top: calc(env(safe-area-inset-top) + 52px); }
+#app:has(#settings[aria-current]) > #guide-update { display: none; }
 #app:has(> dialog[open]) > #guide-update { visibility: hidden; }
 .guide-update {
   display: flex;

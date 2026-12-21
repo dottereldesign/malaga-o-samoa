@@ -92,7 +92,7 @@ export function setupWaveEditor(look) {
   },true);
   // A place selection should reveal its card. Panning and zooming keep the controls open.
   document.addEventListener("click",event=>{
-    if (!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button")) close();
+    if (!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button, #activity-filter")) close();
   },true);
   reduced.addEventListener("change",render);
   title.textContent = look.name;

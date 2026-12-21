@@ -188,7 +188,8 @@ test("a v2 merge recognises a pre-update database and a Saved retry commits the 
   await expect(panel.locator(".restore-preview")).toContainText("0 new");
   await expect(panel.locator(".restore-preview")).toContainText("0 to review");
   await panel.locator("[data-cancel]").click();
-  await page.getByRole("button",{name:"Close",exact:true}).click();
+  await page.locator("[data-settings-back]").click();
+  await expect(page.locator(".settings-panel")).toBeHidden();
   await page.locator("#menu-button").click();
   await page.locator('#menu-sheet [data-tab="Packing List"]').click();
   // Only the imported starter is translatable. The identical personal

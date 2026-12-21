@@ -1,5 +1,8 @@
 import {
   createElement,
+  Radio,
+  Volume2,
+  Activity,
   ShoppingBasket,
   LocateFixed,
   ListFilter,
@@ -74,6 +77,9 @@ const shapes = {
   close: X,
   search: Search,
   settings: Settings,
+  radio: Radio,
+  volume: Volume2,
+  activity: Activity,
   external: ArrowUpRight,
   check: Check,
   info: Info,

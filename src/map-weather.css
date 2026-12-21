@@ -300,6 +300,7 @@
 #atlas[data-map-busy] :is([data-mood=mist],[data-mood=night]) .sky-haze,
 .sky-clouds[data-faded] i,
 .weather-layer[data-still] *, .weather-layer[data-still] ::before,
+[data-filters-open] .weather-layer *, [data-filters-open] .weather-layer ::before,
 body:has(dialog[open]) .weather-layer *,body:has(dialog[open]) .weather-layer ::before {
   animation-play-state:paused;
 }

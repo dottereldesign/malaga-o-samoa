@@ -99,7 +99,7 @@
           <h1><img class="header-wordmark" src="./assets/malaga-wordmark.svg" width="232" height="52" alt="Malaga o Samoa — Journey of Samoa" /></h1>
         </div>
         <div class="header-actions">
-          <button id="settings" class="round" aria-label="Settings" aria-haspopup="dialog" aria-controls="dialog"></button>
+          <button id="settings" class="round" aria-label="Settings" aria-controls="page"></button>
           <button id="search" class="round" aria-label="Find a place"></button>
         </div>
       </header>
@@ -117,7 +117,7 @@
           <div class="map-atmosphere" aria-hidden="true"><i></i></div>
           <div class="map-actions">
             <button id="toggle-map-tools" type="button" aria-label="Hide map design controls"></button>
-            <button id="activity-filter" aria-haspopup="dialog" aria-label="Filter places" data-map-icon="filter"></button>
+            <button id="activity-filter" aria-controls="place-filters" aria-expanded="false" aria-label="Filter places" data-map-icon="filter"></button>
             <button id="locate" title="Preview Apia" aria-label="Preview Apia" data-map-icon="locate"></button>
           </div>
           <div class="island-controls">
@@ -128,6 +128,18 @@
           </div>
         </div>
         <article id="card" inert aria-live="polite"></article>
+        <div id="place-filters" inert>
+          <section class="filter-drawer" aria-labelledby="filter-title">
+            <div class="filter-heading">
+              <h2 id="filter-title">Filter places</h2>
+              <button type="button" data-dismiss-filters class="round" aria-label="Close"></button>
+            </div>
+            <div class="filter-search">
+              <input type="search" placeholder="Search filters" aria-label="Search filters" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="filter-list"></div>
+          </section>
+        </div>
       </section>
       <section id="page" tabindex="0" hidden></section>
       <section id="tour" aria-label="Guide introduction" hidden>
@@ -240,41 +252,52 @@
         </details>
       </template>
       <template id="settings-template">
-        <section class="settings-panel">
+        <div class="settings-panel">
           <div class="settings-heading">
-            <h2 id="dialog-title">Settings</h2>
-            <button class="round" data-close aria-label="Close"></button>
+            <button class="round" data-settings-back aria-label="Back"></button>
+            <h2>Settings</h2>
           </div>
           <div class="settings-content">
-            <h3>Membership</h3>
-            <div class="settings-membership">
-              <p>Current plan <strong>Free guide</strong></p>
-              <button class="secondary" data-upgrade aria-expanded="false" aria-controls="membership-preview">Upgrade to membership</button>
+            <section class="settings-membership" aria-label="Membership">
+              <div class="settings-cover">
+                <span>Current plan</span>
+                <h3>Free guide</h3>
+                <button data-upgrade aria-expanded="false" aria-controls="membership-preview">
+                  <span>Upgrade to membership</span><i data-glyph="chevronRight"></i>
+                </button>
+              </div>
               <div id="membership-preview" hidden>
                 <h4>Membership preview · $4.95 / month</h4>
                 <p data-member-summary></p>
               </div>
-            </div>
+            </section>
             <h3>Preferences</h3>
-            <label class="sound-row">
-              <span translate="no">Sou Radio</span>
-              <input id="radio-enabled" type="checkbox" checked />
-            </label>
-            <label class="sound-row">
-              <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
-              <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
-            </label>
-            <label class="sound-row">
-              <span>Design previews<small>Show the character sheet and controls for styles, sounds and map effects.</small></span>
-              <input id="design-preview" type="checkbox" />
-            </label>
-            <div data-tone-picker></div>
-            <div data-device-backup></div>
-            <button type="button" class="secondary" data-command-centre hidden>Command centre</button>
+            <div class="preference-list">
+              <label class="sound-row">
+                <i data-glyph="radio"></i>
+                <span translate="no">Sou Radio</span>
+                <input id="radio-enabled" type="checkbox" checked />
+              </label>
+              <label class="sound-row">
+                <i data-glyph="volume"></i>
+                <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
+                <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
+              </label>
+              <label class="sound-row">
+                <i data-glyph="layers"></i>
+                <span>Design previews<small>Show the character sheet and controls for styles, sounds and map effects.</small></span>
+                <input id="design-preview" type="checkbox" />
+              </label>
+              <div data-tone-picker></div>
+            </div>
+            <section data-device-backup></section>
+            <button type="button" data-command-centre hidden>
+              <i data-glyph="activity"></i><span>Command centre</span><i data-glyph="chevronRight"></i>
+            </button>
             <h3>Credits &amp; sources</h3>
             <div class="settings-credits"></div>
           </div>
-        </section>
+        </div>
       </template>
       <dialog id="dialog" aria-labelledby="dialog-title">
         <div id="dialogbody"></div>

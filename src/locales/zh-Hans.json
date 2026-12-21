@@ -810,5 +810,11 @@
   "Reloads this tab.": "将重新加载此标签页。",
   "Updating…": "正在更新…",
   "Save your changes first.": "请先保存更改。",
-  "Couldn’t update. Try again.": "更新失败，请重试。"
+  "Couldn’t update. Try again.": "更新失败，请重试。",
+  "Health & safety": "健康与安全",
+  "More places": "更多地点",
+  "Ferry terminals": "渡轮码头",
+  "No matching filters": "没有匹配的筛选条件",
+  "Search filters": "搜索筛选条件",
+  "Command centre": "控制中心"
 }

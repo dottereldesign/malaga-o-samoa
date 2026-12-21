@@ -13,7 +13,9 @@ test.beforeEach(async ({page}) => {
 
 async function showServices(page, name, island) {
   await page.locator("#activity-filter").tap();
-  await page.locator(`[data-filter="${name}"]`).tap();
+  const option = page.locator(`[data-filter="${name}"]`);
+  if (!await option.isVisible()) await page.locator(".filter-list details").filter({has:option}).locator("summary").tap();
+  await option.tap();
   await page.locator(`#islands [data-island="${island}"]`).tap();
   await expect(page.locator("#explore")).toHaveAttribute("data-card-open", "");
 }

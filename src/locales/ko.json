@@ -810,5 +810,11 @@
   "Reloads this tab.": "이 탭을 새로고침합니다.",
   "Updating…": "업데이트 중…",
   "Save your changes first.": "먼저 변경사항을 저장하세요.",
-  "Couldn’t update. Try again.": "업데이트하지 못했습니다. 다시 시도하세요."
+  "Couldn’t update. Try again.": "업데이트하지 못했습니다. 다시 시도하세요.",
+  "Health & safety": "건강 및 안전",
+  "More places": "더 많은 장소",
+  "Ferry terminals": "페리 터미널",
+  "No matching filters": "일치하는 필터가 없습니다",
+  "Search filters": "필터 검색",
+  "Command centre": "제어 센터"
 }

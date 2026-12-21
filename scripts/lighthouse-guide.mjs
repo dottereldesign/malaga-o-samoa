@@ -116,7 +116,7 @@ try {
       });
       await span("Open filters",async () => {
         await button("Filter places").click();
-        await page.getByRole("dialog").waitFor();
+        await page.locator("#place-filters .filter-list").waitFor();
       });
       await snapshot("Filters");
       await page.keyboard.press("Escape");
@@ -144,7 +144,8 @@ try {
       await snapshot("Handbook note");
       await button("Settings").click();
       await snapshot("Settings");
-      await button("Close").click();
+      await page.locator("[data-settings-back]").click();
+      await page.locator(".handbook-note").first().waitFor();
       await button("Menu").click();
       await snapshot("Menu");
       await button("Travel & Accommodation").click();

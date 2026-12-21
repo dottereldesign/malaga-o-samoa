@@ -810,5 +810,11 @@
   "Reloads this tab.": "Recharge cet onglet.",
   "Updating…": "Mise à jour…",
   "Save your changes first.": "Enregistrez d’abord vos modifications.",
-  "Couldn’t update. Try again.": "Échec de la mise à jour. Réessayez."
+  "Couldn’t update. Try again.": "Échec de la mise à jour. Réessayez.",
+  "Health & safety": "Santé et sécurité",
+  "More places": "Plus de lieux",
+  "Ferry terminals": "Terminaux de ferry",
+  "No matching filters": "Aucun filtre correspondant",
+  "Search filters": "Rechercher un filtre",
+  "Command centre": "Centre de contrôle"
 }

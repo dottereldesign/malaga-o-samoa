@@ -22,7 +22,8 @@ test("stored inputs identify the screen at the tap, including after dialogs clos
     await settle();
   }
   await tap("#settings", "map");
-  await tap("#dialog [data-close]", "settings");
+  await tap("[data-settings-back]", "settings");
+  await expect(page.locator("#map")).toBeVisible();
   await tap("#nav [data-tab=Handbook]", "map");
   await tap("[data-section=Currency]", "handbook");
   await tap("#nav [data-tab=Saved]", "currency");
@@ -39,6 +40,9 @@ test("stored inputs identify the screen at the tap, including after dialogs clos
   await tap("[data-command-centre]", "settings");
   await page.keyboard.press("Escape");
   await expect(page.locator("#dialog")).not.toBeVisible();
+  await expect(page.locator("[data-command-centre]")).toBeFocused();
+  await tap("[data-settings-back]", "settings");
+  await expect(page.locator("#map")).toBeVisible();
   await tap("#settings", "map");
   await tap("[data-command-centre]", "settings");
   await page.locator("[data-report]").click();

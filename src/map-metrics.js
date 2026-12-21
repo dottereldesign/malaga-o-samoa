@@ -11,7 +11,7 @@ export function frameReport(action,gaps,context) {
 
 export function monitorCamera(map) {
   if (!localDiagnostics) return;
-  const visible=()=>isRecording() && !document.hidden && !document.querySelector("#explore[hidden], #app[data-intro], dialog[open], #menu-sheet.open");
+  const visible=()=>isRecording() && !document.hidden && !document.querySelector("#explore[hidden], #explore[data-filters-open], #app[data-intro], dialog[open], #menu-sheet.open");
   let finish, sampling, lastMove=0;
   // Keep the response delay separate from the animation's frame gaps.
   // A browser may hold a touch click after release to detect double taps.

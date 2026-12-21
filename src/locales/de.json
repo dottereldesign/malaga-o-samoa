@@ -810,5 +810,11 @@
   "Reloads this tab.": "Lädt diesen Tab neu.",
   "Updating…": "Aktualisiere…",
   "Save your changes first.": "Änderungen zuerst speichern.",
-  "Couldn’t update. Try again.": "Update fehlgeschlagen. Erneut versuchen."
+  "Couldn’t update. Try again.": "Update fehlgeschlagen. Erneut versuchen.",
+  "Health & safety": "Gesundheit & Sicherheit",
+  "More places": "Weitere Orte",
+  "Ferry terminals": "Fähranleger",
+  "No matching filters": "Keine passenden Filter",
+  "Search filters": "Filter suchen",
+  "Command centre": "Kontrollzentrum"
 }

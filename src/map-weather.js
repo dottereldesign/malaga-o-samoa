@@ -422,7 +422,7 @@ export function setupWeather(sky,frame,onVisibility=()=>{}) {
     close(true);
   },true);
   document.addEventListener("click",event=>{
-    if(!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button")) close();
+    if(!editor.hidden && event.target.closest("#map .leaflet-interactive, #nav button, header button, #activity-filter")) close();
   },true);
   const refreshLive=()=>{if (shown) refresh();};
   const islands=frame.querySelector("#islands");

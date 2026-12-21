@@ -1,12 +1,12 @@
 // Only an opaque position goes into browser history. The view (and especially
 // anything entered by a traveller) stays in the current document.
-export function guideHistory({app, menu, dialog, explore, page, read, restore, showMenu}) {
+export function guideHistory({app, menu, dialog, explore, filters, read, restore, showMenu}) {
   const views = [];
   let index = -1, timer, dismissing = false, restoring = false;
   const session = performance.timeOrigin;
-  const overlay = () => dialog.open ? "dialog" : !menu.inert ? "menu" : "";
+  const overlay = () => dialog.open ? "dialog" : !menu.inert ? "menu" : filters.open ? "filters" : "";
   const snapshot = () => ({ ...read(), overlay: overlay() });
-  const samePage = (a, b) => a?.tab === b.tab && a.card === b.card && Boolean(a.popup) === Boolean(b.popup);
+  const samePage = (a, b) => a?.tab === b.tab && a.activity === b.activity && a.card === b.card && Boolean(a.popup) === Boolean(b.popup);
   const state = i => ({...history.state, malaga: {session, i}});
   // Reload keeps pushState entries but discards their in-memory views.
   // Reuse this document's root while the portrait is still showing. Never
@@ -67,7 +67,7 @@ export function guideHistory({app, menu, dialog, explore, page, read, restore, s
   const observer = new MutationObserver(changed);
   observer.observe(menu, {attributes:true, attributeFilter:["inert"]});
   observer.observe(dialog, {attributes:true, attributeFilter:["open"]});
-  observer.observe(explore, {attributes:true, attributeFilter:["data-card-open"]});
+  observer.observe(explore, {attributes:true, attributeFilter:["data-card-open","data-filters-open"]});
 
   window.addEventListener("popstate", event => {
     const position = event.state?.malaga;
@@ -91,11 +91,13 @@ export function guideHistory({app, menu, dialog, explore, page, read, restore, s
     try {
       if (dialog.open && view.overlay !== "dialog") dialog.close();
       if (!menu.inert && view.overlay !== "menu") showMenu(false);
+      if (filters.open && view.overlay !== "filters") filters.show(false);
       const current = read();
       if (!samePage(current, view) || current.popup !== view.popup ||
-          current.place !== view.place || current.activity !== view.activity) {
+          current.place !== view.place) {
         restore(view);
       }
+      if (view.overlay === "filters") filters.show(true);
       if (view.overlay === "menu") showMenu(true);
       if (view.overlay === "dialog" && !dialog.open) dialog.showModal();
     } finally { restoring = false; }
@@ -108,8 +110,14 @@ export function guideHistory({app, menu, dialog, explore, page, read, restore, s
       }
       views[index] = snapshot();
     },
+    back() {
+      // The page may have just opened within this event loop turn.
+      clearTimeout(timer);
+      sync();
+      if (index > 0 && !dismissing) history.back();
+    },
     remember() {
-      if (!restoring && index >= 0 && !views[index].overlay && !page.hidden) {
+      if (!restoring && index >= 0 && !views[index].overlay && !views[index].popup) {
         views[index] = snapshot();
       }
     },

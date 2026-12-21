@@ -60,8 +60,9 @@ test("Back and Forward resolve the top layer without leaving the guide", async (
   await at(page, 3);
   await page.locator("#settings").click();
   await at(page, 4);
+  await expect(page.getByRole("region", {name:"Settings"})).toBeVisible();
   await page.goBack();
-  await expect(page.locator("#dialog")).toBeHidden();
+  await expect(page.locator(".settings-panel")).toBeHidden();
   await expect(page.locator("#card h2")).toHaveText("Lalomanu");
   await page.goBack();
   await expect(page.locator("#page [data-place=lalomanu]")).toBeVisible();
@@ -69,7 +70,7 @@ test("Back and Forward resolve the top layer without leaving the guide", async (
   await page.locator('[data-section="Currency"]').click();
   await page.locator("#settings").click();
   await at(page, 4);
-  await page.locator("#dialog [data-close]").click();
+  await page.locator("[data-settings-back]").click();
   await at(page, 3);
   await page.goBack();
   await expect(page.locator("#page [data-place=lalomanu]")).toBeVisible();
@@ -85,6 +86,7 @@ test("service totals track the actual island across the Apia shortcut", async ({
   await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview");
   await page.locator('[data-island="Savaiʻi"]').click();
   await page.locator("#activity-filter").click();
+  await page.locator(".filter-list summary").filter({hasText:"Health & safety"}).click();
   await page.locator('[data-filter="Medical care"]').click();
   await expect(page.locator("#card p")).toContainText("5 mapped locations in the Savaiʻi area");
   await page.locator("#locate").click();
@@ -133,6 +135,7 @@ test("Back from a service pin keeps the filter and Forward restores the same map
   await page.goto("./");
   await enterGuide(page);
   await page.locator("#activity-filter").click();
+  await page.locator(".filter-list summary").filter({hasText:"Essentials"}).click();
   await page.locator('[data-filter="Internet access"]').click();
   await at(page, 1);
   await page.locator("#map .service-pin").click();
@@ -156,7 +159,7 @@ test("a completed tour offers direct entry with an optional replay", async ({ pa
   await expect(page.locator("#map")).toBeVisible();
   await page.locator("#settings").click();
   await page.locator("#design-preview").uncheck();
-  await page.locator("#dialog [data-close]").click();
+  await page.locator("[data-settings-back]").click();
   await expect(page.locator("#toggle-map-tools")).toBeHidden();
   await page.reload();
   await expect(page.locator("#open-character-sheet")).toBeHidden();
@@ -167,7 +170,7 @@ test("a completed tour offers direct entry with an optional replay", async ({ pa
   await expect(page.locator("#nav button > :is(svg,img)").first()).toBeVisible();
   await page.locator("#settings").click();
   await page.locator("#design-preview").check();
-  await page.locator("#dialog [data-close]").click();
+  await page.locator("[data-settings-back]").click();
   await expect(page.locator("#toggle-map-tools")).toBeVisible();
   await page.locator("#replay-welcome").click();
   await expect(page.locator("#open-character-sheet")).toHaveAccessibleName("CS · Character sheet");

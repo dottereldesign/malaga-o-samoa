@@ -22,10 +22,15 @@
   /* Respond on release without waiting for a possible double tap. */
   touch-action: manipulation;
 }
+#app[data-map-style="studio"] #activity-filter[data-active="true"] {
+  background: var(--samoa-blue);
+  color: white;
+  border-color: white;
+}
 #app[data-map-style="studio"] #activity-filter[data-active="true"]::after {
   position: absolute; top: 0; right: 0;
   width: 10px; height: 10px;
-  border-radius: 50%; background: #db2139; border: 2px solid white;
+  border-radius: 50%; background: white; border: 2px solid var(--samoa-blue);
   content: "";
 }
 #app[data-map-style="studio"] #map .island-name {

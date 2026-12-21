@@ -810,5 +810,11 @@
   "Reloads this tab.": "このタブを再読み込みします。",
   "Updating…": "更新中…",
   "Save your changes first.": "先に変更を保存してください。",
-  "Couldn’t update. Try again.": "更新できませんでした。もう一度お試しください。"
+  "Couldn’t update. Try again.": "更新できませんでした。もう一度お試しください。",
+  "Health & safety": "健康と安全",
+  "More places": "その他の場所",
+  "Ferry terminals": "フェリー乗り場",
+  "No matching filters": "一致するフィルターがありません",
+  "Search filters": "フィルターを検索",
+  "Command centre": "管理センター"
 }

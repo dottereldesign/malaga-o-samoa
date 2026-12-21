@@ -7,6 +7,7 @@ import { historyEvents } from "../src/history-events.js";
 test("each offline language includes the complete place guide and handbook", () => {
   const dir = new URL("../src/locales/", import.meta.url);
   const source = [
+    "Search filters", "No matching filters", "Health & safety", "More places", "Ferry terminals", "Command centre",
     "Device backup", "Download backup", "Restore backup", "Onboarding sounds",
     "This backup contains {0} saved places and {1} trip entries.",
     "Open guide", "Design previews", "Preview Apia", "Choose Preview Apia to continue.",
@@ -57,8 +58,17 @@ test("long translations keep settings, menu text and Upgrade clear of adjacent c
     expect(await menu.locator("button").evaluateAll(buttons =>
       buttons.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent))).toEqual([]);
     await page.locator("#menu-button").click();
+    await page.locator("#activity-filter").click();
+    const filter = page.locator("#place-filters");
+    const localized = JSON.parse(readFileSync(new URL(`../src/locales/${code}.json`, import.meta.url),"utf8"));
+    const search = filter.locator("input");
+    await expect(search).toHaveAttribute("placeholder", localized["Search filters"]);
+    await search.fill(localized["Internet access"]);
+    await expect(filter.locator('[data-filter="Internet access"]')).toBeVisible();
+    expect(await filter.locator(".filter-list").evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+    await filter.locator("[data-dismiss-filters]").click();
     await page.locator("#settings").click();
-    await expect(page.locator("#dialog [data-export]")).toBeAttached();
-    await expect(page.locator("#dialog")).not.toContainText(/Device backup|Download backup|Restore backup|Onboarding sounds/);
+    await expect(page.locator("#page [data-export]")).toBeAttached();
+    await expect(page.locator(".settings-content")).not.toContainText(/Device backup|Download backup|Restore backup|Onboarding sounds/);
   }
 });

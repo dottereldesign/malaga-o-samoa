@@ -1,6 +1,7 @@
 import { chooseLanguage, enterGuide, findPlace, startWelcome, tapPortrait } from "./support/guide.js";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { visitorServices } from "../src/visitor-services.js";
 const servicePoints = JSON.parse(readFileSync(new URL("../src/service-points.json", import.meta.url), "utf8"));
 const stays = JSON.parse(readFileSync(new URL("../src/stays.json", import.meta.url), "utf8"));
 
@@ -645,7 +646,8 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   for (const name of ["Flight Status", "Ferry Times", "Tide Times", "Island Weather", "Events Calendar", "Travel Journal"]) {
     await dialog.getByRole("button", { name: name + " Membership Required" }).click();
     await expect(page.locator("#membership-preview")).toBeVisible();
-    await page.getByRole("button", {name:"Close", exact:true}).click();
+    await page.locator("[data-settings-back]").click();
+    await expect(page.locator(".travel-agents")).toBeVisible();
     if (name !== "Travel Journal") await menu.click();
   }
 });
@@ -700,12 +702,15 @@ test("visitor services have distinct icons and selectable map results", async ({
   await enterGuide(page);
   const filter = page.getByRole("button", { name: "Filter places" });
   await filter.click();
-  const services = page.locator(".filter-options").last().locator("button");
-  const names = await services.allTextContents();
-  expect(names).toHaveLength(14);
-  expect(new Set(await services.locator("svg").evaluateAll(nodes => nodes.map(n => n.innerHTML))).size).toBe(14);
+  const drawer = page.locator("#place-filters");
+  const names = Object.keys(visitorServices);
+  const choices = drawer.locator("[data-filter]");
+  await expect(choices).toHaveCount(20);
+  const icons = await choices.evaluateAll(nodes => nodes.map(node => node.querySelector("img,.guide-icon").outerHTML));
+  expect(new Set(icons).size).toBe(20);
   for (const name of names) {
-    await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+    await drawer.getByRole("searchbox").fill(name);
+    await drawer.getByRole("button", { name, exact: true }).click();
     if (name !== "Tours & activities") {
       await expect(page.locator("#card h2")).toHaveText(name);
       await expect.poll(() => mappedPlaces(page)).toBe(name === "Accommodation" ? stays.filter(stay => stay.xy).length : servicePoints.filter(point => point[1] === name).length);
@@ -1338,8 +1343,8 @@ test("onboarding tones match their previews and choosing a language plays one ti
   await next.click();
   expect(await pitches(next)).toEqual(finish);
   await page.getByRole("button",{name:"Settings"}).click();
-  await page.locator("#dialog [data-tone-picker] summary").click();
-  await expect(page.locator("#dialog").getByLabel("Sound set")).toHaveValue("Select 003");
+  await page.locator("#page [data-tone-picker] summary").click();
+  await expect(page.locator("#page").getByLabel("Sound set")).toHaveValue("Select 003");
 });
 
 test("button sounds respond once per activation and respect the saved mute preference", async ({ page }) => {
@@ -1362,7 +1367,8 @@ test("button sounds respond once per activation and respect the saved mute prefe
   await expect.poll(() => page.evaluate(() => window.clickCount)).toBe(2);
   const sound = page.getByRole("checkbox", { name: "Button sounds" });
   await sound.uncheck();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator("[data-settings-back]").click();
+  await expect(page.locator("#map")).toBeVisible();
   await page.getByRole("button", { name: "Settings" }).click();
   expect(await page.evaluate(() => window.clickCount)).toBe(2);
   await page.reload();
@@ -1587,20 +1593,24 @@ test("Saved replays its five petals and centre on each navbar activation", async
   expect(await delays()).toEqual([]);
 });
 
-test("Settings groups credits and keeps its close button in reach on short screens", async ({ page }) => {
+test("Settings groups credits and keeps its Back button in reach on short screens", async ({ page }) => {
   await page.setViewportSize({width:320, height:568});
   await page.goto("./");
   await enterGuide(page);
   await expect(page.getByRole("button",{name:"Map credits"})).toHaveCount(0);
   await page.getByRole("button",{name:"Settings"}).click();
-  const settings = page.getByRole("dialog",{name:"Settings"});
+  const settings = page.getByRole("region",{name:"Settings"});
+  await expect(page.locator("#dialog")).toBeHidden();
+  await expect(page.locator("#nav")).toBeVisible();
+  await expect(page.locator("#explore")).toBeHidden();
+  await expect(page.locator("#settings")).toHaveAttribute("aria-current", "page");
   await settings.getByRole("button", {name:"Upgrade to membership"}).click();
   await expect(settings.locator("#membership-preview")).toContainText("$4.95 / month");
   await settings.getByText("Map & visitor services",{exact:true}).click();
   await expect(settings.getByRole("link",{name:"© OpenStreetMap contributors"})).toBeVisible();
   await settings.getByText("Handbook",{exact:true}).click();
   await settings.locator("details[open]").last().getByRole("link").last().scrollIntoViewIfNeeded();
-  await expect(settings.getByRole("button",{name:"Close"})).toBeInViewport();
+  await expect(settings.getByRole("button",{name:"Back",exact:true})).toBeInViewport();
   expect(await settings.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button",{name:"Settings"})).toBeFocused();

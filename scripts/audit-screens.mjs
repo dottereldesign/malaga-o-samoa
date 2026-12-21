@@ -20,7 +20,8 @@ export async function auditGuideScreens(page, snapshot) {
   await open("Flight Status Membership Required");
   await page.locator("#membership-preview").waitFor();
   await snapshot("Membership required");
-  await button("Close").click();
+  await page.locator("[data-settings-back]").click();
+  await page.locator(".settings-panel").waitFor({state:"hidden"});
   await button("Handbook").click();
   await button("Language").click();
   await page.getByLabel("Find a phrase").fill("faafetai");

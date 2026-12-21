@@ -1,6 +1,7 @@
 import {localDiagnostics, record, span} from "./diagnostics.js";
 import { setupMapAppearance } from "./map-appearance.js";
 import "./atmosphere.css";
+import "./settings.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { readSaved, changeSaved } from "./saved-store.js";
@@ -16,6 +17,7 @@ import {buildPlaceIndex} from "./place-index.js";
 import { vocalTracks } from "./sou-radio.js";
 import { navIcon, setupNavMotion } from "./nav-motion.js";
 import { guideHistory } from "./guide-history.js";
+import { filterLabel, setupPlaceFilters } from "./place-filters.js";
 import { places, notes } from "./content.js";
 import artSources from "./guide-art.json";
 import { activityTypes } from "./field-content.js";
@@ -125,7 +127,7 @@ let serviceCategory = false;
 let filteredPoints = [];
 function renderFilter() {
   filterButton.dataset.active = String(Boolean(activity));
-  filterButton.title = activity ? "Filter places · " + activity : "Filter places";
+  filterButton.title = activity ? "Filter places · " + filterLabel(activity) : "Filter places";
   filterButton.setAttribute("aria-label", filterButton.title);
 }
 function applyFilter(name, focus) {
@@ -158,15 +160,11 @@ function applyFilter(name, focus) {
     renderCard();
   }
 }
-const filterOption = (name, label, glyph) =>
-  `<button data-filter="${name}" aria-pressed="${activity === name}">${glyph}<span>${label}</span></button>`;
-filterButton.onclick = () => {
-  animateGuideIcon(filterButton);
-  modal(`<h2>Filter places</h2><div class="filter-options">${filterOption("", "All guide places", icon("map", 19))}
-    ${Object.keys(activityTypes).map(name => filterOption(name, name, icon("layers", 19))).join("")}</div>
-    <h3>Visitor services</h3><div class="filter-options">${Object.keys(visitorServices).map(name =>
-      filterOption(name, name, serviceIcon(name))).join("")}</div>`);
-};
+const filters = setupPlaceFilters(explore, filterButton, () => activity, name => {
+  // A service can be reselected to return to its island overview.
+  // Re-selecting the current guide category leaves a story in place.
+  if (name !== activity || serviceCategory) applyFilter(name);
+});
 renderFilter();
 function guardLocateRepeat({clientX, clientY, detail}) {
   if (!detail) return;
@@ -205,7 +203,7 @@ function setCardOpen(open, resuming = false) {
   // Avoid synchronously laying out the whole map to measure that distance.
   const before = resuming ? null : controls.map(el => el.getBoundingClientRect().top);
   explore.toggleAttribute("data-card-open", open);
-  $("#card").inert = !open;
+  $("#card").inert = !open || filters.open;
   if (!open) maps?.select(null);
   for (const [i, el] of controls.entries()) {
     controlSlides.get(el)?.cancel();
@@ -378,12 +376,12 @@ function renderCard() {
     const count = filteredPoints.filter(point => pointIsland(point) === visibleIsland).length;
     if (activity === "Accommodation") {
       const total = staysOn(visibleIsland).length;
-      $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
+      $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} ${visibleIsland}</div>
         <h2>Accommodation</h2><p>${total} stays on ${visibleIsland}, with ${count} on the map. Tap a pin for prices and property details.</p>
         <button class="primary" data-stays="${visibleIsland}">Browse ${total} stays</button>`;
       return;
     }
-    $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} Visitor services</div>
+    $("#card").innerHTML = `<div class="kicker">${serviceIcon(activity, 16)} ${visibleIsland}</div>
       <h2>${activity}</h2><p>${count ? `${count} mapped ${count === 1 ? "location" : "locations"} in the ${visibleIsland} area. Tap a pin for its map record.` : "No locations listed in this area."}</p>
       <button class="service-credit" data-map-credit>© OpenStreetMap contributors</button>`;
     return;
@@ -407,6 +405,8 @@ function renderCard() {
   $("#card").style.setProperty("--place-art", `url("${import.meta.env.BASE_URL}assets/places/${p.id}.webp")`);
 }
 function updateNav() {
+  if (tab === "Settings") $("#settings").setAttribute("aria-current", "page");
+  else $("#settings").removeAttribute("aria-current");
   if (!$("#menu-button")) $("#nav").innerHTML = navTabs
     .map(
       ([name, glyph]) =>
@@ -434,13 +434,13 @@ function populateMenu() {
   ];
   pages.innerHTML = shortcuts.map(([name, glyph]) => {
     const member = memberNames.includes(name);
-    return `<button ${member ? 'data-membership aria-haspopup="dialog"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
+    return `<button ${member ? 'data-membership aria-controls="page"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
       ${guideIcon(glyph)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
   }).join("");
 }
 function showTab(next, {restoreCard=true} = {}) {
   navigation.remember();
-  const screen = {Map:"map",Handbook:"handbook",Saved:"saved","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
+  const screen = {Map:"map",Handbook:"handbook",Saved:"saved",Settings:"settings","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
   const end = span(screen, "open");
   tab = next;
   pageNo = 0;
@@ -461,7 +461,7 @@ function showTab(next, {restoreCard=true} = {}) {
   } else {
     renderPage();
     if (tab==="Saved" && saved.size) maps.prepareTerrain();
-    else maps.releaseTerrain();
+    else if (tab !== "Settings") maps.releaseTerrain();
   }
   if (!page.hidden) page.scrollTop = 0;
   navigation.changed();
@@ -486,6 +486,12 @@ function renderPage() {
   closePage?.();
   closePage = null;
   page.setAttribute("aria-label", tab);
+  if (tab === "Settings") {
+    page.replaceChildren(settingsPanel);
+    populateCredits();
+    void import("./device-backup.js").then(({mountDeviceBackup}) => mountDeviceBackup(settingsPanel.querySelector("[data-device-backup]")));
+    return;
+  }
   if (tab === "Saved") {
     try { saved = readSaved(); }
     catch {
@@ -629,13 +635,18 @@ const creditGroups = () => [
     ["OpenAI ImageGen", null, "Coastal fale illustration and Handbook history illustrations"],
   ]],
 ];
-settingsPanel.querySelector("[data-close]").innerHTML = icon("close", 18);
+const settingsBack = settingsPanel.querySelector("[data-settings-back]");
+const settingsScroll = settingsPanel.querySelector(".settings-content");
+settingsBack.innerHTML = icon("prev", 20);
+settingsBack.onclick = () => navigation.back();
+for (const holder of settingsPanel.querySelectorAll("[data-glyph]"))
+  holder.innerHTML = icon(holder.dataset.glyph, holder.dataset.glyph === "chevronRight" ? 16 : 20);
 function populateCredits() {
   const credits = settingsPanel.querySelector(".settings-credits");
   if (credits.childElementCount) return;
   const groups = creditGroups();
   credits.innerHTML = groups.map(([heading]) =>
-    `<details><summary>${heading}${icon("next", 16)}</summary></details>`).join("");
+    `<details><summary>${heading}${icon("chevronRight", 16)}</summary></details>`).join("");
   for (const [index, group] of [...credits.children].entries()) {
     const fill = () => {
       if (!group.open) return;
@@ -651,21 +662,29 @@ const centreButton = settingsPanel.querySelector("[data-command-centre]");
 centreButton.hidden = !localDiagnostics;
 centreButton.onclick = async () => {
   const module = await import("./command-centre.js");
-  if (dialog.open && settingsPanel.isConnected) module.openCentre(body, () => { openSettings(); centreButton.focus(); });
+  if (tab !== "Settings" || dialog.open) return;
+  body.replaceChildren();
+  dialog.showModal();
+  module.openCentre(body, () => dialog.close());
+  dialog.addEventListener("close", () => centreButton.focus({preventScroll:true}), {once:true});
 };
 function openSettings(mapCredits = false) {
-  record("settings","open");
-  populateCredits();
-  body.replaceChildren(settingsPanel);
-  void import("./device-backup.js").then(({mountDeviceBackup}) => mountDeviceBackup(settingsPanel.querySelector("[data-device-backup]")));
+  if (tab !== "Settings") showTab("Settings");
   const groups = settingsPanel.querySelectorAll(".settings-credits details");
   groups.forEach((group, i) => { group.open = mapCredits && i === 0; });
-  if (!dialog.open) dialog.showModal();
-  settingsPanel.querySelector(".settings-content").scrollTop = 0;
+  settingsScroll.scrollTop = 0;
   if (mapCredits) groups[0].querySelector("summary").focus();
+  else settingsBack.focus({preventScroll:true});
 }
 $("#settings").innerHTML = icon("settings");
-$("#settings").onclick = () => openSettings();
+$("#settings").onclick = () => tab === "Settings" ? navigation.back() : openSettings();
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && tab === "Settings" && !event.defaultPrevented &&
+      !dialog.open && $("#menu-sheet").inert && !$("#app").hasAttribute("data-intro")) {
+    event.preventDefault();
+    navigation.back();
+  }
+});
 $("#search").innerHTML = icon("search");
 $("#search").onclick = () => {
   query = "";
@@ -737,11 +756,6 @@ document.addEventListener("click", (e) => {
     renderPage();
     page.scrollTop = 0;
     page.querySelector('[aria-pressed="true"]').focus();
-  }
-  if (d.filter !== undefined) {
-    dialog.close();
-    applyFilter(d.filter);
-    filterButton.focus();
   }
   if (d.island === visibleIsland) return;
   if (d.island && serviceCategory) {
@@ -815,21 +829,24 @@ const showMenu = setupNavMotion(async point => {
   navigation.start();
 }, populateMenu, prepareMap);
 const navigation = guideHistory({
-  app: $("#app"), menu: $("#menu-sheet"), dialog, explore, page, showMenu,
+  app: $("#app"), menu: $("#menu-sheet"), dialog, explore, filters, showMenu,
   read() {
     const card = tab === "Map" && explore.hasAttribute("data-card-open");
     return { tab, section, card, activity: tab === "Map" ? activity : "",
       popup: tab === "Map" ? maps.popupId() : "",
       place: card && !serviceCategory ? selected.id : "",
       panel: card && $("#card [aria-selected=true]")?.dataset.detail,
-      scroll: page.hidden ? 0 : page.scrollTop };
+      scroll: page.hidden ? 0 : tab === "Settings" ? settingsScroll.scrollTop : page.scrollTop };
   },
   restore(view) {
+    const fromSettings = tab === "Settings";
     if (view.tab !== "Map") {
       section = view.section;
       showTab(view.tab);
-      page.scrollTop = view.scroll;
-      ($("#nav [aria-current]") || $("#menu-button")).focus({preventScroll:true});
+      (tab === "Settings" ? settingsScroll : page).scrollTop = view.scroll;
+      const target = tab === "Settings" ? settingsBack : fromSettings ? $("#settings") :
+        $("#nav [aria-current]") || $("#menu-button");
+      target.focus({preventScroll:true});
       return;
     }
     if (tab !== "Map") showTab("Map");
@@ -848,7 +865,7 @@ const navigation = guideHistory({
       if (service) maps.focusService(service);
       else maps.locate();
     }
-    $("#map").focus({preventScroll:true});
+    $(fromSettings ? "#settings" : "#map").focus({preventScroll:true});
   },
 });
 new ResizeObserver(() => {

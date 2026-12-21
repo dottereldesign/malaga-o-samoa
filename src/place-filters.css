@@ -1,0 +1,220 @@
+/* A sibling of both map rows. Opening it never changes the camera's bounds
+   or the height of an existing card. Header and navigation remain available. */
+#place-filters {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: end;
+  visibility: hidden;
+  background: transparent;
+  --slide: 390ms cubic-bezier(.22,.77,.22,1);
+  transition: visibility 0s 390ms, background-color var(--slide);
+}
+#place-filters:not([inert]) {
+  visibility: visible;
+  transition-delay: 0s;
+  background-color: #00133148;
+}
+.filter-drawer {
+  --edge: clamp(13px, 4.1cqw, 19px);
+  width: min(406px, calc(100% - clamp(30px, 11cqw, 54px)));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #171f2c;
+  box-shadow: -6px 0 32px #03102726;
+  border-radius: 22px 0 0 22px;
+  overflow: hidden;
+  transform: translateX(calc(100% + 30px));
+  transition: transform var(--slide);
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+#place-filters:not([inert]) .filter-drawer { transform: translateX(0); }
+#place-filters .filter-drawer[data-pulling] { transition: none; user-select: none; }
+.filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px var(--edge) 10px;
+}
+.filter-heading h2 {
+  margin: 0;
+  font: bold 1.65rem/1.12 var(--serif);
+  letter-spacing: -.03em;
+}
+.filter-heading .round {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #dce1e8;
+  color: #273245;
+}
+.filter-search {
+  position: relative;
+  margin: 0 var(--edge) 12px;
+}
+.filter-search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  translate: 0 -50%;
+  color: #566377;
+  pointer-events: none;
+}
+.filter-search input {
+  width: 100%;
+  display: block;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 13px 8px 41px;
+  border: 1px solid #e1e6ed;
+  border-radius: 14px;
+  background: #f5f7fa;
+  font: 450 max(16px,1rem)/1.25 var(--sans);
+}
+.filter-search input::placeholder { color: #586475; opacity: 1; font-size: .93rem; }
+.filter-search input:focus {
+  background: white;
+  border-color: var(--samoa-blue);
+  outline: 2px solid #002b7f20;
+  outline-offset: 0;
+}
+.filter-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1px var(--edge) 16px;
+  scroll-padding-block: 8px;
+  scrollbar-width: thin;
+}
+.filter-quick {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.filter-list :is(button, summary) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 12px;
+  text-align: left;
+  color: #1e2b3b;
+  border: 1px solid transparent;
+  background: white;
+  border-radius: 13px;
+  font: 600 .91rem/1.25 var(--sans);
+  user-select: none;
+}
+.filter-list :is(.guide-icon, img) {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+.filter-quick button {
+  border-color: #dde3eb;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 71px;
+  padding: 8px 5px;
+  font-size: .86rem;
+}
+.filter-quick button:first-child {
+  grid-column: 1/-1;
+  flex-direction: row;
+  justify-content: start;
+  min-height: 52px;
+  padding: 8px 37px 8px 13px;
+  gap: 12px;
+  font-size: .96rem;
+  text-align: left;
+}
+.filter-list details + details { border-top: 1px solid #e3e7ed; }
+.filter-list summary {
+  min-height: 65px;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+.filter-list summary::-webkit-details-marker { display: none; }
+.filter-list summary span { flex: 1; }
+.filter-list summary strong { font: 650 .97rem/1.25 var(--sans); }
+.filter-list summary small {
+  display: block;
+  font: 430 .8rem/1.35 var(--sans);
+  color: #586475;
+  margin-top: 3px;
+}
+.filter-list summary > svg:last-child {
+  color: #586475;
+  flex: none;
+  transition: transform .26s ease;
+}
+.filter-list details[open] summary > svg:last-child { transform: rotate(90deg); }
+.filter-list details:has([aria-pressed=true]) summary strong { color: var(--samoa-blue); }
+.filter-list details > div { padding-bottom: 8px; }
+.filter-list details button { padding-right: 36px; }
+.filter-list details button + button { margin-top: 3px; }
+.filter-list details button .guide-icon { width: 27px; height: 27px; }
+.filter-list [role=status] {
+  color: #526077;
+  text-align: center;
+  margin: 32px 0;
+  font: 500 .93rem/1.5 var(--sans);
+}
+.filter-list[data-searching] :is(.filter-quick, details, details > div) { display: contents; }
+.filter-list[data-searching] summary { display: none; }
+.filter-list[data-searching] button {
+  flex-direction: row;
+  justify-content: start;
+  gap: 12px;
+  text-align: left;
+  font-size: .92rem;
+  padding: 8px 36px 8px 12px;
+  min-height: 52px;
+  margin: 0 0 5px;
+  border: 1px solid #e3e7ed;
+}
+@media (hover:hover) {
+  .filter-list :is(button, summary):hover { background: #f1f5fc; }
+}
+.filter-list button[aria-pressed=true] {
+  background: var(--samoa-blue);
+  border-color: var(--samoa-blue);
+  color: white;
+}
+.filter-list [aria-pressed=true] .guide-icon {
+  filter: drop-shadow(0 0 1px #fff8);
+}
+.filter-list [aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  width: 6px;
+  height: 12px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.filter-list:not([data-searching]) .filter-quick button:not(:first-child)::after { top: 14px; }
+.filter-list :is(summary, button):focus-visible { outline: 3px solid #c88132; outline-offset: -3px; }
+@container (height < 610px) {
+  .filter-heading { padding-block: 7px; }
+  .filter-search { margin-bottom: 9px; }
+  .filter-quick button:not(:first-child) { min-height: 63px; padding-block: 5px; gap: 3px; }
+  .filter-list summary { min-height: 58px; padding-block: 7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #place-filters, #place-filters .filter-drawer, .filter-list summary > svg:last-child { transition: none; }
+}

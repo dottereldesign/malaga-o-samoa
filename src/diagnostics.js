@@ -29,13 +29,14 @@ export function diagnosticScreen() {
   if (dialog?.open) {
     if (dialog.querySelector(".stay-list")) return "directory";
     if (dialog.querySelector(".command-centre")) return "diagnostics";
-    if (dialog.querySelector("#membership-preview:not([hidden]), [data-plan-summary]")) return "membership";
-    if (dialog.querySelector(".settings-content")) return "settings";
+    if (dialog.querySelector("[data-plan-summary]")) return "membership";
     if (dialog.querySelector("#query")) return "search";
   }
   if (document.querySelector("#portrait-loader")) return "welcome";
   if (document.querySelector("#tour:not([hidden])")) return "onboarding";
   if (document.querySelector("#menu-sheet.open")) return "menu";
+  const settings = document.querySelector("#page:not([hidden]) .settings-panel");
+  if (settings) return settings.querySelector("#membership-preview:not([hidden])") ? "membership" : "settings";
   if (document.querySelector("#page:not([hidden]) .trip-tool")) return "trip-tools";
   if (document.querySelector("#page:not([hidden]) .fx-card")) return "currency";
   const button = document.querySelector("#nav [aria-current]");

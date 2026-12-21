@@ -332,7 +332,7 @@ export function animateSea(map,layer,look) {
   async function sync(){
     if(stopped) return;
     const poster=motion.matches && !settings.customized;
-    if(poster || document.hidden || explore.hidden || app.hasAttribute("data-intro") ||
+    if(poster || document.hidden || explore.hidden || explore.hasAttribute("data-filters-open") || app.hasAttribute("data-intro") ||
         document.querySelector("dialog[open]")){
       pause();
       if(poster && context?.canvas.parentNode===layer) context.canvas.remove();
@@ -367,7 +367,7 @@ export function animateSea(map,layer,look) {
   map.on("zoomend",endZoom);
   const observer=new MutationObserver(sync);
   observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["open","data-intro"]});
-  observer.observe(explore,{attributes:true,attributeFilter:["hidden"]});
+  observer.observe(explore,{attributes:true,attributeFilter:["hidden","data-filters-open"]});
   // Observe the actual sheet footprint after layout. Reading getAnimations()
   // in the mutation callback forces a full layout in the Saved click handler.
   const coverObserver=new ResizeObserver(updateCover);

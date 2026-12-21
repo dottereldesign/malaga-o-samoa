@@ -1,0 +1,37 @@
+<svg viewBox="0 0 340 141" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".45">
+      <stop stop-color="#00286d"/>
+      <stop offset="1" stop-color="#1954a0"/>
+    </linearGradient>
+    <linearGradient id="sea" x2=".05" y2="1">
+      <stop stop-color="#6bbdbd"/>
+      <stop offset="1" stop-color="#306cb3"/>
+    </linearGradient>
+    <linearGradient id="haze">
+      <stop stop-color="#002358"/>
+      <stop offset=".64" stop-color="#002765" stop-opacity=".91"/>
+      <stop offset="1" stop-color="#002b7f" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h340v141H0z"/>
+  <circle cx="268" cy="65" r="31" fill="#ffd58f"/>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#ffecc2" stroke-width="1.7" d="M211 34q5-2 9 2 3-6 10-6m-1-7q4-2 7 1 3-4 8-4m-53 28q4-2 7 1 2-4 7-4"/>
+    <path stroke="#b9dfeb" opacity=".56" d="M265 55h51m-31-4h26m-109 8h48m-18-4h21m-95 13h38"/>
+  </g>
+  <path fill="#6596bd" d="m82 96 98-21 38 3 19-4 24-14 9 4 13 4 16 10 23-4 18-6v36H82Z"/>
+  <path fill="#28649a" d="m140 96 61-22 11-4 10-7 7 1 9-3 6 7 6 1 4 5 9 1 10 6 9 2 24 13Z"/>
+  <path fill="url(#sea)" d="M0 88h340v53H0z"/>
+  <path fill="#10437c" d="M0 64q72-52 152-3l32 2 18 12 8 1 11 11 15 3 4 4q-80 1-64 49H0Z"/>
+  <path fill="#123964" d="m245 92 24-7 17-12 9-2 7-9 12-5 17 8 9-2v31Z"/>
+  <path fill="#ffdc98" d="m248 91 28 1-23 1Zm-3 4h33l-15 2Zm0 4h25l-7 1Zm-5 6h27l-15 1Zm7 6h16l-9 1Z"/>
+  <path fill="none" stroke="#e0f5ee" d="M202 95h35m-23 5h14m-31 6h39m-21 8h30m32-17h26m-15 5h20m-37 7h13m-19 6h17m-39 6h24"/>
+  <path fill="#06254c" d="M160 141q49-25 98-17l14-3 8-4 24-4 27-15 9-1v44Z"/>
+  <g fill="#031b3e">
+    <path d="M322 130q-1-43-21-81 29 40 30 81Z"/>
+    <path d="M302 51q-31-19-49-3l15-2-4 3 12-2-3 3 13-2-3 2 14 2q-28 0-37 22l11-8-2 5 9-9-1 4 10-8-1 4 12-8q-18 16-12 33l3-10 2 2v-9l3 3 1-9 3 2 5-13 9 9-1-5 9 8-2-6 10 9-2-5 9 8-1-5 6 8V58q-14-13-34-8l12-5-4-1 13-2-4-2 13-1-3-3 7 1v-4q-21-5-36 15 12-20 2-32l-2 8-2-3v9l-3-2 1 11-3-2 3 10q-12-28-39-22l14 4-3 2 12 2-3 2 10 3-3 1Z"/>
+    <path d="M278 126q22-13 41-14l21-15v44h-74Z"/>
+  </g>
+  <path fill="url(#haze)" d="M0 0h242v141H0z"/>
+</svg>

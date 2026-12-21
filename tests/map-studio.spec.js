@@ -602,7 +602,8 @@ test.describe("Touch map",()=>{
     await expect(page.locator("#dialog")).toBeHidden();
     await expect(page.locator(".leaflet-popup-content")).toHaveText("Apia preview",{timeout:3000});
     await page.locator("#activity-filter").tap();
-    await expect(page.locator("#dialog")).toBeVisible();
+    await expect(page.locator("#place-filters")).toBeVisible();
+    await expect(page.locator("#dialog")).toBeHidden();
   });
 
   test("Map studio centres location above the card in one trip and ignores repeat taps",async ({page})=>{

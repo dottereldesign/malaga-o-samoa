@@ -68,7 +68,8 @@ try {
         await session.send('Page.setWebLifecycleState',{state:'active'});
         await page.bringToFront();
         await page.getByRole("button",{name:"Settings"}).click();
-        await page.getByRole("button",{name:"Close",exact:true}).click();
+        await page.locator("[data-settings-back]").click();
+        await page.locator("#map").waitFor();
         await page.waitForTimeout(500);
         const samples=result.runs[mode].crossings[style]??=[];
         for (const island of ["Savaiʻi","Upolu","Savaiʻi","Upolu"]){
