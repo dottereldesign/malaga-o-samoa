@@ -4,6 +4,14 @@ A phone-sized field guide to independent Samoa. [Open the live guide](https://do
 
 Explore a hex-tile map of Upolu and Savaiʻi, tap a place, read its story and visitor notes, or keep it in Saved. The bottom navigation, paginated lists and full-height map keep the page stationary. Larger screens display the same narrow layout. The map is for discovery; pins represent approximate visitor areas.
 
+## Copyright and license
+
+**© 2026. All rights reserved.**
+
+You’re welcome to use [Malaga o Samoa](https://dottereldesign.github.io/malaga-o-samoa/) as a travel guide and share the link. To copy, modify, redistribute, sell, or republish the project’s original code, interface designs, written content, or artwork, you need prior written permission from the relevant copyright holder. This applies to both commercial and noncommercial projects.
+
+This notice preserves rights granted by applicable law and [GitHub’s Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), including viewing and forking a public repository on GitHub. Third-party and separately licensed materials retain their own terms. See the [map and artwork credits](#map-and-artwork-credits), [illustration licenses](src/guide-art.json), and notices bundled with the assets.
+
 ## Local development
 
 Use Node 22 and run:
