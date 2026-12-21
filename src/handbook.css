@@ -30,7 +30,8 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  background: var(--book-bg);
+  background: #fcfaf7;
+  color: #061c32;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 #page > .guide-sections button {

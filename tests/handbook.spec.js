@@ -164,6 +164,9 @@ test("Handbook topics stay directly above the main navigation while scrolling", 
     await page.evaluate(() => document.fonts.ready);
     await page.locator("#page").evaluate(el => el.scrollTop = el.scrollHeight / 2);
     const strip = await tabs.boundingBox();
+    await expect(tabs).toHaveCSS("background-color", "rgb(252, 250, 247)");
+    await expect(tabs).toHaveCSS("color", "rgb(6, 28, 50)");
+    await expect(tabs.locator('[aria-pressed="true"]')).toHaveCSS("box-shadow", /rgb\(6, 28, 50\).*inset/);
     const nav = await page.locator("#nav").boundingBox();
     expect(Math.abs(strip.y + strip.height - nav.y)).toBeLessThan(1);
     expect(await tabs.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
