@@ -14,7 +14,7 @@
 #page:has(> [data-topic="Customs"]) { --book-bg: #1c121f; --book-ink: #fff2d7; }
 #page:has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
 #page:has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
-#page:has(> [data-topic="Currency"]) { --book-bg: #f8560c; --book-ink: #300421; }
+#page:has(> [data-topic="Currency"]) { --book-bg: var(--samoa-blue); --book-ink: #fff; }
 #page > .guide-sections {
   position: sticky;
   top: 0;
