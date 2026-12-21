@@ -23,7 +23,9 @@ npm run test:browser
 npm run preview
 ```
 
-Pushes to main build and deploy the static site using GitHub Pages Actions. The production worker precaches the shell, indexed places, island map and illustrations after the first successful online load. Saved places stay on the device. Source links open external websites and need a connection.
+Commit your changes on `main`, then run `npm run publish:pages`. This builds locally and pushes the source to `main` and the static site to `gh-pages` in one transaction. GitHub Pages serves the root of `gh-pages`. A plain push to `main` only updates the source.
+
+The production worker precaches the shell, indexed places, island map and illustrations after the first successful online load. Saved places stay on the device. Source links open external websites and need a connection.
 
 ## Guide updates
 

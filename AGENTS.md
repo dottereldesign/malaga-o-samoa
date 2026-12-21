@@ -1,3 +1,7 @@
+# Publishing the app
+
+After committing app changes on main, use `npm run publish:pages` to push main and the prebuilt Pages branch together. Do not wait for deployment or test the live site unless asked.
+
 # Working with local diagnostics
 
 When asked what slowed down or broke in the last 24 hours, query this workstation's existing collector from the repository:
