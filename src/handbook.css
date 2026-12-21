@@ -75,9 +75,13 @@
   flex-direction: column;
   min-height: var(--chapter-height);
   overflow: clip;
-  background: var(--base, #fcf8f3);
+  background: var(--base);
+  touch-action: pan-y pinch-zoom;
 }
-.chapter { display: flex; flex: 1 0 auto; flex-direction: column; touch-action: pan-y pinch-zoom; }
+.chapter-stage, .chapter { display: flex; flex: 1 0 auto; flex-direction: column; }
+.chapter-stage { position: relative; overflow: clip; }
+.chapter-stage .chapter-away { position: absolute; inset: 0; }
+.chapter-stage summary { user-select: none; }
 .chapter-foot {
   display: flex;
   align-items: center;
@@ -95,15 +99,21 @@
 }
 .chapter-foot button:active { opacity: .75; }
 .chapter-progress { display: flex; gap: 6px; flex: 1; margin-right: .8rem; order: -1; }
-.chapter-progress i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff50; }
+.chapter-progress i { flex: 1; height: 3px; border-radius: 3px; background: color-mix(in srgb,currentColor 30%,transparent); }
 .chapter-progress .read { background: currentColor; }
 
 /* A story at dusk */
 [data-topic="Customs"] { --base: #0c0a19; --gold: #ffbd67; }
-[data-theme="mat"] { --base: #2a1108; --gold: #ffd57b; }
-[data-theme="village"] { --base: #102416; }
-[data-theme="coast"] { --base: #051426; }
+[data-theme="mat"], [data-art="mat"] { --base: #2a1108; --gold: #ffd57b; }
+[data-theme="village"], [data-art="village"] { --base: #102416; }
+[data-theme="coast"], [data-art="coast"] { --base: #051426; }
+[data-theme="sunday"], [data-art="sunday"] { --base: #201711; }
+[data-theme="tipping"], [data-art="tipping"] { --base: #36150a; }
+[data-theme="beach"] { --base: #def4ef; color: #291b11; }
+[data-theme="photos"] { --base: #fff4de; color: #291b11; }
+.custom-story[data-art="evening"] { --base: #0c0a19; }
 .custom-story {
+  background: var(--base);
   flex: 1 0 auto;
   position: relative;
   isolation: isolate;
@@ -155,6 +165,32 @@
 .custom-story[data-art="mat"] .custom-copy { padding-top: 22px; }
 .custom-story[data-art="mat"] summary span { font-size: 1.35rem; }
 .custom-story[data-art="mat"] summary { grid-template-columns: minmax(0,1fr) auto; }
+
+.custom-story[data-art="tipping"] { flex-direction: column; justify-content: center; align-items: stretch; padding-top: 0; }
+.custom-story[data-art="tipping"] img { position: static; height: auto; mask-image: linear-gradient(transparent,black 20%,black 79%,transparent); }
+.custom-story[data-art="tipping"] .custom-copy { padding-top: 18px; }
+.custom-story[data-art="tipping"] .custom-copy::before { content: none; }
+
+/* Ink illustrations from the place guide */
+.custom-story:is([data-art="beach"],[data-art="photos"]) {
+  --gold: #81500e;
+  color: #291b11;
+  background: #fff4de;
+  padding-top: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+.custom-story[data-art="beach"] { background: #def4ef; }
+.custom-story:is([data-art="beach"],[data-art="photos"]) img {
+  position: static;
+  height: min(40cqh, 68cqw);
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  z-index: auto;
+}
+.custom-story:is([data-art="beach"],[data-art="photos"]) .custom-copy::before { content: none; }
+.custom-story:is([data-art="beach"],[data-art="photos"]) .custom-copy { padding-top: 20px; }
 
 /* The food pages */
 .food-frame { position: relative; overflow: clip; touch-action: pan-y pinch-zoom; }

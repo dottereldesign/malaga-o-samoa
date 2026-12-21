@@ -19,18 +19,19 @@ const customs = [
   ["mat", "The gift of an ʻie Samoa connects families across generations."],
   ["village", "Let your host show you where to sit."],
   ["coast", "A story from the western tip of Savaiʻi."],
+  ["sunday"], ["photos", null, "places/fugalei"], ["beach", null, "places/lalomanu"], ["tipping", null, "handbook/basket"],
 ];
 
 function customPage(index) {
-  const [image, intro] = customs[index];
+  const [image, intro, asset] = customs[index];
   const isMat = image === "mat";
   const item = isMat ? notes.find(n => n.year === 2019) : note(image);
   const title = isMat ? "The fine mat" : item.title;
   return `<article class="custom-story" data-art="${image}">
-    ${isMat ? "" : art(image)}
+    ${isMat ? "" : asset ? `<img src="${import.meta.env.BASE_URL}assets/${asset}.webp" alt="" draggable="false">` : art(image)}
     <div class="custom-copy">
       <div class="book-kicker"><span>Customs</span> ${count(index + 1)} / ${count(customs.length)}</div>
-      ${disclosure(item, `<h2>${title}</h2>${isMat ? art(image) : ""}<span>${intro}</span>`)}
+      ${disclosure(item, `<h2>${title}</h2>${isMat ? art(image) : ""}<span>${intro ?? item.intro}</span>`)}
     </div>
   </article>`;
 }
@@ -112,31 +113,107 @@ function food(panel, navigation) {
   });
 }
 
-// Keep both buttons mounted when changing pages so keyboard focus stays put.
+// Keep the controls mounted and only draw the neighbouring page during a drag.
 function stories(panel) {
-  let index = 0;
   panel.innerHTML = `<div class="chapter-book">
-    <div class="chapter" aria-live="polite" aria-atomic="true"></div>
+    <div class="chapter-stage"><div class="chapter" aria-live="polite" aria-atomic="true"></div></div>
     <div class="chapter-foot">${arrow(-1)}
       <div class="chapter-progress" aria-hidden="true">${customs.map(() => "<i></i>").join("")}</div>${arrow(1)}
     </div>
   </div>`;
-  const book = panel.firstElementChild, chapter = book.firstElementChild;
-  function turn(step) {
-    index = (index + step + customs.length) % customs.length;
+  const book = panel.firstElementChild, stage = book.firstElementChild, chapter = stage.firstElementChild;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const bars = book.querySelectorAll(".chapter-progress i");
+  let index = 0, drag, preview;
+  const wrap = i => (i + customs.length) % customs.length;
+  function update() {
     book.dataset.theme = customs[index][0];
-    chapter.innerHTML = customPage(index);
-    book.querySelectorAll(".chapter-progress i").forEach((bar, i) => bar.classList.toggle("read", i <= index));
-    if (!step) return;
-    panel.parentElement.scrollTop = 0;
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      chapter.animate([{opacity:.5, transform:`translateX(${5 * step}%)`}, {opacity:1, transform:"none"}],
-        {duration:420, easing:"cubic-bezier(.22,.75,.22,1)"});
-    }
+    bars.forEach((bar, i) => bar.classList.toggle("read", i <= index));
   }
-  turn(0);
+  function clearPreview() {
+    preview?.remove();
+    preview = null;
+    chapter.style.transform = "";
+  }
+  const timing = {duration:380, easing:"cubic-bezier(.22,.75,.22,1)"};
+  const translation = fraction => `translateX(${fraction*100}%)`;
+  function slideOut(node, from, to) {
+    node.animate([{transform:translation(from)}, {transform:translation(to)}], timing).onfinish = () => node.remove();
+  }
+  function turn(step, fraction = 0) {
+    const incoming = preview;
+    preview = null;
+    chapter.style.transform = "";
+    chapter.getAnimations().forEach(a => a.cancel());
+    const moving = !reduced.matches && (step || fraction);
+    if (step) {
+      if (moving) {
+        const old = chapter.firstElementChild;
+        old.classList.add("chapter-away");
+        old.inert = true;
+        stage.append(old);
+        slideOut(old, fraction, -step);
+      }
+      index = wrap(index + step);
+      if (incoming && incoming.dataset.art === customs[index][0]) {
+        incoming.classList.remove("chapter-away");
+        incoming.inert = false;
+        incoming.style.transform = "";
+        chapter.replaceChildren(incoming);
+      } else {
+        incoming?.remove();
+        chapter.innerHTML = customPage(index);
+      }
+      panel.parentElement.scrollTop = 0;
+      update();
+    }
+    if (!step && incoming) {
+      const side = Math.sign(-fraction);
+      slideOut(incoming, side + fraction, side);
+    }
+    if (moving) chapter.animate([{transform:translation(step + fraction)}, {transform:"none"}], timing);
+  }
+  chapter.innerHTML = customPage(0);
+  update();
   for (const button of book.querySelectorAll("[data-turn]")) button.onclick = () => turn(Number(button.dataset.turn));
-  swipe(chapter, turn);
+  book.onpointerdown = e => {
+    if (drag || !e.isPrimary || e.button !== 0 || e.target.closest("button,a")) return;
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, width:book.clientWidth, offset:0};
+  };
+  book.onpointermove = e => {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.locked) {
+      if (Math.max(Math.abs(dx),Math.abs(dy)) < 9) return;
+      if (Math.abs(dx) < Math.abs(dy)*1.25) { drag = null; return; }
+      drag.locked = true;
+      if (e.isTrusted) book.setPointerCapture(e.pointerId);
+    }
+    if (reduced.matches) return;
+    const step = dx < 0 ? 1 : -1;
+    if (drag.step !== step) {
+      clearPreview();
+      stage.insertAdjacentHTML("beforeend",customPage(wrap(index+step)));
+      preview = stage.lastElementChild;
+      preview.classList.add("chapter-away");
+      preview.inert = true;
+      drag.step = step;
+    }
+    drag.offset = Math.max(-1,Math.min(1,dx/drag.width));
+    chapter.style.transform = translation(drag.offset);
+    preview.style.transform = translation(step + drag.offset);
+  };
+  function finish(e) {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const advance = e.type === "pointerup" && Math.abs(dx) >= Math.min(54,drag.width*.15) && (drag.locked || Math.abs(dx)>Math.abs(dy)*1.25);
+    const offset = drag.offset;
+    drag = null;
+    if (advance || offset) turn(advance ? (dx < 0 ? 1 : -1) : 0,offset);
+    else clearPreview();
+  }
+  book.onpointerup = book.onpointercancel = finish;
+  book.onlostpointercapture = e => { if (e.target === book) finish(e); };
 }
 
 // Leave vertical scrolling, zoom and text selection to the browser.

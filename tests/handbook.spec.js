@@ -24,12 +24,36 @@ async function swipe(element, dx, dy = 0) {
   }
 }
 
+test("Customs follows a horizontal drag and settles without opening the note", async ({page}) => {
+  await openBook(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await topic(page,"Customs");
+  const chapter = page.locator(".chapter");
+  const slide = chapter.locator("article");
+  const title = await chapter.locator("summary").boundingBox();
+  const x = title.x + title.width * .7, y = title.y + title.height / 2;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x-95,y,{steps:5});
+  expect((await chapter.boundingBox()).x).toBeLessThan(-70);
+  await page.mouse.up();
+  await expect(slide).toHaveAttribute("data-art","mat");
+  await expect(page.locator(".chapter-away")).toHaveCount(0);
+  await expect(chapter.locator("details")).not.toHaveAttribute("open","");
+  await swipe(chapter, 100);
+  await expect(slide).toHaveAttribute("data-art","evening");
+  await expect(page.locator(".chapter-away")).toHaveCount(0);
+  await swipe(chapter, -18);
+  await expect(slide).toHaveAttribute("data-art","evening");
+});
+
 test("illustrated chapters, ingredient labels and practice cards work offline", async ({page,context,browserName}) => {
   await openBook(page);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  const files = ["evening","mat","village","coast","oka","palusami","umu","niu","basket","wave"];
+  const files = ["evening","mat","village","coast","sunday","oka","palusami","umu","niu","basket","wave"].map(id => "handbook/" + id);
+  files.push("places/fugalei", "places/lalomanu");
   await expect.poll(() => page.evaluate(async names => {
-    const images = await Promise.all(names.map(name => caches.match(`./assets/handbook/${name}.webp`, {ignoreSearch:true})));
+    const images = await Promise.all(names.map(name => caches.match(`./assets/${name}.webp`, {ignoreSearch:true})));
     return images.every(Boolean);
   }, files), {timeout:15000}).toBe(true);
   if (browserName === "webkit") await context.route("**/*", route => route.abort("internetdisconnected"));
@@ -53,6 +77,19 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await checkArt("village");
   await swipe(chapter, -100);
   await checkArt("coast");
+  for (const [name,tip] of [["sunday","church"],["photos","portrait"],["beach","swimwear"],["tipping","tālā"]]) {
+    await swipe(chapter, -100);
+    await expect(chapter.locator("article")).toHaveAttribute("data-art", name);
+    await expect.poll(() => chapter.locator("img").evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+    await chapter.locator("summary").click();
+    await expect(chapter.locator("p")).toContainText(tip);
+  }
+  await swipe(chapter,-100);
+  await checkArt("evening");
+  for (const name of ["tipping","beach","photos","sunday","coast"]) {
+    await swipe(chapter,100);
+    await expect(chapter.locator("article")).toHaveAttribute("data-art",name);
+  }
   await swipe(chapter, 100);
   await checkArt("village");
   await topic(page,"Food");
