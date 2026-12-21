@@ -155,6 +155,7 @@ export const places = [
 export const notes = [
   {
     group: "Village etiquette",
+    id: "village",
     title: "Entering a village",
     icon: "house",
     body: "Cover your shoulders and knees when visiting a village or church. Ask a host before entering a fale and follow their lead about removing shoes and where to sit.",
@@ -162,6 +163,7 @@ export const notes = [
   },
   {
     group: "Village etiquette",
+    id: "evening",
     title: "The evening sā",
     icon: "moon",
     body: "Many villages observe an evening prayer time called sā. If a bell or conch sounds, pause quietly and wait for the signal to continue. Your host can explain the local custom.",
@@ -169,6 +171,7 @@ export const notes = [
   },
   {
     group: "Trip essentials",
+    id: "fees",
     title: "Tālā and entry fees",
     icon: "wallet",
     body: "Carry small notes in Samoan tālā (WST). Village families look after many beaches and waterfalls. Ask permission and agree the entry or fale fee with the caretaker.",
@@ -176,6 +179,7 @@ export const notes = [
   },
   {
     group: "Trip essentials",
+    id: "ferry",
     title: "Sunday and ferry plans",
     icon: "ship",
     body: "Sunday is a day for church and family. Confirm visits and transport in advance. For the inter-island crossing, check sailings between Mulifanua and Salelologa directly before departure.",
@@ -199,6 +203,7 @@ export const notes = [
   },
   {
     group: "Trip essentials",
+    id: "emergency",
     title: "Emergency contacts",
     icon: "info",
     body: "For ambulance, fire or police in Samoa, dial 911. Samoa Tourism advises mobile callers to dial +685 911. Tell your host or someone nearby where help is needed.",

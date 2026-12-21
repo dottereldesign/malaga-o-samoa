@@ -64,18 +64,20 @@ function snapshot(entry, fields) {
     .map(field => [field.name,field.type === "file" ? field.files : field.value]));
 }
 
+export function budgetOverview(rows) {
+  const total = key => rows.reduce((sum,row) => sum + row[key],0);
+  const planned = total("planned"), spent = total("actual"), balance = planned - spent;
+  return `<div class="budget-totals"><span>Planned<strong>${money(planned)}</strong></span><span>Spent<strong>${money(spent)}</strong></span></div>
+    ${meter(spent,planned)}
+    <div class="budget-balance" data-over="${balance < 0}"><span>${balance < 0 ? "Over budget" : "Remaining"}</span><b>${money(Math.abs(balance))}</b></div>`;
+}
+
 function overview(name, rows) {
   if (name === packing) {
     const done = rows.filter(row => row.checked).length;
     return `<p>${done} of ${rows.length} packed</p>${meter(done,rows.length)}`;
   }
-  if (name === budget) {
-    const total = key => rows.reduce((sum,row) => sum + row[key],0);
-    const planned = total("planned"), spent = total("actual"), balance = planned - spent;
-    return `<div class="budget-totals"><span>Planned<strong>${money(planned)}</strong></span><span>Spent<strong>${money(spent)}</strong></span></div>
-      ${meter(spent,planned)}
-      <div class="budget-balance" data-over="${balance < 0}"><span>${balance < 0 ? "Over budget" : "Remaining"}</span><b>${money(Math.abs(balance))}</b></div>`;
-  }
+  if (name === budget) return budgetOverview(rows);
   if (name === calendar) return "<p>Dates are local to Samoa. Confirm weekly listings with the venue before visiting.</p>";
   return "";
 }

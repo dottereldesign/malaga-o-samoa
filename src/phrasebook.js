@@ -1,11 +1,13 @@
 import { normalizeSearch } from "./guide-rules.js";
+import { icon } from "./icons.js";
 import { t } from "./i18n.js";
 const tourism = ["Samoa Tourism · Language", "https://www.samoa.travel/discover/our-culture/language/"];
 const lessons = ["Peace Corps · Samoan language lessons", "https://fsi-languages.yojik.eu/languages/PeaceCorps/Samoan/ED402740.pdf"];
 const textbook = ["Say it in Samoan · Australian National University", "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/49e6fe56-dcc9-4d54-81ce-3a73db2ce6ce/content"];
+export const coconutOrder = ["A young coconut, please.", "Se niu, faʻamolemole."];
 const phraseGroups = [
   ["Greetings & courtesy", tourism, [
-    ["Hello", "Tālofa."], ["Hello (warm greeting)", "Tālofa lava."], ["Hi (informal)", "Mālō."],
+    ["Hello (warm greeting)", "Tālofa lava."], ["Hello", "Tālofa."], ["Hi (informal)", "Mālō."],
     ["How are you?", "O ā mai ʻoe?"], ["I’m well, thanks.", "Manuia, faʻafetai."],
     ["Please", "Faʻamolemole."], ["Thank you", "Faʻafetai."], ["Thank you very much", "Faʻafetai tele lava."],
     ["Excuse me (passing in front of someone)", "Tulou."], ["Sorry", "Faʻamalie atu."],
@@ -24,7 +26,7 @@ const phraseGroups = [
   ["Ordering food & drinks", ["Samoan Language Resources · Mealtimes", "https://samoan.ws/phases-meals"], [
     ["A cup of water, please.", "Se ipu vai, faʻamolemole."], ["A cup of coffee, please.", "Se ipu kofe, faʻamolemole."],
     ["A cup of tea, please.", "Se ipu tī, faʻamolemole."], ["Two cups of water, please.", "Ni ipu vai se lua, faʻamolemole."],
-    ["Some taro, please.", "Se talo, faʻamolemole."], ["Some fish, please.", "Se iʻa, faʻamolemole."],
+    coconutOrder, ["Some taro, please.", "Se talo, faʻamolemole."], ["Some fish, please.", "Se iʻa, faʻamolemole."],
     ["Do you have palusami?", "E iai se palusami?"], ["Do you have any fruit?", "E iai ni fualaʻau ʻaina?"],
     ["I’d like to eat.", "Ou te fia ʻai."], ["I’d like some water to drink.", "Ou te fia inu vai."],
     ["Another cup, please.", "Se isi ipu, faʻamolemole."], ["A spoon, please.", "Se sipuni, faʻamolemole."],
@@ -72,10 +74,58 @@ const phraseGroups = [
 export const phraseSources = [...new Map(phraseGroups.map(([, source]) => [source[1], source])).values()];
 
 
-export function showPhrasebook(panel) {
-  panel.innerHTML = `<h2>Everyday Samoan</h2><p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p>
-    <label>Find a phrase<input type="search" placeholder="Try water, bus or faʻafetai"></label><div class="phrase-groups"></div>`;
+export function showPhrasebook(panel, greeting) {
+  panel.innerHTML = `<section class="phrase-practice" aria-label="Everyday Samoan">
+    <div class="phrase-set">
+      <label><span></span>${icon("down",18)}<select aria-label="Everyday Samoan">${phraseGroups.map(([name],i) =>
+        `<option value="${i}">${name}</option>`).join("")}</select></label>
+    </div>
+    <div class="phrase-pair" aria-live="polite" aria-atomic="true">
+      <h2 lang="sm" translate="no"></h2><p></p>
+    </div>
+    <img alt="" src="${import.meta.env.BASE_URL}assets/handbook/wave.webp" width="580" height="223">
+    <div class="phrase-turn">
+      <button aria-label="Previous phrase">${icon("prev",23)}</button>
+      <button class="phrase-reveal"></button>
+      <button aria-label="Next phrase">${icon("next",23)}</button>
+    </div>
+    <small translate="no"></small>
+  </section>
+  <div class="guide-tool phrase-library">
+    <label>${icon("search",22)}<span class="visually-hidden">Find a phrase</span><input type="search" placeholder="Try water, bus or faʻafetai"></label>
+    <div class="phrase-groups"></div>
+    <aside>${greeting}<p>A line over a vowel means to hold it longer. The ʻ marks a brief catch in the voice. Say <span lang="sm">g</span> like the “ng” in “sing”.</p></aside>
+  </div>`;
   const search = panel.querySelector("input"), results = panel.querySelector(".phrase-groups");
+  const practice = panel.querySelector(".phrase-practice"), select = practice.querySelector("select");
+  const phrase = practice.querySelector("h2"), meaning = practice.querySelector("p");
+  const [previous, reveal, next] = practice.querySelectorAll("button");
+  let index = 0, concealed = false;
+  function showPair() {
+    const [name,,entries] = phraseGroups[select.value];
+    const [en, sm] = entries[index];
+    practice.querySelector("label span").textContent = name;
+    const words = sm.replace(/\.$/, "").split(" ");
+    const last = document.createElement("span");
+    last.textContent = words.pop();
+    phrase.replaceChildren(words.length ? words.join(" ") + " " : "", last);
+    phrase.style.setProperty("--phrase-size", sm.length <= 13 ? "15.3cqw" : sm.length <= 28 ? "9.5cqw" : "7.6cqw");
+    meaning.textContent = en === "Hello (warm greeting)" ? "Hello" : en;
+    meaning.hidden = concealed;
+    reveal.innerHTML = concealed ? icon("eye") + "<span>Show meaning</span>" : icon("eyeOff") + "<span>Hide meaning</span>";
+    practice.querySelector("small").textContent = `${index + 1} / ${entries.length}`;
+  }
+  function turn(step) {
+    const {length} = phraseGroups[select.value][2];
+    index = (index + step + length) % length;
+    showPair();
+  }
+  previous.onclick = () => turn(-1);
+  next.onclick = () => turn(1);
+  reveal.onclick = () => { concealed = !concealed; showPair(); };
+  select.onchange = () => { index = 0; showPair(); };
+  showPair();
+
   let indexLanguage, terms;
   function draw() {
     if (indexLanguage !== document.documentElement.lang) {
@@ -84,13 +134,32 @@ export function showPhrasebook(panel) {
         normalizeSearch([name, t(name), t(pair[0]), ...pair].join(" "))));
     }
     const q = normalizeSearch(search.value);
+    practice.hidden = Boolean(q);
+    panel.querySelector("aside").hidden = Boolean(q);
     results.innerHTML = phraseGroups.map(([name, , entries], i) => {
-      const matches = entries.filter((_, n) => terms[i][n].includes(q));
+      const matches = entries.map(([en,sm], n) => !terms[i][n].includes(q) ? "" :
+        `<div><dt><button data-group="${i}" data-entry="${n}">${en}${icon("chevronRight",18)}</button></dt><dd lang="sm">${sm}</dd></div>`).filter(Boolean);
       if (!matches.length) return "";
-      return `<details ${q || i === 0 ? "open" : ""}><summary>${name} <small>${matches.length}</small></summary>
-        <dl>${matches.map(([en,sm]) => `<div><dt>${en}</dt><dd lang="sm">${sm}</dd></div>`).join("")}</dl></details>`;
+      return `<details ${q || i === Number(select.value) ? "open" : ""}><summary>${name} <small>${matches.length}</small>${icon("down",18)}</summary>
+        <dl>${matches.join("")}</dl></details>`;
     }).join("") || "<p>No matching phrases. Try a shorter word.</p>";
   }
-  search.oninput = draw;
+  results.onclick = event => {
+    const choice = event.target.closest("[data-entry]");
+    if (!choice) return;
+    select.value = choice.dataset.group;
+    index = Number(choice.dataset.entry);
+    concealed = false;
+    search.value = "";
+    showPair();
+    draw();
+    panel.parentElement.scrollTop = 0;
+    reveal.focus({preventScroll:true});
+  };
+  search.oninput = () => {
+    draw();
+    if (practice.hidden) panel.parentElement.scrollTop = 0;
+    else search.scrollIntoView({block:"nearest"});
+  };
   draw();
 }

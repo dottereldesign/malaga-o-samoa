@@ -33,7 +33,7 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   let group = "core";
   if (file.startsWith("assets/radio/")) group = "radio";
   else if (file.startsWith("assets/atmosphere/")) group = "atmosphere";
-  else if (/^assets\/(places\/|history[/-])/.test(file)) group = "art";
+  else if (/^assets\/(places\/|handbook\/|history[/-])/.test(file)) group = "art";
   groups[group].push(file);
 }
 // Hash before stamping the HTML to avoid a circular dependency. Cache

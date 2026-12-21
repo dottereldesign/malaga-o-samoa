@@ -7,6 +7,8 @@ import { historyEvents } from "../src/history-events.js";
 test("each offline language includes the complete place guide and handbook", () => {
   const dir = new URL("../src/locales/", import.meta.url);
   const source = [
+    "The fine mat", "Fresh fish, lime and coconut cream, served chilled.", "Quick help",
+    "A young coconut, please.", "Show meaning", "Hide meaning", "Open Trip Budget",
     "Search filters", "No matching filters", "Health & safety", "More places", "Ferry terminals", "Command centre",
     "Device backup", "Download backup", "Restore backup", "Onboarding sounds",
     "This backup contains {0} saved places and {1} trip entries.",

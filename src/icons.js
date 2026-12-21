@@ -55,6 +55,12 @@ import {
   Eye,
   EyeOff,
   Camera,
+  Phone,
+  Shield,
+  Stethoscope,
+  Delete,
+  ArrowDownUp,
+  ChevronDown,
 } from "lucide";
 const shapes = {
   map: MapIcon,
@@ -112,6 +118,12 @@ const shapes = {
   eye: Eye,
   eyeOff: EyeOff,
   camera: Camera,
+  phone: Phone,
+  shield: Shield,
+  medical: Stethoscope,
+  delete: Delete,
+  swap: ArrowDownUp,
+  down: ChevronDown,
 };
 const illustrated = new Set(["frangipani", "island-map", "island-handbook", "woven-menu"]);
 const markup = new Map();

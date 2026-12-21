@@ -5,11 +5,11 @@ import "./settings.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { readSaved, changeSaved } from "./saved-store.js";
-import { showCurrency } from "./currency.js";
+import { showHandbook } from "./handbook.js";
 import { directionsUrl, islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
 import { rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
-import { showPhrasebook, phraseSources } from "./phrasebook.js";
+import { phraseSources } from "./phrasebook.js";
 import { visitorServices, serviceIcon } from "./visitor-services.js";
 import servicePoints from "./service-points.json";
 import { featuredStays, fillStayDirectory, stayDetail, stayPoints, staysOn, stays } from "./stays.js";
@@ -33,7 +33,6 @@ const page = $("#page"),
   body = $("#dialogbody");
 let selected = places[0],
   tab = "Map",
-  pageNo = 0,
   query = "",
   searchPage = 0;
 let saved = new Set();
@@ -103,7 +102,7 @@ const travelAgents = [
   { name: "Our Pacific", detail: "Browse family holidays, couples’ stays and Savaiʻi add-ons.", url: "https://www.ourpacific.co.nz/hot-deals/samoa/holiday-deals.aspx" },
 ];
 let agent = "";
-const sections = { History: "Island history", Customs: "Village etiquette", Food: "Food", Language: "Language", Essentials: "Trip essentials", Currency: "Currency" };
+const sections = ["History", "Customs", "Food", "Language", "Essentials", "Currency"];
 let section = "History";
 let closePage;
 let activity = "";
@@ -447,7 +446,6 @@ function showTab(next, {restoreCard=true} = {}) {
   const screen = {Map:"map",Handbook:"handbook",Saved:"saved",Settings:"settings",LilLaumei:"game","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
   const end = span(screen, "open");
   tab = next;
-  pageNo = 0;
   if (tab !== "Map") maps.cancelLocation();
   explore.hidden = tab !== "Map";
   page.hidden = !explore.hidden;
@@ -552,31 +550,29 @@ function renderPage() {
     };
     return;
   }
-  const topics = `<div class="guide-sections" role="group" aria-label="Handbook topics">${Object.keys(sections).map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>`;
+  const topics = `<div class="guide-sections" role="group" aria-label="Handbook topics">${sections.map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>`;
   if (section === "History") {
     page.innerHTML = topics;
     closePage = showHistory(page);
     return;
   }
-  const list = notes.filter(n => n.group === sections[section]);
-  const pages = Math.ceil(list.length / 3);
-  pageNo = Math.max(0, Math.min(pageNo, pages - 1));
-  page.innerHTML = `${topics}
-  <div class="list">${
-    list
-      .slice(pageNo * 3, pageNo * 3 + 3)
-      .map(item => {
-        const heading = `<i>${icon(item.icon)}</i><span><strong>${item.title}</strong><small>${item.date || item.group}</small></span>`;
-        if (["Customs", "Food", "Essentials"].includes(section)) {
-          return `<details class="handbook-note" name="handbook-notes"><summary class="row">${heading}</summary><p>${item.body}</p></details>`;
-        }
-        return `<button class="row" data-note="${notes.indexOf(item)}">${heading}${icon("next", 16)}</button>`;
-      })
-      .join("")
-  }</div>
-  ${pager(pageNo, pages, "page")}${["Currency","Language"].includes(section) ? '<section class="guide-tool"></section>' : ""}`;
-  if (section === "Currency") closePage = showCurrency(page.querySelector(".guide-tool"));
-  if (section === "Language") showPhrasebook(page.querySelector(".guide-tool"));
+  page.innerHTML = topics + `<section class="handbook-view" data-topic="${section}"></section>`;
+  closePage = showHandbook(page.lastElementChild, section, name => {
+    if (name) {
+      applyFilter(name);
+      filterButton.focus({preventScroll:true});
+    } else {
+      showTab("Map", {restoreCard:false});
+      filters.show(true);
+    }
+  });
+  // Translation changes the button widths in a mutation observer.
+  const strip = page.firstElementChild;
+  requestAnimationFrame(() => {
+    if (!strip.isConnected || strip.scrollWidth <= strip.clientWidth) return;
+    const active = strip.querySelector('[aria-pressed="true"]');
+    strip.scrollLeft = active.offsetLeft + (active.offsetWidth - strip.clientWidth) / 2;
+  });
 }
 let searchIndex, searchLanguage;
 function directoryRow(item) {
@@ -631,7 +627,7 @@ const creditGroups = () => [
       : [[p.name + " · Story", p.storyLink], [p.name + " · Visitor info", p.url]];
     return links.concat(p.more.sources ?? []);
   })],
-  ["Handbook", [...historyEvents.map(e => [e.title, e.source]), ...notes.filter(n => n.group !== "Island history").map(n => [n.title, n.url])]],
+  ["Handbook", [["Oka", "https://www.samoa.travel/discover/our-food-and-cuisine/"], ...historyEvents.map(e => [e.title, e.source]), ...notes.filter(n => n.group !== "Island history").map(n => [n.title, n.url])]],
   ["Samoan language", phraseSources],
   ["Sou Radio", [[
     "Sāmoa Tūlaʻi · Sauni Iiga Kuresa", "https://commons.wikimedia.org/wiki/File:Samoa_Tula%CA%BBi.ogg",
@@ -652,7 +648,7 @@ const creditGroups = () => [
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],
-    ["OpenAI ImageGen", null, "Coastal fale illustration and Handbook history illustrations"],
+    ["OpenAI ImageGen", null, "Coastal fale and Handbook illustrations"],
   ]],
 ];
 const settingsBack = settingsPanel.querySelector("[data-settings-back]");
@@ -779,10 +775,9 @@ document.addEventListener("click", (e) => {
     record("handbook","select");
     section = d.section;
     navigation.changed();
-    pageNo = 0;
     renderPage();
     page.scrollTop = 0;
-    page.querySelector('[aria-pressed="true"]').focus();
+    page.querySelector('[data-section][aria-pressed="true"]').focus({preventScroll:true});
   }
   if (d.island === visibleIsland) return;
   if (d.island && serviceCategory) {
@@ -810,16 +805,6 @@ document.addEventListener("click", (e) => {
     });
   }
   if (d.detail) showCardSection(b);
-  if (d.note !== undefined) {
-    const n = notes[Number(d.note)];
-    modal(
-      `<span class="kicker">${n.date || n.group}</span><h2>${n.title}</h2><p>${n.body}</p>`,
-    );
-  }
-  if (d.page) {
-    pageNo += Number(d.page);
-    renderPage();
-  }
   if (d.searchpage) {
     searchPage += Number(d.searchpage);
     results();

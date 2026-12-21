@@ -39,7 +39,7 @@ jobs:
         run: npx playwright test tests/foreground.spec.js tests/opening-performance.spec.js tests/stays.spec.js
       - name: Check guide updates, trip conflicts, offline translations, navigation and touch targets
         run: |
-          npx playwright test tests/guide-update.spec.js tests/device-backup.spec.js tests/trip-integrity.spec.js tests/currency-recovery.spec.js tests/navigation.spec.js tests/page-and-filters.spec.js tests/lillaumei.spec.js tests/map-viewport.spec.js tests/locales.spec.js
+          npx playwright test tests/guide-update.spec.js tests/device-backup.spec.js tests/trip-integrity.spec.js tests/currency-recovery.spec.js tests/handbook.spec.js tests/navigation.spec.js tests/page-and-filters.spec.js tests/lillaumei.spec.js tests/map-viewport.spec.js tests/locales.spec.js
           npx playwright test --grep "stored inputs identify|queued incidents and|visitor services have distinct icons|a zoomed-out crossing|a numbered group opens|the membership comparison fits|a first tap after offline takeover|a transient intro read error"
       - name: Check saved data, backups, motion and reduced motion
         run: npx playwright test --grep "local command centre|keyboard traveller|pinching during a location flight|failed radio track|interrupted artwork download|closing a tab during a queued save|aborting a budget|an open trip releases|two open tabs|failed saves and unsaves|denied storage|guide translations cover|Map studio|overview crossings keep the island artwork|an unavailable close-up|opening a saved stop animates|island pans keep their scale|onboarding pages slide|Get Started splits horizontally|the map card saves during the animation|Sou Radio waits for the simultaneous|Sou Radio plays, pauses"

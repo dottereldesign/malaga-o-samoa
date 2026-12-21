@@ -1,0 +1,176 @@
+import { test, expect } from "@playwright/test";
+
+const topic = (page, name) => page.locator(`#page [data-section="${name}"]`).click();
+const quote = "https://open.er-api.com/v6/latest/NZD";
+
+async function openBook(page, language = "en") {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.addInitScript(language => {
+    localStorage.setItem("malaga-preferred-language", language);
+    localStorage.setItem("malaga-tour-complete", "yes");
+    localStorage.setItem("sou-radio-enabled", "off");
+    localStorage.setItem("malaga-local-diagnostics", "off");
+  }, language);
+  await page.goto("./");
+  await page.locator("#open-guide").click();
+  await page.locator("#nav [data-tab=Handbook]").click();
+}
+
+async function swipe(element, dx, dy = 0) {
+  for (const [type, move] of [["pointerdown",0],["pointerup",1]]) {
+    await element.dispatchEvent(type, {
+      pointerId:1, pointerType:"touch", isPrimary:true, clientX:180 + dx * move, clientY:300 + dy * move,
+    });
+  }
+}
+
+test("illustrated chapters, ingredient labels and practice cards work offline", async ({page,context,browserName}) => {
+  await openBook(page);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const files = ["evening","mat","village","coast","oka","palusami","umu","niu","basket","wave"];
+  await expect.poll(() => page.evaluate(async names => {
+    const images = await Promise.all(names.map(name => caches.match(`./assets/handbook/${name}.webp`, {ignoreSearch:true})));
+    return images.every(Boolean);
+  }, files), {timeout:15000}).toBe(true);
+  if (browserName === "webkit") await context.route("**/*", route => route.abort("internetdisconnected"));
+  else await context.setOffline(true);
+
+  const chapter = page.locator(".chapter");
+  async function checkArt(name) {
+    const image = page.locator(`.handbook-view img[src$="/${name}.webp"]`).first();
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+  }
+  await topic(page, "Customs");
+  await checkArt("evening");
+  await swipe(chapter, -55, 110);
+  await checkArt("evening");
+  await swipe(chapter, -100);
+  await checkArt("mat");
+  await chapter.locator("summary").click();
+  await expect(chapter.locator("p")).toContainText("UNESCO");
+  await page.getByRole("button",{name:"Next page"}).click();
+  await checkArt("village");
+  await swipe(chapter, -100);
+  await checkArt("coast");
+  await swipe(chapter, 100);
+  await checkArt("village");
+  await topic(page,"Food");
+  await checkArt("oka");
+  await expect(page.locator(".food-label")).toHaveText(["Tuna","Lime","Coconut cream"]);
+  for (const name of ["palusami","umu","niu"]) {
+    await page.locator(".next-dish").click();
+    await expect(chapter.locator("article")).toHaveAttribute("data-art", name);
+    await checkArt(name);
+  }
+  await chapter.locator("summary").click();
+  await expect(chapter.locator("details [lang=sm]")).toHaveText("Se niu, faʻamolemole.");
+  await topic(page,"Language");
+  await checkArt("wave");
+  const card = page.locator(".phrase-practice");
+  await expect(card.locator("h2")).toHaveText("Tālofa lava");
+  await card.getByRole("button",{name:"Hide meaning"}).click();
+  await card.getByRole("button",{name:"Next phrase"}).click();
+  await expect(card.locator("p")).toBeHidden();
+  await card.getByRole("button",{name:"Show meaning"}).click();
+  await expect(card.locator("h2")).toHaveText("Tālofa");
+  await expect(card.locator("p")).toHaveText("Hello");
+  await card.locator("select").selectOption("2");
+  await expect(card.locator("h2")).toHaveText("Se ipu vai, faʻamolemole");
+  await page.getByLabel("Find a phrase").fill("young coconut");
+  await expect(card).toBeHidden();
+  await page.locator(".phrase-groups dt button").click();
+  await expect(card.locator("h2")).toHaveText("Se niu, faʻamolemole");
+  await expect(card.locator("p")).toHaveText("A young coconut, please.");
+  await expect(page.locator(".handbook-view :is(audio,video)")).toHaveCount(0);
+  await topic(page,"Currency");
+  await page.locator(".fx-wallet").click();
+  await checkArt("basket");
+});
+
+test("Quick help offers emergency instructions and opens the selected service map or travel guide", async ({page}) => {
+  await openBook(page);
+  await topic(page,"Essentials");
+  const help = page.locator(".help-guide");
+  await help.getByText("Emergency contacts").click();
+  await expect(help.locator("a")).toHaveAttribute("href","tel:+685911");
+  for (const service of ["Medical care","Police stations","Visitor information"]) {
+    await help.getByRole("button",{name:service,exact:true}).click();
+    await expect(page.locator("#card h2")).toHaveText(service);
+    await expect(page.locator("#activity-filter")).toBeFocused();
+    await page.goBack();
+    await expect(help).toBeVisible();
+  }
+  await help.locator(".help-map").click();
+  await expect(page.locator("#activity-filter")).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await page.locator("#nav [data-tab=Handbook]").click();
+  await help.getByRole("button",{name:"Getting Around"}).click();
+  await expect(page.locator("#page h2").first()).toHaveText("Getting Around");
+});
+
+// WebKit may send cross-origin fetches through the worker before Playwright
+// can intercept them. These two tests need deterministic provider responses.
+test.describe("exchange rate fixtures", () => {
+  test.use({serviceWorkers:"block"});
+
+  test("converter keypad, direct entry, currency swap and shared trip totals stay in sync", async ({page}) => {
+    await page.route(quote, route => route.fulfill({json:{
+      result:"success", base_code:"NZD", time_last_update_unix:Math.floor(Date.now()/1000),
+      rates:{NZD:1, WST:1.6, AUD:.9, USD:.6, GBP:.5, EUR:.55},
+    }}));
+    await page.route("https://api.frankfurter.dev/**", r => r.fulfill({json:[]}));
+    await openBook(page);
+    await topic(page,"Currency");
+    const key = digit => page.locator(`[data-fx-key="${digit}"]`).click();
+    const amount = page.locator("#fx-amount"), output = page.locator("#fx-value");
+    for (const k of ["2","5",".",".","0","7","delete"]) await key(k);
+    await expect(amount).toHaveValue("25.0");
+    await expect(output).toHaveText(/WST\s*40\.00/);
+    await key("clear");
+    await key(".");
+    await key(5);
+    await expect(output).toHaveText(/WST\s*0\.80/);
+    await amount.fill("1,5");
+    await expect(output).toHaveText(/WST\s*2\.40/);
+    await amount.fill("1,000.50");
+    await expect(output).toHaveText(/WST\s*1,600\.80/);
+    await amount.fill("40");
+    await page.locator(".fx-swap").click();
+    await expect(output).toHaveText(/NZD\s*25\.00/);
+    const basket = page.locator(".fx-wallet");
+    await basket.click();
+    await expect(page.locator(".fx-budget .budget-balance")).toContainText("WST 0.00");
+    await page.locator(".fx-back").click();
+    await expect(amount).toHaveValue("40");
+    await expect(output).toHaveText(/NZD\s*25\.00/);
+    await basket.click();
+    await page.locator(".fx-budget [data-tab]").click();
+    const tool = page.locator(".trip-tool");
+    await tool.getByLabel("Expense", {exact:true}).fill("Market");
+    await tool.getByLabel("Planned (WST)").fill("40");
+    await tool.getByLabel("Spent (WST)").fill("16");
+    await tool.getByRole("button", {name:"Add expense"}).click();
+    await expect(tool.locator(".budget-totals")).toContainText("WST 16.00");
+    await page.locator("#nav [data-tab=Handbook]").click();
+    await basket.click();
+    await expect(page.locator(".fx-budget .budget-balance")).toContainText("WST 24.00");
+    await expect(page.locator(".fx-budget .trip-meter i")).toHaveAttribute("style", "width:40%");
+  });
+
+  test("a narrow translated Handbook keeps the active topic and controls on screen", async ({page}) => {
+    await page.setViewportSize({width:330, height:687});
+    await page.route(quote, r => r.abort());
+    await page.route("https://api.frankfurter.dev/**", r => r.abort());
+    await openBook(page, "de");
+    await expect(page.locator("html")).toHaveAttribute("lang","de");
+    for (const name of ["Customs","Food","Language","Essentials","Currency"]) {
+      await topic(page,name);
+      await expect(page.locator(`[data-section="${name}"]`)).toBeInViewport({ratio:.98});
+      const content = page.locator(".handbook-view");
+      await expect.poll(() => content.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await expect(page.locator("#fx-retry")).toBeVisible();
+    await expect(page.locator('[data-fx-key="."]')).toHaveText(",");
+  });
+});
