@@ -108,7 +108,25 @@ export function watchTool(name, refresh, signal) {
 
 const changed = (a,b) => Object.keys({...a,...b}).some(key => key !== "uid" && a[key] !== b[key]);
 
-export async function updateTool(name, {base, fields, remove, undo, allowRepeat = false}) {
+export const stopOrder = (a,b) => a.date.localeCompare(b.date) ||
+  (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.id - b.id;
+
+// A drag uses the destination list as it was at pickup. Never overwrite a
+// concurrent edit, even when the move is retried after a duplicate prompt.
+function moveStop(store, rows, base, {date, index, destination}, allowRepeat) {
+  const day = rows.filter(r => r.date === date && r.id !== base.id).sort(stopOrder);
+  if (day.length !== destination.length || day.some((r,i) => changed(r,destination[i])) ||
+      index < 0 || index > day.length) return {conflict:"changed"};
+  if (!allowRepeat && base.date !== date && day.some(r => r.place === base.place))
+    return {conflict:"duplicate"};
+  day.splice(index,0,base);
+  day.forEach((row,rank) => {
+    if (row.rank !== rank || row.date !== date) store.put({...row, date, rank});
+  });
+  return {};
+}
+
+export async function updateTool(name, {base, fields, remove, undo, move, allowRepeat = false}) {
   const result = await withTripRows([name], "readwrite", (all, tx) => {
     const store = tx.objectStore(name), rows = all[name];
     if (undo) {
@@ -118,6 +136,10 @@ export async function updateTool(name, {base, fields, remove, undo, allowRepeat 
     }
     const latest = base && rows.find(r => r.id === base.id);
     if (base && (!latest || (base.uid && base.uid !== latest.uid))) return {conflict:"removed"};
+    if (name === planner && move) {
+      if (changed(base,latest)) return {conflict:"changed"};
+      return moveStop(store, rows, latest, move, allowRepeat);
+    }
     if (remove) {
       if (changed(base, latest)) return {conflict:"changed"};
       store.delete(base.id);
@@ -131,6 +153,7 @@ export async function updateTool(name, {base, fields, remove, undo, allowRepeat 
       if (base && latest[key] !== base[key] && latest[key] !== value) return {conflict:"edited", latest};
       next[key] = value;
     }
+    if (name === planner && latest?.date !== next.date) delete next.rank;
     if (name === planner && !allowRepeat &&
       rows.some(r => r.id !== next.id && r.date === next.date && r.place === next.place)) return {conflict:"duplicate"};
     store.put({...next,uid:identity(name,latest || next)});

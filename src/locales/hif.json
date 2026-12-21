@@ -948,5 +948,11 @@
   "Umu pork": "Umu me pakaa suar ke gos",
   "German buns": "German bun",
   "Taro chips": "Dalo chips",
-  "Banana chips": "Kela chips"
+  "Banana chips": "Kela chips",
+  "Copy": "Copy",
+  "Copy itinerary": "Safar ke plan copy karo",
+  "Export PDF": "PDF nikaalo",
+  "Itinerary copied": "Plan copy hoi gais",
+  "PDF unavailable. Try copying instead.": "PDF nai mila. Copy kar ke dekho.",
+  "Hold a stop, then drag to reorder or change days.": "Jagah ke dabaaye rakho, fir kheench ke kram ya din badlo."
 }

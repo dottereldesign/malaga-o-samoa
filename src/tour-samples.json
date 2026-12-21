@@ -18,35 +18,35 @@
     "group": "Menu selects & confirms", "bank": "select",
     "clips": [
       ["select_001", 0, 2806],
-      ["select_002", 3286, 2540],
-      ["select_003", 6306, 11035],
-      ["select_004", 17821, 11022],
-      ["select_005", 29323, 11115],
-      ["select_006", 40918, 11006],
-      ["select_007", 52404, 2644],
-      ["select_008", 55528, 2443],
-      ["confirmation_001", 58451, 14140],
-      ["confirmation_002", 73071, 25914],
-      ["confirmation_003", 99465, 15534],
-      ["confirmation_004", 115479, 23649],
-      ["open_001", 139608, 7098],
-      ["open_002", 147186, 15168],
-      ["open_004", 162834, 15572]
+      ["select_002", 2902, 2540],
+      ["select_003", 5538, 11035],
+      ["select_004", 16669, 11022],
+      ["select_005", 27787, 11115],
+      ["select_006", 38998, 11006],
+      ["select_007", 50100, 2644],
+      ["select_008", 52840, 2443],
+      ["confirmation_001", 55379, 14140],
+      ["confirmation_002", 69615, 25914],
+      ["confirmation_003", 95625, 15534],
+      ["confirmation_004", 111255, 23649],
+      ["open_001", 135000, 7098],
+      ["open_002", 142194, 15168],
+      ["open_004", 157458, 15572]
     ]
   },
   {
     "group": "Soft & mechanical clicks", "bank": "switch",
     "clips": [
       ["Click_Soft_00", 0, 43663],
-      ["Click_Soft_01", 44143, 9344],
-      ["Click_Soft_02", 53967, 23462],
-      ["Click_Mechanical_00", 77909, 24420],
-      ["Click_Mechanical_01", 102809, 23040],
-      ["Click_Standard_00", 126329, 10116],
-      ["Click_Standard_02", 136925, 3118],
-      ["Click_Standard_04", 140523, 5321],
-      ["Click_Sharp_00", 146324, 17333],
-      ["Click_Heavy_00", 164137, 68379]
+      ["Click_Soft_01", 43759, 9344],
+      ["Click_Soft_02", 53199, 23462],
+      ["Click_Mechanical_00", 76757, 24420],
+      ["Click_Mechanical_01", 101273, 23040],
+      ["Click_Standard_00", 124409, 10116],
+      ["Click_Standard_02", 134621, 3118],
+      ["Click_Standard_04", 137835, 5321],
+      ["Click_Sharp_00", 143252, 17333],
+      ["Click_Heavy_00", 160681, 68379]
     ]
   },
   {

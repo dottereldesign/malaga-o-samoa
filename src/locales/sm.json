@@ -948,5 +948,11 @@
   "Umu pork": "Puaʻa tao",
   "German buns": "Pani siamu popo",
   "Taro chips": "Masi talo",
-  "Banana chips": "Masi faʻi"
+  "Banana chips": "Masi faʻi",
+  "Copy": "Kopi",
+  "Copy itinerary": "Kopi le fuafuaga o le malaga",
+  "Export PDF": "Laʻu le PDF",
+  "Itinerary copied": "Ua kopi le fuafuaga",
+  "PDF unavailable. Try copying instead.": "E lē maua le PDF. Taumafai e kopi.",
+  "Hold a stop, then drag to reorder or change days.": "Oomi pea se nofoaga, ona toso lea e sui ai le faasologa po o le aso."
 }

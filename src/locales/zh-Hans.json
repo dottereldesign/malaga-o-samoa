@@ -948,5 +948,11 @@
   "Umu pork": "石炉烤猪肉",
   "German buns": "德式椰蓉包",
   "Taro chips": "芋头脆片",
-  "Banana chips": "香蕉脆片"
+  "Banana chips": "香蕉脆片",
+  "Copy": "复制",
+  "Copy itinerary": "复制行程",
+  "Export PDF": "导出 PDF",
+  "Itinerary copied": "行程已复制",
+  "PDF unavailable. Try copying instead.": "无法导出 PDF，请尝试复制。",
+  "Hold a stop, then drag to reorder or change days.": "长按地点并拖动，即可调整顺序或更改日期。"
 }

@@ -948,5 +948,11 @@
   "Umu pork": "Varkensvlees uit de umu",
   "German buns": "German buns",
   "Taro chips": "Tarochips",
-  "Banana chips": "Bananenchips"
+  "Banana chips": "Bananenchips",
+  "Copy": "Kopieer",
+  "Copy itinerary": "Reisplan kopiëren",
+  "Export PDF": "PDF opslaan",
+  "Itinerary copied": "Reisplan gekopieerd",
+  "PDF unavailable. Try copying instead.": "PDF niet beschikbaar. Probeer te kopiëren.",
+  "Hold a stop, then drag to reorder or change days.": "Houd een stop vast en sleep om de volgorde of dag te wijzigen."
 }

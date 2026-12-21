@@ -948,5 +948,11 @@
   "Umu pork": "ウムの焼き豚",
   "German buns": "ジャーマンバンズ",
   "Taro chips": "タロイモチップス",
-  "Banana chips": "バナナチップス"
+  "Banana chips": "バナナチップス",
+  "Copy": "コピー",
+  "Copy itinerary": "旅程をコピー",
+  "Export PDF": "PDFで保存",
+  "Itinerary copied": "旅程をコピーしました",
+  "PDF unavailable. Try copying instead.": "PDFを保存できません。コピーをお試しください。",
+  "Hold a stop, then drag to reorder or change days.": "立ち寄り先を長押ししてドラッグすると、順番や日付を変更できます。"
 }

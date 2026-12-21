@@ -948,5 +948,11 @@
   "Umu pork": "Schweinefleisch aus dem Umu",
   "German buns": "German Buns",
   "Taro chips": "Tarochips",
-  "Banana chips": "Bananenchips"
+  "Banana chips": "Bananenchips",
+  "Copy": "Kopieren",
+  "Copy itinerary": "Reiseplan kopieren",
+  "Export PDF": "PDF-Export",
+  "Itinerary copied": "Reiseplan kopiert",
+  "PDF unavailable. Try copying instead.": "PDF nicht verfügbar. Bitte kopieren.",
+  "Hold a stop, then drag to reorder or change days.": "Stopp gedrückt halten und ziehen, um Reihenfolge oder Tag zu ändern."
 }

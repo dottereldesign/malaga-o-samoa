@@ -7,6 +7,7 @@ import {
   packing, planner, budget, calendar, journal, isStarter, newerDatabase, busyDatabase,
   readTool, updateTool, watchTool,
 } from "./trip-store.js";
+import { plannerView, shareButtons } from "./trip-planner.js";
 import "./trip-tools.css";
 
 export { personalTools } from "./trip-store.js";
@@ -87,7 +88,7 @@ function meter(done,total) {
 }
 
 export function showTripTool(root, name, places, saved) {
-  root.innerHTML = `<div class="section-title trip-title">${guideIcon(graphic[name])}<h2>${name}</h2></div>
+  root.innerHTML = `<div class="section-title trip-title">${guideIcon(graphic[name])}<h2>${name}</h2>${name === planner ? shareButtons : ""}</div>
     <section class="trip-tool" data-tool="${name}">
       <div class="trip-overview"></div>
       <div class="trip-editor"></div>
@@ -200,6 +201,8 @@ export function showTripTool(root, name, places, saved) {
     if (saved.has(keep) || editing?.place === keep) select.value = keep;
   }
 
+  const drawPlan = name === planner && plannerView(root,list,signal,prettyDate,lookup,change,refresh);
+
   function renderRow(row) {
     const place = name === planner ? lookup(row.place) : null;
     const title = escape(name === planner ? place?.name || "Saved stop" : row.title);
@@ -213,16 +216,21 @@ export function showTripTool(root, name, places, saved) {
     if (name === budget) detail = `<p>Planned ${money(row.planned)} · Spent ${money(row.actual)}</p>`;
     if (name === calendar) detail = `<p ${row.id ? 'translate="no"' : ""}>${[row.time,row.venue].filter(Boolean).map(escape).join(" · ")}</p>`;
     if (name === journal) detail = `<p class="journal-notes" translate="no">${escape(row.notes)}</p>${row.photo ? `<img src="${escape(row.photo)}" alt="Photo from ${title}" loading="lazy">` : ""}`;
-    return `<article><div>${line}${detail}</div>${row.id ? `<div class="trip-actions"><button data-edit="${row.id}">Edit</button><button data-remove="${row.id}">Remove</button></div>` : ""}</article>`;
+    const grip = name === planner ? `<button data-grip aria-expanded="false" aria-label="Reorder ${title}">${icon("grip")}</button>` : "";
+    return `<article${name === planner ? ` data-stop="${row.id}"` : ""}><div>${grip}${line}${detail}</div>${row.id ? `<div class="trip-actions"><button data-edit="${row.id}">Edit</button><button data-remove="${row.id}">Remove</button></div>` : ""}</article>`;
   }
 
   function render() {
+    if (drawPlan) {
+      drawPlan(rows,renderRow);
+      if (rows.length) return;
+    }
     let items = [...rows];
     if (name === calendar) {
       const current = new Date(), today = samoaDate.format(current);
       items = items.filter(r => r.date >= today).concat(upcoming(today,samoaTime.format(current)));
     }
-    if ([planner, calendar, journal].includes(name)) items.sort((a,b) => (name === journal ? -1 : 1) * a.date.localeCompare(b.date));
+    if ([calendar, journal].includes(name)) items.sort((a,b) => (name === journal ? -1 : 1) * a.date.localeCompare(b.date));
     metrics.innerHTML = overview(name,rows);
     let lastDate;
     const focus = document.activeElement?.dataset?.check;

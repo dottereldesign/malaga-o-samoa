@@ -948,5 +948,11 @@
   "Umu pork": "Porc au umu",
   "German buns": "German buns",
   "Taro chips": "Chips de taro",
-  "Banana chips": "Chips de banane"
+  "Banana chips": "Chips de banane",
+  "Copy": "Copier",
+  "Copy itinerary": "Copier l’itinéraire",
+  "Export PDF": "Exporter en PDF",
+  "Itinerary copied": "Itinéraire copié",
+  "PDF unavailable. Try copying instead.": "PDF indisponible. Essayez de copier.",
+  "Hold a stop, then drag to reorder or change days.": "Maintenez une étape et faites-la glisser pour changer l’ordre ou le jour."
 }

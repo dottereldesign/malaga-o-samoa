@@ -948,5 +948,11 @@
   "Umu pork": "우무 돼지고기 구이",
   "German buns": "저먼 번",
   "Taro chips": "토란 칩",
-  "Banana chips": "바나나 칩"
+  "Banana chips": "바나나 칩",
+  "Copy": "복사",
+  "Copy itinerary": "일정 복사",
+  "Export PDF": "PDF 저장",
+  "Itinerary copied": "일정을 복사했습니다",
+  "PDF unavailable. Try copying instead.": "PDF를 저장할 수 없습니다. 복사를 시도해 보세요.",
+  "Hold a stop, then drag to reorder or change days.": "장소를 길게 누르고 끌어서 순서나 날짜를 변경하세요."
 }

@@ -8,7 +8,7 @@ const format = "malaga-device-backup";
 const limit = 64 * 1024 * 1024;
 const schemas = {
   "Packing List": {title:"title", checked:"flag"},
-  "Trip Planner": {date:"day", place:"place"},
+  "Trip Planner": {date:"day", place:"place", rank:"rank"},
   "Trip Budget": {title:"title", planned:"amount", actual:"amount"},
   "Events Calendar": {date:"day", title:"title", venue:"venue"},
   "Travel Journal": {date:"day", title:"title", notes:"notes", photo:"photo"},
@@ -17,6 +17,7 @@ const short = (v, max) => typeof v === "string" && v.length <= max;
 const valid = {
   title: v => short(v,120) && !!v.trim(),
   place: v => short(v,500) && !!v.trim(),
+  rank: v => v === undefined || (Number.isSafeInteger(v) && v >= 0),
   flag: v => v === undefined || typeof v === "boolean",
   day: v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) &&
     new Date(v + "T12:00:00Z").toJSON()?.slice(0,10) === v,

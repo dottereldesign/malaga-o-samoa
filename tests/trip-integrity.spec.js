@@ -236,3 +236,58 @@ test.describe("small touch screens", () => {
     await expect(field(page,"title")).toBeFocused();
   });
 });
+
+test("planner holds before dragging, moves between days and shares the persisted order", async ({page,browserName,context}) => {
+  test.skip(browserName !== "chromium", "Touch events use Chromium's input protocol");
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await open(page,"Trip Planner");
+  const copy = page.locator("[data-copy]"), pdf = page.locator("[data-pdf]");
+  await expect(pdf).toBeDisabled();
+  await expect(copy).toBeDisabled();
+  for (const [i,id] of ["saleaula","piula","lalomanu"].entries()) {
+    await field(page,"date").fill(i===2?"2028-01-02":"2028-01-01");
+    await field(page,"place").selectOption(id);
+    await submit(page);
+    await expect(page.locator("[data-stop]")).toHaveCount(i+1);
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const rows = page.locator("[data-day]");
+  const stops = page.locator("[data-stop]");
+  async function drag(from,to,delay) {
+    const origin = await stops.nth(from).locator("[data-grip]").boundingBox();
+    const target = await to.boundingBox();
+    const x = Math.round(origin.x + 16), y = Math.round(origin.y + 18);
+    const touch = (type,points) => cdp.send("Input.dispatchTouchEvent",{type,touchPoints:points});
+    await touch("touchStart",[{x,y}]);
+    await page.waitForTimeout(delay);
+    for(let n=1;n<=12;n++) {
+      await touch("touchMove",[{x:x+n*3,y:Math.round(y+(target.y+target.height-8-y)*n/12)}]);
+    }
+    await page.waitForTimeout(220);
+    await touch("touchEnd",[]);
+    await page.waitForTimeout(200);
+  }
+
+  const places = () => rows.evaluateAll(groups=>groups.map(g=>[...g.querySelectorAll("[data-place]")].map(p=>p.dataset.place)));
+  await drag(0,stops.last(),30);
+  expect(await places()).toEqual([["saleaula","piula"],["lalomanu"]]);
+  await drag(0,stops.last(),205);
+  await expect.poll(places).toEqual([["piula"],["lalomanu","saleaula"]]);
+  await drag(0,stops.last(),205);
+  await expect.poll(places).toEqual([[],["lalomanu","saleaula","piula"]]);
+  await drag(0,rows.first(),205);
+  await expect.poll(places).toEqual([["lalomanu"],["saleaula","piula"]]);
+  await drag(1,stops.last(),205);
+  await expect.poll(places).toEqual([["lalomanu"],["piula","saleaula"]]);
+  await open(page,"Trip Planner");
+  await expect.poll(places).toEqual([["lalomanu"],["piula","saleaula"]]);
+  await copy.click();
+  await expect(page.locator(".share-result")).toContainText("Itinerary copied");
+  const text = await page.evaluate(()=>navigator.clipboard.readText());
+  expect(text.replaceAll("\r","")).toContain("1. Piula Cave Pool — Lufilufi · Upolu\n2. Saleaula Lava Field");
+  const download = page.waitForEvent("download");
+  await pdf.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("Malaga-o-Samoa.pdf");
+  expect(await file.failure()).toBeNull();
+});

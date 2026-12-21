@@ -948,5 +948,11 @@
   "Umu pork": "Vuaka tavu ena umu",
   "German buns": "Bani Jamani",
   "Taro chips": "Dalo tavuteke",
-  "Banana chips": "Jaina tavuteke"
+  "Banana chips": "Jaina tavuteke",
+  "Copy": "Lavetaka",
+  "Copy itinerary": "Lavetaka na ituvatuva ni ilakolako",
+  "Export PDF": "Maroroya na PDF",
+  "Itinerary copied": "Sa lavetaki na ituvatuva",
+  "PDF unavailable. Try copying instead.": "Sega ni rawa na PDF. Tovolea mo lavetaka.",
+  "Hold a stop, then drag to reorder or change days.": "Tabaka tiko na vanua, qai dreta me veisau na kena ituvatuva se siga."
 }
