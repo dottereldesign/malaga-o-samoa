@@ -383,7 +383,6 @@
 }
 
 /* Fog & Fern shares the app's local variable Inter across all six topics. */
-#page:has(> [data-edition="47"]) > .guide-sections { background:#fcfaf7; color:#061c32; }
 [data-edition="47"] :is(h1,h2,h3,h4,label,th,button,input,select,summary,text) { font-family:var(--sans); }
 [data-edition="47"] :is(.dish-copy h3,.dish-story h2) { font-weight:500; letter-spacing:-.045em; }
 [data-edition="47"] .history-year { font-weight:250; }

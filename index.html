@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta name="guide-release" content="45e41e905e3194b04a71d40f7ef49cb5aa544e50" />
-    <meta name="guide-build" content="f23dca5f918d038b" data-dirty="false" />
+    <meta name="guide-release" content="26fbc5b6f52ac717b86eddb7783beb2c957f9409" />
+    <meta name="guide-build" content="f0189824f8114fd6" data-dirty="false" />
     <meta charset="utf-8" />
     <script>
       if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
@@ -35,7 +35,7 @@
         window.__guideBootTimeout = setTimeout(() => {
           try {
             if (localStorage.getItem("malaga-local-diagnostics") === "off" || !window.__guideFaults.length) return;
-            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"45e41e905e3194b04a71d40f7ef49cb5aa544e50",
+            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"26fbc5b6f52ac717b86eddb7783beb2c957f9409",
               screen:"boot",action:"boot",result:"failed",...window.__guideFaults[0]};
             const meta = document.querySelector('meta[name="guide-build"]');
             if (/^[a-f0-9]{16}$/.test(meta.content)) Object.assign(event,{build:meta.content,dirty:meta.dataset.dirty==="true"});
@@ -57,7 +57,7 @@
     />
     <title>Malaga o Samoa · Journey of Samoa</title>
     <link rel="icon" href="./compass.svg" />
-    <script type="module" crossorigin src="/malaga-o-samoa/assets/index-28_uPn8J.js"></script>
+    <script type="module" crossorigin src="/malaga-o-samoa/assets/index-B4LHmobn.js"></script>
     <link rel="stylesheet" crossorigin href="/malaga-o-samoa/assets/index-Bbm8T0BE.css">
   </head>
   <body>
