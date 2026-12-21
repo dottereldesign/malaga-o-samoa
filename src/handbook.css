@@ -1,6 +1,4 @@
-/* History keeps its original index. A short, scrollable strip leaves the other
-   chapters room for full-bleed artwork without moving the app navigation. */
-#page:has(> .handbook-view) {
+#page:has(> .guide-sections) {
   --topic-bar: 3.05rem;
   --book-font: "Fraunces", var(--serif);
   --book-bg: #fffaf5;
@@ -12,15 +10,17 @@
   background: var(--book-bg);
   color: var(--book-ink);
 }
+#page:has(> .history-timeline) { --book-bg: var(--panel); --book-ink: #0e211f; }
 #page:has(> [data-topic="Customs"]) { --book-bg: #1c121f; --book-ink: #fff2d7; }
 #page:has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
 #page:has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
 #page:has(> [data-topic="Currency"]) { --book-bg: #f8560c; --book-ink: #300421; }
-#page:has(> .handbook-view) .guide-sections {
+#page > .guide-sections {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
+  flex: none;
   gap: 0;
   height: var(--topic-bar);
   padding-inline: 5px;
@@ -30,7 +30,7 @@
   background: var(--book-bg);
   border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
-#page:has(> .handbook-view) .guide-sections button {
+#page > .guide-sections button {
   flex: 1 0 auto;
   font: 560 clamp(.8rem, 3.15cqw, .91rem)/1.2 var(--sans);
   border: 0;
@@ -39,7 +39,7 @@
   color: inherit;
   background: none;
 }
-#page:has(> .handbook-view) .guide-sections [aria-pressed="true"] {
+#page > .guide-sections [aria-pressed="true"] {
   box-shadow: inset 0 -3px;
   font-weight: 800;
 }
@@ -51,7 +51,7 @@
 }
 .handbook-view :is(h2,h3,p,dl,dd) { margin: 0; }
 .handbook-view :is(button,summary,a,input):focus-visible,
-#page:has(> .handbook-view) .guide-sections button:focus-visible {
+#page > .guide-sections button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
@@ -348,8 +348,8 @@
 .phrase-groups dd { font-weight: 650; font-size: 1.23rem; color: #9af1fe; }
 
 @container (width < 390px) {
-  #page:has(> .handbook-view) .guide-sections { padding-inline: 2px; }
-  #page:has(> .handbook-view) .guide-sections button { padding-inline: 4px; }
+  #page > .guide-sections { padding-inline: 2px; }
+  #page > .guide-sections button { padding-inline: 4px; }
 }
 @container (height < 630px) {
   .dish-heading { padding-top: 12px; }

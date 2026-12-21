@@ -551,12 +551,19 @@ function renderPage() {
     return;
   }
   const topics = `<div class="guide-sections" role="group" aria-label="Handbook topics">${sections.map(name => `<button data-section="${name}" aria-pressed="${section === name}">${name}</button>`).join("")}</div>`;
+  page.innerHTML = topics;
+  // Translation changes the button widths in a mutation observer.
+  const strip = page.firstElementChild;
+  requestAnimationFrame(() => {
+    if (!strip.isConnected || strip.scrollWidth <= strip.clientWidth) return;
+    const active = strip.querySelector('[aria-pressed="true"]');
+    strip.scrollLeft = active.offsetLeft + (active.offsetWidth - strip.clientWidth) / 2;
+  });
   if (section === "History") {
-    page.innerHTML = topics;
     closePage = showHistory(page);
     return;
   }
-  page.innerHTML = topics + `<section class="handbook-view" data-topic="${section}"></section>`;
+  page.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${section}"></section>`);
   closePage = showHandbook(page.lastElementChild, section, name => {
     if (name) {
       applyFilter(name);
@@ -565,13 +572,6 @@ function renderPage() {
       showTab("Map", {restoreCard:false});
       filters.show(true);
     }
-  });
-  // Translation changes the button widths in a mutation observer.
-  const strip = page.firstElementChild;
-  requestAnimationFrame(() => {
-    if (!strip.isConnected || strip.scrollWidth <= strip.clientWidth) return;
-    const active = strip.querySelector('[aria-pressed="true"]');
-    strip.scrollLeft = active.offsetLeft + (active.offsetWidth - strip.clientWidth) / 2;
   });
 }
 let searchIndex, searchLanguage;

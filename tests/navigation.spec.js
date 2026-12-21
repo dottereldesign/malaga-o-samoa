@@ -244,25 +244,26 @@ test("replay from Settings keeps saves and Enable Location uses Apia without acc
   await expect(page.locator(".pet-care")).toBeVisible();
 });
 
-test("history readers can jump to topics and return from a menu tool at the same position", async ({page}) => {
+test("history readers keep the topic bar in view and return from a menu tool at the same position", async ({page}) => {
   await page.goto("./");
   await enterGuide(page);
   await nav(page, "Handbook");
   const handbook = page.locator("#page");
-  const jump = handbook.getByRole("button", {name:"Topics", exact:true});
-  await expect(jump).toBeHidden();
+  const strip = handbook.locator(".guide-sections");
+  await expect(strip).toHaveCSS("position", "sticky");
+  expect(await strip.locator("button").evaluateAll(buttons => new Set(buttons.map(b => b.offsetTop)).size)).toBe(1);
   await handbook.evaluate(el => el.scrollTo(0, 1400));
-  await expect(jump).toBeInViewport();
+  await expect(strip).toBeInViewport({ratio:.99});
   const y = await handbook.evaluate(el => el.scrollTop);
   await page.locator("#menu-button").click();
   await page.locator('#menu-sheet [data-tab="Car Hire"]').click();
   await expect(handbook.locator("h2").first()).toHaveText("Car Hire");
   await page.goBack();
-  await expect(jump).toBeInViewport();
+  await expect(strip).toBeInViewport({ratio:.99});
   await expect.poll(() => handbook.evaluate(el => el.scrollTop)).toBe(y);
-  await jump.click();
+  await handbook.locator('[data-section="History"]').click();
   await expect(handbook.locator('[data-section="History"]')).toBeFocused();
-  await expect(jump).toBeHidden();
+  await expect.poll(() => handbook.evaluate(el => el.scrollTop)).toBe(0);
   await handbook.locator('[data-section="Food"]').click();
   await expect(handbook.locator(".handbook-note")).toHaveCount(3);
 });
