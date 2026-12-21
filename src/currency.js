@@ -148,6 +148,9 @@ export function showCurrency(panel) {
     <div class="fx-card">
       <div class="fx-header"><h2>Currency</h2>
         <button class="fx-wallet">${icon("basket",18)}<span>Trip Budget</span></button>
+        <button class="fx-history" aria-label="History" aria-pressed="false" aria-controls="fx-trend">
+          <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-5 4 3 6-8"/></svg>
+        </button>
         <button class="fx-swap" aria-label="Swap currencies">${icon("swap",24)}</button>
       </div>
       <div class="fx-row"><small class="visually-hidden"></small>${picker("fx-from","From")}
@@ -156,16 +159,15 @@ export function showCurrency(panel) {
       <div class="fx-row"><small class="visually-hidden"></small>${picker("fx-to","To")}
         <output id="fx-value" aria-live="polite"></output>
       </div>
-      <small id="fx-validation" role="alert" hidden>Enter an amount of zero or more.</small>
-      <div class="fx-bottom"><strong class="fx-rate"></strong><button data-fx-key="clear">Clear</button></div>
-      <small id="fx-status" role="status">Checking the daily rate…</small>
-      <button id="fx-retry" hidden>Retry</button>
+      <div class="fx-bottom"><small id="fx-validation" role="alert" hidden>Enter an amount of zero or more.</small><strong class="fx-rate"></strong><button data-fx-key="clear">Clear</button></div>
+      <div class="fx-message"><small id="fx-status" role="status">Checking the daily rate…</small>
+      <button id="fx-retry" hidden>${icon("replay",19)}<span>Retry</span></button></div>
     </div>
     <div class="fx-keys" role="group" aria-label="Currency converter">
       ${[1,2,3,4,5,6,7,8,9,".",0].map(k => `<button data-fx-key="${k}">${k}</button>`).join("")}
       <button data-fx-key="delete" aria-label="Backspace">${icon("delete",32)}</button>
     </div>
-    <div class="fx-trend">
+    <div class="fx-trend" id="fx-trend">
       <div class="fx-chart">Loading rate history…</div>
       <small><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates by Exchange Rate API</a> · <a href="https://frankfurter.dev" target="_blank" rel="noopener">History by Frankfurter</a></small>
     </div>
@@ -180,6 +182,10 @@ export function showCurrency(panel) {
     </div>
   </div>`;
   const closeBudget = setupBudget(panel);
+  const historyButton = panel.querySelector(".fx-history");
+  historyButton.onclick = () => {
+    historyButton.ariaPressed = String(historyButton.ariaPressed !== "true");
+  };
   const amount = panel.querySelector("#fx-amount"), from = panel.querySelector("#fx-from"), to = panel.querySelector("#fx-to");
   const output = panel.querySelector("output"), status = panel.querySelector("#fx-status");
   const retry = panel.querySelector("#fx-retry"), validation = panel.querySelector("#fx-validation");

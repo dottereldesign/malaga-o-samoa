@@ -20,6 +20,32 @@ async function openHandbook(page) {
   await page.locator("#nav [data-tab=Handbook]").click();
 }
 
+test("Currency fits a single screen with keypad, history and budget accessible", async ({page}) => {
+  await page.route(provider, route => route.fulfill({json:quote()}));
+  await openHandbook(page);
+  await page.locator("[data-section=Currency]").click();
+  await expect(page.locator(".fx-chart svg")).toBeAttached();
+  const fits = async () => {
+    const overflow = await page.locator("#page").evaluate(el => el.scrollHeight - el.clientHeight);
+    expect(overflow, JSON.stringify(page.viewportSize())).toBe(0);
+  };
+  const toggle = page.locator(".fx-history");
+  for (const [width,height] of [[320,568],[360,640],[390,844],[412,915],[844,390],[568,320]]) {
+    await page.setViewportSize({width,height});
+    await expect(page.locator('[data-fx-key="delete"]')).toBeInViewport({ratio:.99});
+    await fits();
+    const compact = await toggle.isVisible();
+    if (compact) await toggle.click();
+    await expect(page.locator(".fx-chart svg")).toBeInViewport({ratio:.99});
+    await fits();
+    if (compact) await toggle.click();
+    await page.locator(".fx-wallet").click();
+    await expect(page.locator(".fx-budget .budget-balance")).toBeVisible();
+    await fits();
+    await page.locator(".fx-back").click();
+  }
+});
+
 test("a network interruption allows a short, deliberate retry and preserves amount and pair", async ({page}) => {
   let calls = 0;
   await page.route(provider, route => ++calls === 1 ? route.abort("connectionreset") : route.fulfill({json:quote()}));
