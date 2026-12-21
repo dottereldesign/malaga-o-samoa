@@ -548,11 +548,10 @@ test("activity filters change pins and the place card; guide topics retain their
   await page.getByRole("button", { name: "Handbook", exact: true }).click();
   await expect(page.locator(".history-event").first()).toContainText("800 BCE");
   await page.getByRole("button", { name: "Customs", exact: true }).click();
-  await page.locator(".handbook-note summary").filter({hasText: "The evening sā"}).click();
+  await expect(page.locator(".custom-copy h2")).toHaveText("The evening sā");
+  await expect(page.locator(".custom-copy p")).toContainText("evening prayer");
+  await expect(page.locator(".custom-copy p")).toBeVisible();
   const expanded = page.locator("#page .handbook-note[open] p");
-  await expect(expanded).toContainText("evening prayer");
-  await page.keyboard.press("Space");
-  await expect(expanded).toHaveCount(0);
   await page.getByRole("button", { name: "Essentials", exact: true }).click();
   const emergency = page.locator("summary").filter({hasText: "Emergency contacts"});
   await emergency.focus();

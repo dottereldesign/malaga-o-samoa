@@ -19,19 +19,21 @@ const customs = [
   ["mat", "The gift of an ʻie Samoa connects families across generations."],
   ["village", "Let your host show you where to sit."],
   ["coast", "A story from the western tip of Savaiʻi."],
-  ["sunday"], ["photos", null, "places/fugalei"], ["beach", null, "places/lalomanu"], ["tipping", null, "handbook/basket"],
+  ["sunday"], ["photos"], ["beach"], ["tipping"],
 ];
 
 function customPage(index) {
-  const [image, intro, asset] = customs[index];
+  const [image, intro] = customs[index];
   const isMat = image === "mat";
   const item = isMat ? notes.find(n => n.year === 2019) : note(image);
   const title = isMat ? "The fine mat" : item.title;
   return `<article class="custom-story" data-art="${image}">
-    ${isMat ? "" : asset ? `<img src="${import.meta.env.BASE_URL}assets/${asset}.webp" alt="" draggable="false">` : art(image)}
+    <div class="custom-art">${art(image)}</div>
     <div class="custom-copy">
       <div class="book-kicker"><span>Customs</span> ${count(index + 1)} / ${count(customs.length)}</div>
-      ${disclosure(item, `<h2>${title}</h2>${isMat ? art(image) : ""}<span>${intro ?? item.intro}</span>`)}
+      <h2>${title}</h2>
+      <div class="custom-intro">${intro ?? item.intro}</div>
+      <p>${item.body}</p>
     </div>
   </article>`;
 }
@@ -165,7 +167,6 @@ function stories(panel) {
   let index = 0, drag, preview;
   const wrap = i => (i + customs.length) % customs.length;
   function update() {
-    book.dataset.theme = customs[index][0];
     bars.forEach((bar, i) => bar.classList.toggle("read", i <= index));
   }
   function clearPreview() {

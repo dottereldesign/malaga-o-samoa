@@ -11,7 +11,7 @@
   color: var(--book-ink);
 }
 #page:has(> .history-timeline) { --book-bg: var(--panel); --book-ink: #0e211f; }
-#page:has(> [data-topic="Customs"]) { --book-bg: #1c121f; --book-ink: #fff2d7; }
+#page:has(> [data-topic="Customs"]) { --book-bg: #202226; --book-ink: #fff6e1; }
 #page:has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
 #page:has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
 #page:has(> [data-topic="Currency"]) { --book-bg: var(--samoa-blue); --book-ink: #fff; }
@@ -75,13 +75,12 @@
   flex-direction: column;
   min-height: var(--chapter-height);
   overflow: clip;
-  background: var(--base);
   touch-action: pan-y pinch-zoom;
 }
 .chapter-stage, .chapter { display: flex; flex: 1 0 auto; flex-direction: column; }
-.chapter-stage { position: relative; overflow: clip; }
+.chapter-stage { position: relative; overflow: clip; user-select: none; }
 .chapter-stage .chapter-away { position: absolute; inset: 0; }
-.chapter-stage summary { user-select: none; }
+
 .chapter-foot {
   display: flex;
   align-items: center;
@@ -102,95 +101,57 @@
 .chapter-progress i { flex: 1; height: 3px; border-radius: 3px; background: color-mix(in srgb,currentColor 30%,transparent); }
 .chapter-progress .read { background: currentColor; }
 
-/* A story at dusk */
-[data-topic="Customs"] { --base: #0c0a19; --gold: #ffbd67; }
-[data-theme="mat"], [data-art="mat"] { --base: #2a1108; --gold: #ffd57b; }
-[data-theme="village"], [data-art="village"] { --base: #102416; }
-[data-theme="coast"], [data-art="coast"] { --base: #051426; }
-[data-theme="sunday"], [data-art="sunday"] { --base: #201711; }
-[data-theme="tipping"], [data-art="tipping"] { --base: #36150a; }
-[data-theme="beach"] { --base: #def4ef; color: #291b11; }
-[data-theme="photos"] { --base: #fff4de; color: #291b11; }
-.custom-story[data-art="evening"] { --base: #0c0a19; }
+/* Customs */
 .custom-story {
-  background: var(--base);
   flex: 1 0 auto;
-  position: relative;
-  isolation: isolate;
   display: flex;
-  align-items: end;
-  color: #fff6e1;
-  padding-top: max(210px, 36cqh);
+  flex-direction: column;
+  background: var(--book-bg);
 }
-.custom-story img {
+.custom-art {
+  flex: 1 0 0;
+  min-height: clamp(64px, 100cqh - 386px, 112px);
+  position: relative;
+}
+.custom-art img {
   position: absolute;
   inset: 0;
+  margin: auto;
+  width: 92%;
+  height: 94%;
+  max-height: 68cqw;
+  object-fit: contain;
+}
+.custom-story[data-art="mat"] img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: -2;
+  mask-image: linear-gradient(transparent,black 16%,black 75%,transparent);
 }
-.custom-copy {
-  width: 100%;
-  padding: 0 var(--gutter) 10px;
-  position: relative;
+.custom-copy { padding: clamp(10px,2cqh,22px) var(--gutter); }
+.custom-copy .book-kicker { color: #ffcb83; }
+.custom-copy h2 {
+  font: 700 clamp(1.85rem, 9.8cqw, 3.25rem)/1.06 var(--serif);
+  letter-spacing: -.025em;
+  margin-block: 10px;
+  text-wrap: balance;
 }
-.custom-story:not([data-art="mat"]) .custom-copy::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -8rem 0 -1px;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--base) 78%, transparent) 8rem, var(--base) 100%);
+.custom-story[data-art="mat"] h2 { font-style: italic; }
+.custom-intro { font: 1.2rem/1.35 var(--serif); }
+.custom-copy p {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff40;
+  font: 400 1rem/1.5 var(--sans);
+  color: #f0eeea;
 }
-.custom-copy .book-kicker { color: var(--gold); }
-.custom-copy .handbook-note { border: 0; }
-.custom-copy summary { display: grid; grid-template-columns: 1fr auto; gap: 10px 6px; padding: 8px 0; }
-.custom-copy h2 { font: 700 clamp(2.1rem, 10.6cqw, 3.45rem)/1.06 var(--serif); letter-spacing: -.025em; text-wrap: balance; }
-.custom-copy summary span { font: 1.24rem/1.35 var(--serif); grid-column: 1/-1; }
-.custom-copy summary svg { grid-row: 1; grid-column: 2; color: var(--gold); }
-.custom-copy p { border-top: 1px solid #ffffff40; padding-top: 14px; margin-top: 6px; }
-.custom-story:has([open]) { padding-top: 32cqh; }
-.custom-story[data-art="mat"] { padding: 0; justify-content: center; flex-direction: column; align-items: stretch; }
-.custom-story[data-art="mat"] img {
-  grid-column: 1/-1;
-  width: calc(100% + 2 * var(--gutter));
-  margin-inline: calc(-1 * var(--gutter));
-  position: static;
-  height: auto;
-  aspect-ratio: 1.37;
-  z-index: auto;
-  mask-image: linear-gradient(transparent,black 16%,black 82%,transparent);
+@container (height < 600px) {
+  .custom-copy { padding-block: 6px; }
+  .custom-copy h2 { font-size: 1.8rem; margin-block: 6px; }
+  .custom-intro { font-size: 1.06rem; }
+  .custom-copy p { font-size: .94rem; line-height: 1.4; margin-top: 8px; padding-top: 8px; }
+  .chapter-foot { padding-block: 6px 10px; }
 }
-.custom-story[data-art="mat"] h2 { font: italic 700 clamp(2.4rem,12.6cqw,4.5rem)/1.08 var(--serif); }
-.custom-story[data-art="mat"] .custom-copy { padding-top: 22px; }
-.custom-story[data-art="mat"] summary span { font-size: 1.35rem; }
-.custom-story[data-art="mat"] summary { grid-template-columns: minmax(0,1fr) auto; }
-
-.custom-story[data-art="tipping"] { flex-direction: column; justify-content: center; align-items: stretch; padding-top: 0; }
-.custom-story[data-art="tipping"] img { position: static; height: auto; mask-image: linear-gradient(transparent,black 20%,black 79%,transparent); }
-.custom-story[data-art="tipping"] .custom-copy { padding-top: 18px; }
-.custom-story[data-art="tipping"] .custom-copy::before { content: none; }
-
-/* Ink illustrations from the place guide */
-.custom-story:is([data-art="beach"],[data-art="photos"]) {
-  --gold: #81500e;
-  color: #291b11;
-  background: #fff4de;
-  padding-top: 0;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
-}
-.custom-story[data-art="beach"] { background: #def4ef; }
-.custom-story:is([data-art="beach"],[data-art="photos"]) img {
-  position: static;
-  height: min(40cqh, 68cqw);
-  object-fit: contain;
-  mix-blend-mode: multiply;
-  z-index: auto;
-}
-.custom-story:is([data-art="beach"],[data-art="photos"]) .custom-copy::before { content: none; }
-.custom-story:is([data-art="beach"],[data-art="photos"]) .custom-copy { padding-top: 20px; }
 
 /* The food pages */
 .food-frame { position: relative; overflow: clip; touch-action: pan-y pinch-zoom; }
