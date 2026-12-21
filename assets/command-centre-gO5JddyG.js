@@ -1,7 +1,7 @@
-import{status as L,flush as $,setEnabled as S}from"./diagnostic-client-JRHNiz2t.js";import{a as x,o as M,b as O}from"./index-Dff_tP5l.js";function R(y,C){y.innerHTML=`<section class="command-centre">
+import{status as L,flush as $,setEnabled as S}from"./diagnostic-client-D5azmY0K.js";import{a as x,o as M,b as O}from"./index-CRply-rM.js";function R(y,C){y.innerHTML=`<section class="command-centre">
     <header><button class="secondary" data-return>Back to Settings</button>
       <h2 id="dialog-title" tabindex="-1">Command centre</h2>
-      <p>Local diagnostics on this computer · last 24 hours<br>Build <code>8a4e644a91f261ed3306ab955a8d7ac534e6e740</code></p>
+      <p>Local diagnostics on this computer · last 24 hours<br>Build <code>8ad962d81603ac09b7723e479662fa2fc8af62d9</code></p>
       <a class="primary" data-dashboard target="_blank" rel="noopener">Open performance dashboard</a></header>
     <section><h3>This device</h3><label class="sound-row">Record local diagnostics<input type="checkbox" data-enabled disabled></label>
       <p data-queue role="status"></p><button class="secondary" data-refresh>Refresh</button></section>
