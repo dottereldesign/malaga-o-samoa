@@ -7,7 +7,7 @@
   container-name: handbook;
   padding: 0;
   gap: 0;
-  scroll-padding-top: var(--topic-bar);
+  scroll-padding-bottom: var(--topic-bar);
   background: var(--book-bg);
   color: var(--book-ink);
 }
@@ -17,8 +17,10 @@
 #page:has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
 #page:has(> [data-topic="Currency"]) { --book-bg: var(--samoa-blue); --book-ink: #fff; }
 #page > .guide-sections {
+  order: 1;
+  margin-top: auto;
   position: sticky;
-  top: 0;
+  bottom: 0;
   z-index: 2;
   display: flex;
   flex: none;
@@ -29,7 +31,7 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   background: var(--book-bg);
-  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 #page > .guide-sections button {
   flex: 1 0 auto;
@@ -492,6 +494,9 @@
   #page > .guide-sections { padding-inline: 2px; }
   #page > .guide-sections button { padding-inline: 4px; }
 }
+@container (width < 348px) {
+  #page > .guide-sections button { padding-inline: 3px; font-size: .75rem; }
+}
 @container (height < 630px) {
   .phrase-practice { padding-block: 8px; }
   .phrase-pair { min-height: 7.5rem; padding-block: 6px; }
@@ -503,7 +508,7 @@
 
 .edition-picker {
   position: sticky;
-  top: var(--topic-bar);
+  top: 0;
   z-index: 2;
   flex: none;
   display: flex;
@@ -525,5 +530,5 @@
 }
 .edition-picker button[aria-pressed=true] { background: #242520; color: white; }
 .edition-picker button:focus-visible { outline: 2px solid #db6900; }
-#page:has(> .edition-picker) { scroll-padding-top: calc(var(--topic-bar) + 38px); }
+#page:has(> .edition-picker) { scroll-padding-top: 38px; }
 .edition-picker + .handbook-view { --chapter-height: calc(100cqh - var(--topic-bar) - 38px); }

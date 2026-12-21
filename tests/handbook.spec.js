@@ -155,6 +155,21 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await checkArt("basket");
 });
 
+test("Handbook topics stay directly above the main navigation while scrolling", async ({page}) => {
+  await page.setViewportSize({width:320,height:640});
+  await openBook(page);
+  const tabs = page.locator(".guide-sections");
+  for (const name of ["History","Customs","Food","Language","Essentials","Currency"]) {
+    await topic(page,name);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator("#page").evaluate(el => el.scrollTop = el.scrollHeight / 2);
+    const strip = await tabs.boundingBox();
+    const nav = await page.locator("#nav").boundingBox();
+    expect(Math.abs(strip.y + strip.height - nav.y)).toBeLessThan(1);
+    expect(await tabs.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  }
+});
+
 test("Food keeps the topic strip and the complete dish on short screens", async ({page}) => {
   await openBook(page);
   await topic(page,"Food");
