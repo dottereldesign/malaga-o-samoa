@@ -247,25 +247,99 @@ function stories(panel) {
 }
 
 // Use the same navigation path as a topic tap, including scroll and focus reset.
-export function enableTopicSwipes(page) {
-  let start, suppressClick, pendingTap;
+export function enableTopicSwipes(page, renderTopic) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let start, suppressClick, pendingTap, preview, dispose, settling;
+  function reset() {
+    settling?.cancel();
+    settling = start = pendingTap = null;
+    dispose?.();
+    dispose = null;
+    preview?.remove();
+    preview = null;
+  }
+  function move(dx) {
+    const {active, width, panels} = start;
+    const side = dx < 0 ? 1 : -1;
+    const next = side > 0 ? active.nextElementSibling : active.previousElementSibling;
+    if (start.next !== next) {
+      dispose?.();
+      dispose = null;
+      preview?.remove();
+      preview = null;
+      start.next = next;
+      if (next) {
+        preview = document.createElement("div");
+        preview.className = "topic-preview";
+        preview.inert = true;
+        preview.style.top = page.scrollTop + "px";
+        page.prepend(preview);
+        dispose = renderTopic(preview, next.dataset.section);
+      }
+    }
+    start.offset = -side * Math.min(width, Math.abs(dx)) * (next ? 1 : .16);
+    for (const panel of panels) panel.style.translate = start.offset + "px";
+    if (preview) preview.style.translate = (start.offset + side * width) + "px";
+  }
+  function settle(commit) {
+    const {panels, offset, width, next} = start;
+    start = null;
+    const side = offset < 0 ? 1 : -1;
+    const end = commit && next ? -side * width : 0;
+    const timing = {duration:180 + 110 * Math.abs(end - offset) / width, easing:"cubic-bezier(.2,.7,.25,1)"};
+    for (const panel of preview ? [...panels, preview] : panels) {
+      const from = panel.style.translate;
+      panel.style.translate = (end + (panel === preview ? side * width : 0)) + "px";
+      settling = panel.animate([{translate:from},{translate:panel.style.translate}], timing);
+    }
+    settling.onfinish = () => {
+      reset();
+      for (const panel of panels) panel.style.translate = "";
+      if (end) next.click();
+    };
+  }
   page.addEventListener("pointerdown", e => {
+    if (settling) return;
+    if (start?.panels) { settle(false); return; }
     start = null;
     pendingTap = null;
     suppressClick = false;
-    if (!e.isPrimary || e.button !== 0 || e.target.closest("input,textarea,a")) return;
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("input,textarea")) return;
     const surface = e.target.closest(".handbook-view,.history-timeline,.guide-sections");
     if (!surface || (surface.matches(".guide-sections") && surface.scrollWidth > surface.clientWidth)) return;
     const tap = e.target.closest("[data-food],[data-turn],.chapter-book");
     start = {surface, x:e.clientX, y:e.clientY, id:e.pointerId, time:e.timeStamp, tap};
   });
-  page.addEventListener("pointercancel", () => { start = null; });
+  page.addEventListener("pointermove", e => {
+    if (start?.id !== e.pointerId || reduced.matches) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!start.panels) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.5) { start = null; suppressClick = true; return; }
+      if (e.isTrusted) page.setPointerCapture(e.pointerId);
+      start.active = page.querySelector('[data-section][aria-pressed="true"]');
+      start.width = page.clientWidth;
+      start.panels = page.querySelectorAll(":scope > :not(.guide-sections)");
+      suppressClick = true;
+    }
+    move(dx);
+  });
+  page.addEventListener("pointercancel", () => {
+    if (start?.panels) settle(false);
+    else start = null;
+  });
   page.addEventListener("pointerup", e => {
     if (start?.id !== e.pointerId) return;
     const {surface, x, y, time, tap} = start;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    if (start.panels) {
+      move(dx);
+      settle(Math.abs(dx) > Math.min(96, start.width * .24) ||
+        (Math.abs(dx) > 38 && Math.abs(dx) > (e.timeStamp - time) * .45));
+      return;
+    }
     start = null;
     if (!surface.isConnected) return;
-    const dx = e.clientX - x, dy = e.clientY - y;
     suppressClick = Math.hypot(dx, dy) > 12;
     if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) {
       const active = page.querySelector('[data-section][aria-pressed="true"]');
@@ -288,6 +362,7 @@ export function enableTopicSwipes(page) {
       e.stopPropagation();
     }
   }, true);
+  return reset;
 }
 
 function essentials(panel, openMap) {

@@ -3,6 +3,7 @@
   --book-font: "Fraunces", var(--serif);
   --book-bg: #fffaf5;
   --book-ink: #241f0a;
+  overflow-x: hidden;
   container-type: size;
   container-name: handbook;
   padding: 0;
@@ -11,11 +12,23 @@
   background: var(--book-bg);
   color: var(--book-ink);
 }
-#page:has(> .history-timeline) { --book-bg: var(--panel); --book-ink: #0e211f; }
-#page:has(> [data-topic="Customs"]) { --book-bg: #202226; --book-ink: #fff6e1; }
-#page:has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
-#page:has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
-#page:has(> [data-topic="Currency"]) { --book-bg: var(--samoa-blue); --book-ink: #fff; }
+:is(#page,.topic-preview):has(> .history-timeline) { --book-bg: var(--panel); --book-ink: #0e211f; }
+:is(#page,.topic-preview):has(> [data-topic="Customs"]) { --book-bg: #202226; --book-ink: #fff6e1; }
+:is(#page,.topic-preview):has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
+:is(#page,.topic-preview):has(> [data-topic="Essentials"]) { --book-bg: #fffaf3; --book-ink: #100e0c; }
+:is(#page,.topic-preview):has(> [data-topic="Currency"]) { --book-bg: var(--samoa-blue); --book-ink: #fff; }
+.topic-preview {
+  position: absolute;
+  inset-inline: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  background: var(--book-bg);
+  color: var(--book-ink);
+  pointer-events: none;
+}
+.topic-preview::after { content: ""; flex: none; height: var(--topic-bar); }
 #page > .guide-sections {
   order: 1;
   margin-top: auto;
@@ -30,8 +43,8 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  background: #fcfaf7;
-  color: #061c32;
+  background: #202226;
+  color: #fff6e1;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 #page > .guide-sections button {

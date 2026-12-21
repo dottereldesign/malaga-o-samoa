@@ -105,7 +105,7 @@ const travelAgents = [
 let agent = "";
 const sections = ["History", "Customs", "Food", "Language", "Essentials", "Currency"];
 let section = "History";
-enableTopicSwipes(page);
+const resetSwipe = enableTopicSwipes(page, renderTopic);
 let closePage;
 let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);
@@ -453,6 +453,7 @@ function showTab(next, {restoreCard=true} = {}) {
   page.hidden = !explore.hidden;
   updateNav();
   if (tab === "Map") {
+    resetSwipe();
     closePage?.();
     closePage = null;
     maps.resume(visibleIsland);
@@ -487,6 +488,7 @@ function modal(content) {
 const link = (url, text) =>
   `<a class="source" href="${url}" target="_blank" rel="noopener">${text} ${icon("external", 14)}</a>`;
 function renderPage() {
+  resetSwipe();
   closePage?.();
   closePage = null;
   page.setAttribute("aria-label", tab);
@@ -557,18 +559,26 @@ function renderPage() {
   // Translation changes the button widths in a mutation observer.
   const strip = page.firstElementChild;
   requestAnimationFrame(() => {
-    if (!strip.isConnected || strip.scrollWidth <= strip.clientWidth) return;
+    if (!strip.isConnected) return;
+    if (strip.scrollWidth <= strip.clientWidth) {
+      strip.style.touchAction = "pan-y pinch-zoom";
+      return;
+    }
     const active = strip.querySelector('[aria-pressed="true"]');
     strip.scrollLeft = active.offsetLeft + (active.offsetWidth - strip.clientWidth) / 2;
   });
-  if (section === "History") {
-    closePage = showHistory(page);
-    mountEditions(page.lastElementChild);
-    return;
+  closePage = renderTopic(page, section);
+}
+
+function renderTopic(host, name) {
+  if (name === "History") {
+    const close = showHistory(host);
+    mountEditions(host.lastElementChild);
+    return close;
   }
-  page.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${section}"></section>`);
-  mountEditions(page.lastElementChild);
-  closePage = showHandbook(page.lastElementChild, section, name => {
+  host.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${name}"></section>`);
+  mountEditions(host.lastElementChild);
+  return showHandbook(host.lastElementChild, name, name => {
     if (name) {
       applyFilter(name);
       filterButton.focus({preventScroll:true});

@@ -44,6 +44,46 @@ test("Customs advances on tap and keeps both arrow controls", async ({page}) => 
   await expect(slide).toHaveAttribute("data-art","mat");
 });
 
+test("a drag tracks the finger, snaps back or completes with fixed navigation", async ({page}) => {
+  await openBook(page);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.getByRole("button",{name:/^47/}).click();
+  await topic(page,"Food");
+  const book = page.locator("#page");
+  const list = page.locator("#page > .handbook-view");
+  const preview = page.locator(".topic-preview");
+  const tabs = page.locator(".guide-sections");
+  const bar = await tabs.boundingBox();
+  await book.evaluate(el => el.scrollTop = 500);
+  const scroll = await book.evaluate(el => el.scrollTop);
+  await page.mouse.move(290,350);
+  await page.mouse.down();
+  await page.mouse.move(150,350,{steps:5});
+  expect((await list.boundingBox()).x).toBeCloseTo(-140);
+  expect((await preview.boundingBox()).x).toBeCloseTo(250);
+  expect((await preview.boundingBox()).y).toBeCloseTo((await book.boundingBox()).y);
+  await expect(preview.locator('[data-topic="Language"]')).toBeVisible();
+  expect(await tabs.boundingBox()).toEqual(bar);
+  await page.mouse.move(270,350);
+  await page.mouse.up();
+  await expect(preview).toHaveCount(0);
+  await expect(list).toHaveAttribute("data-topic","Food");
+  await expect(list).not.toHaveAttribute("data-dish");
+  expect(await book.evaluate(el => el.scrollTop)).toBe(scroll);
+  await page.mouse.down();
+  await page.mouse.move(105,350,{steps:5});
+  await page.mouse.up();
+  await expect(list).toHaveAttribute("data-topic","Language");
+  await expect(preview).toHaveCount(0);
+  await page.mouse.down();
+  await page.mouse.move(245,350,{steps:5});
+  await expect(preview.locator(".food-list")).toBeVisible();
+  await page.mouse.up();
+  await expect(list).toHaveAttribute("data-topic","Food");
+  expect(await tabs.boundingBox()).toEqual(bar);
+  expect(await page.locator("#nav [aria-current]").evaluate(el => getComputedStyle(el,"::before").content)).toBe("none");
+});
+
 test("horizontal swipes change topics across the Handbook, including food details", async ({page}) => {
   await openBook(page);
   const active = page.locator('.guide-sections [aria-pressed="true"]');
@@ -181,9 +221,9 @@ test("Handbook topics stay directly above the main navigation while scrolling", 
     await page.evaluate(() => document.fonts.ready);
     await page.locator("#page").evaluate(el => el.scrollTop = el.scrollHeight / 2);
     const strip = await tabs.boundingBox();
-    await expect(tabs).toHaveCSS("background-color", "rgb(252, 250, 247)");
-    await expect(tabs).toHaveCSS("color", "rgb(6, 28, 50)");
-    await expect(tabs.locator('[aria-pressed="true"]')).toHaveCSS("box-shadow", /rgb\(6, 28, 50\).*inset/);
+    await expect(tabs).toHaveCSS("background-color", "rgb(32, 34, 38)");
+    await expect(tabs).toHaveCSS("color", "rgb(255, 246, 225)");
+    await expect(tabs.locator('[aria-pressed="true"]')).toHaveCSS("box-shadow", /rgb\(255, 246, 225\).*inset/);
     const nav = await page.locator("#nav").boundingBox();
     expect(Math.abs(strip.y + strip.height - nav.y)).toBeLessThan(1);
     expect(await tabs.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);

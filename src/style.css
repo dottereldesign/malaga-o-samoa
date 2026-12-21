@@ -514,15 +514,6 @@ h2 {
   color: #000;
   position: relative;
 }
-#nav [aria-current]:before {
-  position: absolute;
-  content: "";
-  top: -1px;
-  width: 32px;
-  height: 3px;
-  background: var(--emerald);
-  border-radius: 0 0 4px 4px;
-}
 #page {
   min-height: 0;
   position: relative;
@@ -815,7 +806,6 @@ input {
 #app[data-intro="waiting"] #explore, #app[data-intro="assembling"] #explore,
 #app[data-intro="docking"] #explore, #app[data-intro="map"] #card { visibility: hidden; }
 #app[data-intro] header { border-color: transparent; }
-#app[data-intro] #nav [aria-current]::before { opacity: 0; }
 #app[data-intro] #nav { border-color: transparent; }
 /* The portrait and wordmark share a single map link after the tour. */
 #app:not([data-intro]) #map-home::after {

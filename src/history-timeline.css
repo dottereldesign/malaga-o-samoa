@@ -4,7 +4,7 @@
   font-display: swap;
 }
 
-#page:has(> .history-timeline) {
+:is(#page,.topic-preview):has(> .history-timeline) {
   --panel: #d7f2e8;
   --accent: #00543f;
 }
