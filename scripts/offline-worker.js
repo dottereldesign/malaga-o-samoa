@@ -42,15 +42,29 @@ async function reusable(previous, file) {
   return signature === manifest.files[file] ? response : undefined;
 }
 
-async function download(cache, file, previous) {
+async function download(cache, file, previous, required) {
   const cacheKey = key(file);
   if (await cache.match(cacheKey)) return;
   const existing = await reusable(previous, file);
   if (existing) return cache.put(cacheKey, existing);
-  const response = await fetch(new Request(new URL(file, scope), {
+  const request = url => fetch(new Request(url, {
     integrity: manifest.files[file], cache: "reload", credentials: "same-origin",
   }));
-  if (!response.ok) throw new Error("asset_http_error");
+  let response;
+  try {
+    response = await request(new URL(file, scope));
+  } catch (error) {
+    if (!required || error.name !== "TypeError") throw error;
+  }
+  // A single interrupted fetch otherwise discards the entire installation
+  // even when the browser stays online. Retry only this required file once,
+  // using its versioned URL and the same integrity check on both requests.
+  const retryable = !response || (response.status >= 500 && !response.headers.has("Retry-After"));
+  if (required && retryable && self.navigator.onLine !== false) {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    if (self.navigator.onLine !== false) response = await request(cacheKey);
+  }
+  if (!response?.ok) throw new Error("asset_http_error");
   await cache.put(cacheKey, response);
 }
 
@@ -78,7 +92,7 @@ async function fill(cache, queue, required) {
   async function run() {
     while (queue.length && !failure) {
       if (!required && self.navigator.onLine === false) return;
-      try { await download(cache, queue.shift(), previous); }
+      try { await download(cache, queue.shift(), previous, required); }
       catch (error) { if (required) failure = error; }
     }
   }

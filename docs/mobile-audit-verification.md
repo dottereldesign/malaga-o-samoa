@@ -42,6 +42,14 @@ On the same Samsung, six Saved-to-map transitions with design controls visible h
 
 Repeated taps at the original position of Preview Apia previously caught the moving filter button or cancelled the camera move. Five Samsung tests with pauses from 38 to 220 ms each produced one trip. The popup appeared after 1,446–1,456 ms with less than half a pixel of error on each axis. A drag or pinch still interrupted the flight, and a deliberate tap on Filter still opened it.
 
+## Additional release checks
+
+A WebKit check against the published guide timed out waiting for the offline worker. Its rerun passed. That timeout did not identify the cause. In a separate controlled test, returning a single 503 response for the Inter font left a new Chromium or WebKit visit without an offline copy even though the device was still online.
+
+Required files now get one retry after a transient failure, using a versioned URL with the same integrity check. With a fresh profile in Chromium, WebKit and Firefox, both a single 503 and a dropped connection recovered without reloading. A persistent outage or wrong file content stopped after two requests and left no partial installation. The upgrade fixture also verified that a failed update retains the working guide. Optional packs continue to use their own repair path.
+
+The camera test samples the pan from the tap in the page. All ten observed crossings panned before zooming. Delaying the test driver by 660 ms demonstrated how checking only after the click returned could miss all 21 frames of a valid pan. The test also verifies the final destination.
+
 ## Limits
 
 No payments, bookings, calls, emails, on-road navigation or real GPS tests were performed. A valid link does not guarantee that rates or opening hours remain current. Backups with the old format lack durable identities. Review differences before merging them, especially when an entry has been renamed. The guide does not upload trip data to a new service.

@@ -17,10 +17,14 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   const portrait = "assets/character/master.svg";
   const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
-  let broken = cloud, holdFailure, workerSource, rejectedWorker;
+  let broken = cloud, holdFailure, workerSource, rejectedWorker, portraitAttempts = 0;
   const server = createServer(async (req, res) => {
     const relative = new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     requests.push(relative);
+    if (relative === portrait && ++portraitAttempts === 1) {
+      res.writeHead(503).end();
+      return;
+    }
     if (relative === broken) {
       const fail = () => { res.writeHead(503); res.end(); };
       if (holdFailure) holdFailure(fail);
@@ -116,7 +120,8 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     holdFailure = null;
     fail();
     for (const health of await Promise.all([interrupted,reconnected])) assert.equal(health.state,"ready");
-    assert.ok(requests.includes(portrait));
+    assert.equal(portraitAttempts, 2, "a transient core failure retries only the missing portrait");
+    assert.equal(requests.filter(file => file === "app.js").length, 1);
     assert.ok(!requests.includes(study));
     assert.ok(!requests.includes(studioChunk));
     assert.ok(!requests.includes(film));
@@ -219,10 +224,14 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
 
 test("WebKit serves the guide shell when the origin connection is lost", {skip:process.env.GUIDE_PROBE_ENGINE !== "webkit",timeout:45000}, async () => {
   const dir = await mkdtemp(path.join(tmpdir(),"malaga-webkit-offline-"));
-  let disconnected = false, browser;
+  let disconnected = false, browser, attempts = 0;
   const server = createServer(async (request,response) => {
     if (disconnected) return response.destroy();
     const file = new URL(request.url,"http://localhost").pathname.slice(1) || "index.html";
+    if (file === "guide.json" && ++attempts === 1) {
+      response.writeHead(503).end();
+      return;
+    }
     try {
       response.setHeader("Content-Type",file.endsWith(".js") ? "text/javascript" : file.endsWith(".html") ? "text/html" : "application/json");
       response.end(await readFile(path.join(dir,file)));
@@ -230,12 +239,14 @@ test("WebKit serves the guide shell when the origin connection is lost", {skip:p
   });
   try {
     await writeFile(path.join(dir,"index.html"),'<title>Offline guide</title><script>navigator.serviceWorker.register("sw.js")</script>');
+    await writeFile(path.join(dir,"guide.json"),'{"ready":true}');
     execFileSync(process.execPath,["scripts/offline.mjs",dir]);
     await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
     browser = await webkit.launch();
     const page = await browser.newPage();
     await page.goto("http://127.0.0.1:" + server.address().port + "/");
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    assert.equal(attempts, 2);
     disconnected = true;
     const response = await page.reload();
     assert.equal(response.fromServiceWorker(),true);
