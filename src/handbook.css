@@ -112,22 +112,36 @@
   flex: 1 0 0;
   min-height: clamp(64px, 100cqh - 386px, 112px);
   position: relative;
+  overflow: clip;
+  mask-image: linear-gradient(black 80%, transparent);
 }
 .custom-art img {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 92%;
-  height: 94%;
-  max-height: 68cqw;
-  object-fit: contain;
-}
-.custom-story[data-art="mat"] img {
-  width: 100%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: var(--crop, 134%);
+  max-width: none;
   height: 100%;
   object-fit: cover;
-  mask-image: linear-gradient(transparent,black 16%,black 75%,transparent);
 }
+[data-art="evening"] .custom-art img {
+  --crop: 116%;
+  left: 46%;
+  object-position: 16% 14%;
+}
+[data-art="mat"] .custom-art { --crop: 120%; }
+[data-art="coast"] .custom-art img {
+  --crop: 137%;
+  left: 31%;
+  top: 60%;
+  height: 145%;
+  transform: translate(-50%,-50%) rotate(20deg);
+}
+[data-art="sunday"] .custom-art { --crop: 154%; }
+[data-art="photos"] .custom-art { --crop: 142%; }
+[data-art="beach"] .custom-art { --crop: 122%; }
+[data-art="tipping"] .custom-art { --crop: 143%; }
 .custom-copy { padding: clamp(10px,2cqh,22px) var(--gutter); }
 .custom-copy .book-kicker { color: #ffcb83; }
 .custom-copy h2 {
