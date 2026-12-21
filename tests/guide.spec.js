@@ -440,7 +440,7 @@ test("Tidal Ribbons waits for the muted portrait and bars and fits the viewport"
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   await page.goto("./");
   const flag = page.locator(".loader-flag");
-  const version = page.getByText("App Prototype v0.1", {exact: true});
+  const version = page.getByText("App Prototype v0.2", {exact: true});
   const lens = await page.locator("#lens-art").innerHTML();
   await page.clock.fastForward(2999);
   const portrait = page.locator(".logo-start");
