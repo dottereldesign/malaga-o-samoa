@@ -20,6 +20,18 @@ async function openHandbook(page) {
   await page.locator("#nav [data-tab=Handbook]").click();
 }
 
+test("Chart glow respects reduced motion after swapping currencies", async ({page}) => {
+  await page.route(provider, route => route.fulfill({json:quote()}));
+  await openHandbook(page);
+  await page.locator("[data-section=Currency]").click();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const filament = page.locator(".fx-filament");
+  await expect(filament).toHaveCSS("animation-name", "fx-flow");
+  await page.locator(".fx-swap").click();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await expect(filament).toHaveCSS("animation-name", "none");
+});
+
 test("Currency fits a single screen with keypad, history and budget accessible", async ({page}) => {
   await page.route(provider, route => route.fulfill({json:quote()}));
   await openHandbook(page);

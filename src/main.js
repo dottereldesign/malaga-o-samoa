@@ -25,6 +25,7 @@ import { animateGuideIcon, guideIcon } from "./guide-icons.js";
 import { icon } from "./icons.js";
 import { cardSaveButton, toggleCardSave } from "./card-save.js";
 import { showHistory } from "./history-timeline.js";
+import { mountEditions } from "./handbook-editions.js";
 import { historyEvents } from "./history-events.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
@@ -561,9 +562,11 @@ function renderPage() {
   });
   if (section === "History") {
     closePage = showHistory(page);
+    mountEditions(page.lastElementChild);
     return;
   }
   page.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${section}"></section>`);
+  if (section === "Customs" || section === "Food") mountEditions(page.lastElementChild);
   closePage = showHandbook(page.lastElementChild, section, name => {
     if (name) {
       applyFilter(name);

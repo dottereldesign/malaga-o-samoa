@@ -51,7 +51,7 @@ test("Customs follows a horizontal drag and settles with the full note visible",
 test("illustrated chapters, ingredient labels and practice cards work offline", async ({page,context,browserName}) => {
   await openBook(page);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  const files = ["evening","mat","village","coast","sunday","photos","beach","tipping","oka","palusami","umu","niu","basket","wave"].map(id => "handbook/" + id);
+  const files = ["evening","mat","village","coast","sunday","photos","beach","tipping","oka","palusami","puaa","niu","basket","wave"].map(id => "handbook/" + id);
   files.push("places/fugalei", "places/lalomanu");
   await expect.poll(() => page.evaluate(async names => {
     const images = await Promise.all(names.map(name => caches.match(`./assets/${name}.webp`, {ignoreSearch:true})));
@@ -95,11 +95,11 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   const dish = page.locator(".dish-story");
   const list = page.locator(".food-list");
   const rows = list.locator("button");
-  await expect(rows).toHaveCount(29);
-  await expect(rows.first()).toHaveCSS("border-top-width","0px");
-  await expect(rows.nth(1)).toHaveCSS("border-top-width","1px");
-  await expect(rows.last()).toHaveCSS("border-bottom-width","0px");
-  await expect(list.locator(".food-placeholder")).toHaveCount(25);
+  await expect(rows).toHaveCount(28);
+  await expect(list.locator(".food-cover h2")).toHaveText("Food");
+  await expect(list.locator("button .food-wave")).toHaveCount(28);
+  await expect(list.locator("img")).toHaveCount(28);
+  await list.locator("[data-food=oka]").scrollIntoViewIfNeeded();
   await swipe(list.locator("[data-food=oka]"), -65, 120);
   await expect(dish).toBeHidden();
   await swipe(list.locator("[data-food=oka]"), -100);
@@ -107,7 +107,7 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await expect(page.locator(".food-label")).toHaveText(["Tuna","Lime","Coconut cream"]);
   await swipe(dish, 100);
   await expect(list).toBeVisible();
-  for (const name of ["oka","palusami","umu","niu"]) {
+  for (const name of ["oka","palusami","puaa","niu"]) {
     const row = list.locator("[data-food="+name+"]");
     // Simulate the first tap after a flick when the browser omits click.
     if (name === "oka") await swipe(row, 0);
@@ -116,10 +116,9 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
     await expect(dish).toHaveAttribute("data-art", name);
     await expect.poll(() => dish.locator("img").evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
     if (name === "niu") {
-      await dish.locator(".fruit-copy summary").click();
-      await expect(dish.locator("details [lang=sm]")).toHaveText("Se niu, faʻamolemole.");
+      await expect(dish.locator(".dish-order [lang=sm]")).toHaveText("Se niu, faʻamolemole.");
     }
-    if (name === "umu") await page.goBack();
+    if (name === "puaa") await page.goBack();
     else await dish.locator(".dish-back").click();
     await expect(list).toBeVisible();
   }
@@ -128,9 +127,9 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   const offset = await scroll();
   expect(offset).toBeGreaterThan(0);
   await rows.last().click();
-  await expect(dish.locator("h2")).toHaveText("Koko Samoa");
-  await expect(dish.locator(".food-placeholder")).toBeVisible();
-  await expect(dish.locator("p")).toContainText("cacao");
+  await expect(dish.locator("h2")).toHaveText("Vaisalo");
+  await expect(dish.locator("img")).toBeVisible();
+  await expect(dish.locator("p")).toContainText("porridge");
   await swipe(dish,100);
   await expect.poll(scroll).toBe(offset);
   await topic(page,"Language");
@@ -156,20 +155,44 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await checkArt("basket");
 });
 
-test("new Food entries open with a red circle and return to the selected row",async ({page}) => {
+test("Food keeps the topic strip and the complete dish on short screens", async ({page}) => {
+  await openBook(page);
+  await topic(page,"Food");
+  const tabs = page.locator(".guide-sections");
+  const initial = await tabs.boundingBox();
+  const rows = page.locator(".food-list button");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await rows.evaluateAll(buttons => new Set(buttons.map(b => b.style.getPropertyValue("--paper-food"))).size)).toBe(28);
+  for (const id of ["oka","niu","palusami"]) {
+    await page.locator("[data-food="+id+"]").click();
+    await expect(page.locator(".dish-back")).toHaveText("Food");
+    expect(await tabs.boundingBox()).toEqual(initial);
+    for (const [width,height] of [[320,568],[568,320],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await expect(page.locator(".dish-copy")).toBeInViewport({ratio:.99});
+      await expect(page.locator(".food-plate img")).toBeInViewport({ratio:.99});
+      expect(await page.locator("#page").evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+    }
+    await page.locator(".dish-back").click();
+  }
+});
+
+test("Food entries fit on screen with full text and return to the selected row",async ({page}) => {
   await page.setViewportSize({width:320,height:640});
   await openBook(page);
   await topic(page,"Food");
-  const rows = page.locator(".food-list button:has(.food-placeholder)");
+  const rows = page.locator(".food-list button");
   const story = page.locator(".dish-story");
-  await expect(rows).toHaveCount(25);
+  await expect(rows).toHaveCount(28);
   for (const row of await rows.all()) {
     const title = await row.locator("strong").textContent();
     await row.click();
     await expect(story.locator("h2")).toHaveText(title);
-    await expect(story.locator("p")).not.toBeEmpty();
-    await expect(story.locator(".food-placeholder")).toHaveCSS("background-color","rgb(206, 17, 38)");
-    await expect(story.locator("img")).toHaveCount(0);
+    await expect(story.locator("p").first()).not.toBeEmpty();
+    await expect(story.locator("details")).toHaveCount(0);
+    await expect.poll(() => story.locator("img").evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(story.locator(".dish-copy")).toBeInViewport({ratio:.99});
+    expect(await page.locator("#page").evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
     await story.locator(".dish-back").click();
     await expect(row).toBeInViewport();
   }
@@ -260,4 +283,29 @@ test.describe("exchange rate fixtures", () => {
     await expect(page.locator("#fx-retry")).toBeVisible();
     await expect(page.locator('[data-fx-key="."]')).toHaveText(",");
   });
+});
+
+test("Handbook editions follow the reader across History, Customs and Food", async ({page}) => {
+  await openBook(page);
+  const picker = page.getByRole("group",{name:"Handbook design"});
+  const select = id => picker.getByRole("button",{name:new RegExp("^"+id)}).click();
+  for (const id of [31,37,47,56,57]) {
+    await select(id);
+    await expect(page.locator(".history-event").first()).toHaveCSS("background-image", new RegExp(id+"-history|"+id+"-food"));
+    await topic(page,"Customs");
+    await expect(page.locator(".handbook-view")).toHaveAttribute("data-edition", String(id));
+    await page.locator('[data-turn="1"]').click();
+    await expect(page.locator(".custom-story")).toHaveAttribute("data-art","mat");
+    await topic(page,"Food");
+    await expect(page.locator(".food-cover")).toHaveCSS("background-image", new RegExp(id+"-food"));
+    await page.locator('[data-food="oka"]').click();
+    await expect(page.locator(".dish-story")).toBeVisible();
+    await page.locator(".dish-back").click();
+    await expect(page.locator('[data-food="oka"]')).toBeInViewport();
+    await topic(page,"History");
+  }
+  await select("Original");
+  await expect(page.locator(".history-timeline")).not.toHaveAttribute("data-edition");
+  await topic(page,"Language");
+  await expect(picker).toHaveCount(0);
 });

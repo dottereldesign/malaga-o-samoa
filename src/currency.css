@@ -100,6 +100,18 @@
 .fx-chart circle { fill: #fff; }
 .fx-grid { fill: none; stroke: #ffffff50; stroke-dasharray: 3 3; }
 .fx-line { fill: none; stroke: var(--fx-accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.fx-halo { stroke: #4bcaff; stroke-width: 4; filter: blur(3px); opacity: .52; }
+.fx-current { stroke: #f3ffff; }
+.fx-filament { translate: 0 -1.5px; stroke-width: 1; opacity: .75; }
+.fx-glint { stroke-width: 1.35; opacity: .72; }
+.fx-mist { stroke: #aafaff; stroke-width: 3.5; opacity: .5; filter: blur(1.8px); }
+@media (prefers-reduced-motion: no-preference) {
+  .fx-current use { animation: fx-flow 8s linear infinite; }
+  .fx-current .fx-filament { animation-duration: 7s; }
+  .fx-current .fx-glint { animation-duration: 9s; }
+}
+/* Each dash pattern totals the normalized path length for a seamless loop. */
+@keyframes fx-flow { to { stroke-dashoffset: -1000; } }
 .fx-budget { position: relative; display: grid; grid-template-rows: 1fr auto; background: var(--fx-surface); color: var(--fx-charcoal); }
 .fx-budget > img { width: 100%; display: block; height: 100%; min-height: 0; position: absolute; grid-row: 1; object-fit: cover; }
 .fx-back { position: absolute; z-index: 1; top: 16px; left: var(--gutter); padding-inline: 15px; background: var(--fx-surface); box-shadow: 0 3px 8px #11192748; }

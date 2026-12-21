@@ -87,7 +87,7 @@ header {
   align-items: center;
   gap: 12px;
   min-height: 74px;
-  padding: calc(10px + env(safe-area-inset-top)) 19px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
   background: #fff;
   border-bottom: 1px solid #a9a181;
 }
@@ -99,7 +99,13 @@ header {
   min-width: 0;
 }
 .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-.header-portrait { width: 56px; height: 56px; flex: none; }
+.header-portrait {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  /* The square portrait has 60 transparent units before the artwork. */
+  translate: calc(-100% * 60 / 639) 0;
+}
 #map-home { display: grid; place-items: center; flex: none; border-radius: 6px; }
 .mast h1 {
   margin: 0;
@@ -649,7 +655,7 @@ input {
   }
   header {
     min-height: 38px;
-    padding: 5px 13px;
+    padding-block: 5px;
   }
   .header-portrait {
     height: 34px;

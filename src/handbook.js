@@ -28,7 +28,7 @@ function customPage(index) {
   const item = isMat ? notes.find(n => n.year === 2019) : note(image);
   const title = isMat ? "The fine mat" : item.title;
   return `<article class="custom-story" data-art="${image}">
-    <div class="custom-art">${art(image)}</div>
+    <div class="custom-art" data-number="${count(index + 1)} / ${count(customs.length)}">${art(image)}</div>
     <div class="custom-copy">
       <div class="book-kicker"><span>Customs</span> ${count(index + 1)} / ${count(customs.length)}</div>
       <h2>${title}</h2>
@@ -38,47 +38,93 @@ function customPage(index) {
   </article>`;
 }
 
-const illustrated = new Set(["oka","palusami","umu","niu"]);
-const englishTitles = new Set(["umu","puaa","german-buns","taro-chips","banana-chips"]);
-const dishArt = id => illustrated.has(id) ? art(id) : '<span class="food-placeholder" aria-hidden="true"></span>';
+const englishTitles = new Set(["puaa","german-buns","taro-chips","banana-chips"]);
 const dishLanguage = id => englishTitles.has(id) ? "" : ' lang="sm" translate="no"';
 
 const dishes = [
-  ["oka", "Oka", "Fresh fish, lime and coconut cream, served chilled."],
-  ["palusami", "Palusami", "Tender taro leaves wrapped around coconut cream."],
-  ["umu", "Inside the umu", "Hot stones and broad leaves turn an outdoor oven into a feast."],
-  ["niu", "Niu", "Drink the cool water, then scoop out the soft flesh."],
-  ["sapasui", "Sapasui", "Glass noodles tossed with meat, vegetables, ginger and soy sauce."],
-  ["faiai-fee", "Faiʻai feʻe", "Octopus simmered in coconut cream, sometimes served in a coconut shell."],
-  ["faiai-elegi", "Faiʻai elegi", "Fish in coconut cream with onion. Try scooping it up with taro."],
-  ["puaa", "Umu pork", "Pork roasted over hot stones in the umu."],
-  ["keke-puaa", "Keke puaʻa", "A soft steamed bun filled with savoury pork and soy sauce."],
-  ["faalifu-talo", "Faʻalifu talo", "Tender pieces of taro in a rich coconut sauce."],
+  ["banana-chips", "Banana chips", "Crunchy slices of fried banana with a touch of salt."],
   ["faalifu-fai", "Faʻalifu faʻi", "Green bananas cooked in coconut cream as a savoury side."],
-  ["ulu", "ʻUlu", "Breadfruit, baked until tender or fried in crisp slices."],
-  ["palolo", "Palolo", "A seasonal reef worm delicacy gathered in October or November. Try it fried with eggs."],
-  ["koko-alaisa", "Koko alaisa", "A breakfast bowl of rice cooked with Samoan cocoa and coconut milk."],
-  ["supo-esi", "Supo esi", "Sweet papaya soup with coconut milk, often served at breakfast."],
-  ["sua-fai", "Sua faʻi", "Ripe bananas give this thick soup of sago and coconut milk its sweetness."],
-  ["vaisalo", "Vaisalo", "A sweet, chilled porridge made with young coconut."],
-  ["panikeke", "Panikeke", "Round fried pancakes with a golden crust and a fluffy centre."],
-  ["pani-popo", "Pani popo", "Soft bread rolls baked in a pool of sweet coconut sauce."],
+  ["faalifu-talo", "Faʻalifu talo", "Tender pieces of taro in a rich coconut sauce."],
   ["faapapa", "Faʻapāpā", "Dense coconut bread with grated coconut in the dough."],
   ["faausi", "Faʻausi", "Pieces of coconut bread coated in a glossy coconut caramel."],
-  ["paifala", "Paifala", "A half-moon pastry filled with sweet pineapple."],
-  ["masi-popo", "Masi popo", "Crisp coconut biscuits, often sold by the bag."],
-  ["keke-saiga", "Keke saiga", "Firm, flower-shaped biscuits made from two different doughs."],
+  ["faiai-elegi", "Faiʻai elegi", "Fish in coconut cream with onion. Try scooping it up with taro."],
+  ["faiai-fee", "Faiʻai feʻe", "Octopus simmered in coconut cream, sometimes served in a coconut shell."],
   ["german-buns", "German buns", "Soft buns with a filling of sweet caramelised coconut."],
-  ["siamu-popo", "Siamu popo", "A thick coconut jam to spread on bread."],
-  ["taro-chips", "Taro chips", "Thin slices of taro fried crisp and sprinkled with salt."],
-  ["banana-chips", "Banana chips", "Crunchy slices of fried banana with a touch of salt."],
+  ["keke-puaa", "Keke puaʻa", "A soft steamed bun filled with savoury pork and soy sauce."],
+  ["keke-saiga", "Keke saiga", "Firm, flower-shaped biscuits made from two different doughs."],
+  ["koko-alaisa", "Koko alaisa", "A breakfast bowl of rice cooked with Samoan cocoa and coconut milk."],
   ["koko-samoa", "Koko Samoa", "A hot cocoa drink made from roasted and ground Samoan cacao beans."],
+  ["masi-popo", "Masi popo", "Crisp coconut biscuits, often sold by the bag."],
+  ["niu", "Niu", "Drink the cool water, then scoop out the soft flesh."],
+  ["oka", "Oka", "Fresh fish, lime and coconut cream, served chilled."],
+  ["paifala", "Paifala", "A half-moon pastry filled with sweet pineapple."],
+  ["palolo", "Palolo", "A seasonal reef worm delicacy gathered in October or November. Try it fried with eggs."],
+  ["palusami", "Palusami", "Tender taro leaves wrapped around coconut cream."],
+  ["panikeke", "Panikeke", "Round fried pancakes with a golden crust and a fluffy centre."],
+  ["pani-popo", "Pani popo", "Soft bread rolls baked in a pool of sweet coconut sauce."],
+  ["sapasui", "Sapasui", "Glass noodles tossed with meat, vegetables, ginger and soy sauce."],
+  ["siamu-popo", "Siamu popo", "A thick coconut jam to spread on bread."],
+  ["sua-fai", "Sua faʻi", "Ripe bananas give this thick soup of sago and coconut milk its sweetness."],
+  ["supo-esi", "Supo esi", "Sweet papaya soup with coconut milk, often served at breakfast."],
+  ["taro-chips", "Taro chips", "Thin slices of taro fried crisp and sprinkled with salt."],
+  ["ulu", "ʻUlu", "Breadfruit, baked until tender or fried in crisp slices."],
+  ["puaa", "Umu pork", "Pork roasted over hot stones in the umu."],
+  ["vaisalo", "Vaisalo", "A sweet, chilled porridge made with young coconut."],
 ];
+
+// The first two columns are the paper and ink. The last two select a
+// cutout tile and the type size fitted to the longest word (in cqw).
+const foodArt = {
+  "banana-chips": ["#ffab85", "#53052d", 6, 11.6],
+  "faalifu-fai": ["#176655", "#ffebcc", 11, 11.5],
+  "faalifu-talo": ["#fbc653", "#511434", 26, 11.5],
+  faapapa: ["#b73148", "#ffedcf", 8, 9.5],
+  faausi: ["#f895a0", "#580626", 27, 12.5],
+  "faiai-elegi": ["#095064", "#fff0cf", 17, 14],
+  "faiai-fee": ["#88d8c1", "#173b45", 19, 15],
+  "german-buns": ["#ffc378", "#690d30", 14, 11.5],
+  "keke-puaa": ["#753759", "#ffebcc", 13, 14],
+  "keke-saiga": ["#ff8592", "#54032a", 20, 14],
+  "koko-alaisa": ["#f5bc71", "#53052d", 24, 14],
+  "koko-samoa": ["#502138", "#ffe4bd", 22, 13],
+  "masi-popo": ["#78c8ba", "#103d45", 12, 15],
+  niu: ["#ffa27f", "#500029", 1, 22],
+  oka: ["#ed4700", "#ffebcf", 2, 23],
+  paifala: ["#ff8299", "#530428", 4, 13],
+  palolo: ["#dc465b", "#fff0d3", 21, 14.5],
+  palusami: ["#b9d56b", "#193e31", 9, 9.7],
+  panikeke: ["#154e47", "#ffe8bd", 25, 9.6],
+  "pani-popo": ["#ffb652", "#601031", 10, 15],
+  sapasui: ["#922244", "#ffedcf", 3, 11.7],
+  "siamu-popo": ["#ffc0a2", "#5f1831", 5, 14],
+  "sua-fai": ["#78d3c3", "#173753", 23, 17],
+  "supo-esi": ["#ff9565", "#5d1232", 16, 15],
+  "taro-chips": ["#67426b", "#ffedcf", 18, 14.5],
+  ulu: ["#b6dc83", "#143f3b", 15, 21],
+  puaa: ["#ffbd92", "#67142b", 30, 15],
+  vaisalo: ["#19737b", "#fff0d1", 28, 12.5],
+};
+
+function motif(tile, extra = "") {
+  const x = (tile % 4) * 100 / 3, y = (Math.floor(tile / 4) % 4) * 100 / 3;
+  return `<i aria-hidden="true" class="cutout ${tile >= 16 ? "island" : ""} ${extra}" style="background-position:${x}% ${y}%"></i>`;
+}
+
+function wave(flip = false) {
+  return `<svg class="food-wave" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+    <path ${flip ? 'transform="translate(100) scale(-1 1)"' : ""} d="M0 9C23 7 17 15 54 5S88 4 100 5V12H0Z"/>
+  </svg>`;
+}
+
+function foodTheme(id) {
+  const [paper, ink] = foodArt[id];
+  return `--paper-food:${paper};--ink-food:${ink}`;
+}
 
 function ingredients(image) {
   const points = image === "oka" ? [
-    ["Tuna", 14, 14, 30, 34], ["Lime", 84, 9, 70, 28], ["Coconut cream", 83, 90, 70, 75],
-  ] : [["Taro leaves", 17, 15, 35, 34], ["Coconut cream", 83, 90, 58, 57]];
+    ["Tuna", 20, 10, 26, 48], ["Lime", 88, 11, 77, 30], ["Coconut cream", 82, 90, 76, 67],
+  ] : [["Taro leaves", 20, 10, 40, 34], ["Coconut cream", 82, 89, 68, 62]];
   return points.map(([label, x, y, endX, endY]) => `
     <svg class="food-leader" viewBox="0 0 100 100" aria-hidden="true">
       <line x1="${x}" y1="${y}" x2="${endX}" y2="${endY}" />
@@ -88,34 +134,38 @@ function ingredients(image) {
 
 function dishPage(image) {
   const [, title, description] = dishes.find(([id]) => id === image);
-  const heading = `<h2${dishLanguage(image)}>${title}</h2>`;
-  let content;
-  if (!illustrated.has(image)) {
-    content = `<div class="dish-heading">${heading}</div>${dishArt(image)}<p>${description}</p>`;
-  } else if (image === "umu") {
-    content = `<h2>${title}</h2>${art(image)}<p>${description}</p>`;
-  } else if (image === "niu") {
-    content = `<div class="dish-heading">${heading}</div>${art(image)}
-      <div class="fruit-copy"><strong>Young coconut</strong><p>${description}</p>
-        <details><summary>How to order${icon("down")}</summary>
-          <span lang="sm">${coconutOrder[1]}</span><span>${coconutOrder[0]}</span>
-        </details>
-      </div>`;
-  } else {
-    content = `<div class="dish-heading">${heading}</div>
-      <div class="food-plate">${art(image)}${ingredients(image)}</div><p>${description}</p>`;
-  }
   const item = note(image);
-  return `<button class="dish-back">${icon("prev",22)}<span>Back</span></button>
-    ${content}${item ? disclosure(item) : ""}`;
+  const labels = image === "oka" || image === "palusami" ? ingredients(image) : "";
+  const order = image === "niu" ? `<div class="dish-order"><h3>How to order</h3>
+    <strong lang="sm">${coconutOrder[1]}</strong><span>${coconutOrder[0]}</span></div>` : "";
+  const size = Math.min(33, 138 / title.length);
+  return `<button class="dish-back">${icon("prev",24)}<span>Food</span></button>
+    <h2${dishLanguage(image)} style="--title-size:${size}cqw">${title}</h2>
+    <div class="dish-art">${wave()}<div class="food-plate">${art(image)}${labels}</div></div>
+    <div class="dish-copy"><p>${description}</p>
+      ${item ? `<h3>${item.title}</h3><p>${item.body}</p>` : ""}
+      ${order}
+    </div>
+    <div class="dish-foot" aria-hidden="true">${wave()}${motif(3)}${motif(image === "oka" ? 1 : foodArt[image][2])}</div>`;
+}
+
+// Leave the offline thumbnail in place until the full image has loaded.
+function loadDishPhoto(thumbnail, id) {
+  const photo = new Image();
+  photo.alt = "";
+  photo.draggable = false;
+  photo.onload = () => thumbnail.replaceWith(photo);
+  photo.src = `${import.meta.env.BASE_URL}assets/handbook/food/${id}.webp`;
 }
 
 export function selectDish(panel, image) {
-  const [list, detail] = panel.firstElementChild.children;
+  const [list, detail] = panel.querySelector(".food-frame").children;
   const previous = panel.dataset.dish;
   if (image && detail.dataset.art !== image) {
     detail.dataset.art = image;
+    detail.style.cssText = foodTheme(image);
     detail.innerHTML = dishPage(image);
+    loadDishPhoto(detail.querySelector("img"), image);
   }
   if (image) panel.dataset.dish = image;
   else delete panel.dataset.dish;
@@ -133,10 +183,20 @@ export function selectDish(panel, image) {
 }
 
 function food(panel, navigation) {
-  panel.innerHTML = `<div class="food-frame"><div class="food-list">${dishes.map(([id,title]) =>
-    `<button data-food="${id}">${dishArt(id)}<strong${dishLanguage(id)}>${title}</strong>
-      ${id === "niu" ? "<small>Young coconut</small>" : ""}${icon("next",26)}</button>`
-  ).join("")}</div><article class="dish-story" inert></article></div>`;
+  panel.innerHTML = `<div class="food-frame"><div class="food-list">
+    <div class="food-cover"><span>Handbook</span><h2>Food</h2>${motif(0)}</div>
+    ${dishes.map(([id,title],i) => `<button data-food="${id}" class="${title.includes(" ") ? "two-line" : ""}" style="${foodTheme(id)};--name-size:${foodArt[id][3]}cqw">
+      ${wave(i % 2 === 1)}${motif(foodArt[id][2])}${id === "niu" ? motif(4, "sprig") : ""}
+      ${art(id)}<strong${dishLanguage(id)}>${title}</strong>
+    </button>`).join("")}</div><article class="dish-story" inert></article></div>`;
+  const photos = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      photos.unobserve(target);
+      loadDishPhoto(target.querySelector("img"), target.dataset.food);
+    }
+  }, {root: panel.parentElement, rootMargin: "160px 0px"});
+  panel.querySelectorAll("[data-food]").forEach(row => photos.observe(row));
   function change(id) {
     if (id) navigation.remember();
     selectDish(panel,id);
@@ -151,6 +211,7 @@ function food(panel, navigation) {
     if (step === 1 && row && !panel.dataset.dish) change(row.dataset.food);
     if (step === -1 && panel.dataset.dish) change();
   });
+  return () => photos.disconnect();
 }
 
 // Keep the controls mounted and only draw the neighbouring page during a drag.

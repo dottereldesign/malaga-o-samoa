@@ -63,6 +63,15 @@ export function drawHistory(el, days, from, to) {
   const period = dateLabel.format(first.time) + " – " + dateLabel.format(last.time);
   el.innerHTML = `<svg viewBox="0 0 300 120" role="img" aria-label="${from} to ${to}, ${period}. Range ${label(min)} to ${label(max)}.">
     ${[high, (low + high) / 2, low].map(v => `<path d="M5 ${y(v)}H244" class="fx-grid"/><text x="299" y="${y(v)+3}" text-anchor="end">${label(v)}</text>`).join("")}
-    <path d="${path}" class="fx-line"/><circle cx="244" cy="${y(last.value)}" r="7" fill="#008458" opacity=".17"/><circle cx="244" cy="${y(last.value)}" r="3.3" fill="#006646"/>
+    <g class="fx-line">
+      <use href="#fx-trace" class="fx-halo" aria-hidden="true"/>
+      <path id="fx-trace" d="${path}" pathLength="1000"/>
+      <g class="fx-current" aria-hidden="true">
+        <use href="#fx-trace" class="fx-filament" stroke-dasharray="26 12 9 165 52 220 13 10 35 170 24 264"/>
+        <use href="#fx-trace" class="fx-glint" stroke-dasharray="48 280 36 310 62 264"/>
+        <use href="#fx-trace" class="fx-mist" stroke-dasharray="84 265 34 330 54 233"/>
+      </g>
+    </g>
+    <circle cx="244" cy="${y(last.value)}" r="7" opacity=".17"/><circle cx="244" cy="${y(last.value)}" r="3.3"/>
     <text x="5" y="116">${dateLabel.format(first.time)}</text><text x="244" y="116" text-anchor="end">${dateLabel.format(last.time)}</text></svg>`;
 }
