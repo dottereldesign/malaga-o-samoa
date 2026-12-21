@@ -429,10 +429,14 @@ function populateMenu() {
     [travelPage, "palm"], ["Getting Around", "bus"],
     ["Car Hire", "car"],
     ["Trip Planner", "calendar"], ["Trip Budget", "wallet"],
-    ["Packing List", "luggage"],
+    ["Packing List", "luggage"], ["LilLaumei", "laumei"],
     ...membershipFeatures.map(({name, icon}) => [name, icon]),
   ];
   pages.innerHTML = shortcuts.map(([name, glyph]) => {
+    if (name === "LilLaumei") {
+      return `<button data-tab="LilLaumei" aria-label="LilLaumei" aria-description="Free" ${tab === name ? 'aria-current="page"' : ""}>
+        ${guideIcon(glyph)}<span translate="no">LilLaumei</span><b>Free</b>${icon("chevronRight", 16)}</button>`;
+    }
     const member = memberNames.includes(name);
     return `<button ${member ? 'data-membership aria-controls="page"' : `data-tab="${name}"`} ${tab === name ? 'aria-current="page"' : ""}>
       ${guideIcon(glyph)}<span>${name}${member ? "<small>Membership Required</small>" : ""}</span></button>`;
@@ -440,7 +444,7 @@ function populateMenu() {
 }
 function showTab(next, {restoreCard=true} = {}) {
   navigation.remember();
-  const screen = {Map:"map",Handbook:"handbook",Saved:"saved",Settings:"settings","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
+  const screen = {Map:"map",Handbook:"handbook",Saved:"saved",Settings:"settings",LilLaumei:"game","Trip Planner":"trip-tools","Trip Budget":"trip-tools","Packing List":"trip-tools"}[next] || "directory";
   const end = span(screen, "open");
   tab = next;
   pageNo = 0;
@@ -486,6 +490,22 @@ function renderPage() {
   closePage?.();
   closePage = null;
   page.setAttribute("aria-label", tab);
+  if (tab === "LilLaumei") {
+    const container = document.createElement("div");
+    container.className = "laumei";
+    page.replaceChildren(container);
+    // The lagoon and game logic are only loaded for people who open the game.
+    const active = () => tab === "LilLaumei" && page.contains(container);
+    void import("./lillaumei/game.js").then(({mountGame}) => {
+      if (active()) closePage = mountGame(container, navigation.back);
+    }).catch(() => {
+      if (!active()) return;
+      record("game", "open", "unavailable", {fault:"asset"});
+      container.innerHTML = '<button class="secondary" type="button">Try again</button>';
+      container.firstChild.onclick = renderPage;
+    });
+    return;
+  }
   if (tab === "Settings") {
     page.replaceChildren(settingsPanel);
     populateCredits();

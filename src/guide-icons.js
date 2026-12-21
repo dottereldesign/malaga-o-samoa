@@ -8,6 +8,18 @@ const wheels = disc("#51524a", 9, 23, 3) + disc("#51524a", 23, 23, 3)
   + disc(paper, 9, 23, 1) + disc(paper, 23, 23, 1);
 
 const drawings = {
+  laumei: {
+    base: path(reef,"M7 17 1 14l3 5q-4 4-2 6 3 2 8-3l7 1q5 4 8 1l-4-6Z") +
+      path(gold,"M3 17q4 10 18 5l4-6Z") + line("m5 20 14 1m-9-1 .5 2m5-1v2") +
+      path("#71b375","M2 17Q3 6 12 6t11 11q-9 5-21 0Z") +
+      path("#418674","m7 12 4-3 5 1 2 4-5 3-5-1Z") +
+      line("m3 12 4 0m4-5v2m5 1 2-1m0 5h3m-8 3v2m-5-3-2 2") +
+      path("#7ac499","M17 19q-3 0-6 6-3 6 3 4 7-3 7-9Z") + line("m17 23-3 3"),
+    detail: path("#8bd4a4","M19 18q0-9 6-9 6 0 6 6 0 4-5 5l-5 1") +
+      path("#ffe6ae","M22 19q3 2 8-1-2 4-8 3") + disc("#332c20",26,14,1.15) +
+      disc("#f6ab77",23,16,.68) + path("#ffd26b","m21 10-3-1 1-2 2 0 1-3 2 2 3-1v3l-3 1-1 3Z"),
+    motion: "translate(1px,-2px) rotate(9deg)",
+  },
   swim: {
     base: path(reef, "M2 21q4-3 9 0 5-3 10 0 4-3 9 0v5q-5-3-9 0-4-3-10 0-4-3-9 0Z") + line("M5 28h5m8 0h6"),
     detail: path(gold, "M4 11Q1 5 7 5l17-2q5 0 4 7l-3-1q1-3-2-3L9 8q-4 0-2 3Z") +

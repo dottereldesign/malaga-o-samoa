@@ -777,6 +777,23 @@ input {
 .menu-pages button[aria-current] { border-color: var(--emerald); color: var(--emerald); }
 .menu-pages button span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .menu-pages button svg { flex: none; }
+.menu-pages [data-tab="LilLaumei"] {
+  grid-column: 1/-1;
+  min-height: 50px;
+  border-color: #bcded5;
+  background: #f0faf5;
+  color: #15423d;
+}
+.menu-pages [data-tab="LilLaumei"] span { font-weight: 720; }
+.menu-pages [data-tab="LilLaumei"] b {
+  margin-left: auto;
+  color: #174c40;
+  background: #d8f0e4;
+  border-radius: 10px;
+  padding: 4px 9px;
+  font-size: .76rem;
+  font-weight: 640;
+}
 .menu-pages button:disabled { opacity: 1; color: #626760; background: #f8f9f8; }
 .menu-pages small { display: block; margin-top: 2px; font: 500 10px/1.15 var(--sans); }
 .save img { width: 20px; height: 20px; }

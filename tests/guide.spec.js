@@ -626,11 +626,11 @@ test("rightmost menu lists trip tools and opens travel agents", async ({ page })
   expect((await navButtons.last().boundingBox()).height).toBe(44);
   await menu.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator(".menu-pages button")).toHaveCount(12);
+  await expect(dialog.locator(".menu-pages button")).toHaveCount(13);
   const icons = dialog.locator(".menu-pages button .guide-icon");
-  expect(new Set(await icons.evaluateAll(items => items.map(svg => svg.innerHTML))).size).toBe(12);
+  expect(new Set(await icons.evaluateAll(items => items.map(svg => svg.innerHTML))).size).toBe(13);
   await expect(dialog.locator(".menu-pages [data-membership]")).toHaveCount(6);
-  await expect(dialog.locator(".menu-pages button:nth-child(n+7) small")).toHaveText(Array(6).fill("Membership Required"));
+  await expect(dialog.locator(".menu-pages button:nth-child(n+8) small")).toHaveText(Array(6).fill("Membership Required"));
   await expect(dialog.locator(".menu-pages small").first()).toHaveCSS("color", "rgb(206, 17, 38)");
   await dialog.getByRole("button", { name: "Travel & Accommodation" }).click();
   await expect(dialog).toBeHidden();

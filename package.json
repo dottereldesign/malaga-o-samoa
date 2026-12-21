@@ -8,7 +8,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && node scripts/offline.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/content.test.js tests/diagnostic-symbols.test.js tests/diagnostics-service.test.js tests/offline-worker.test.js tests/performance-budget.test.js",
+    "test": "node --test tests/content.test.js tests/lillaumei.test.js tests/diagnostic-symbols.test.js tests/diagnostics-service.test.js tests/offline-worker.test.js tests/performance-budget.test.js",
     "check:budgets": "node scripts/performance-budgets.mjs",
     "test:browser": "playwright test",
     "audit:guide": "node scripts/lighthouse-guide.mjs"
