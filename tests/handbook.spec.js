@@ -56,15 +56,32 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await swipe(chapter, 100);
   await checkArt("village");
   await topic(page,"Food");
-  await checkArt("oka");
+  const dish = page.locator(".dish-story");
+  const list = page.locator(".food-list");
+  await expect(list.locator("button")).toHaveCount(4);
+  await swipe(list.locator("[data-food=oka]"), -65, 120);
+  await expect(dish).toBeHidden();
+  await swipe(list.locator("[data-food=oka]"), -100);
+  await expect(dish).toBeVisible();
   await expect(page.locator(".food-label")).toHaveText(["Tuna","Lime","Coconut cream"]);
-  for (const name of ["palusami","umu","niu"]) {
-    await page.locator(".next-dish").click();
-    await expect(chapter.locator("article")).toHaveAttribute("data-art", name);
-    await checkArt(name);
+  await swipe(dish, 100);
+  await expect(list).toBeVisible();
+  for (const name of ["oka","palusami","umu","niu"]) {
+    const row = list.locator("[data-food="+name+"]");
+    // Simulate the first tap after a flick when the browser omits click.
+    if (name === "oka") await swipe(row, 0);
+    else await row.click();
+    await expect(dish).toBeVisible();
+    await expect(dish).toHaveAttribute("data-art", name);
+    await expect.poll(() => dish.locator("img").evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+    if (name === "niu") {
+      await dish.locator(".fruit-copy summary").click();
+      await expect(dish.locator("details [lang=sm]")).toHaveText("Se niu, faʻamolemole.");
+    }
+    if (name === "umu") await page.goBack();
+    else await dish.locator(".dish-back").click();
+    await expect(list).toBeVisible();
   }
-  await chapter.locator("summary").click();
-  await expect(chapter.locator("details [lang=sm]")).toHaveText("Se niu, faʻamolemole.");
   await topic(page,"Language");
   await checkArt("wave");
   const card = page.locator(".phrase-practice");

@@ -559,6 +559,7 @@ test("activity filters change pins and the place card; guide topics retain their
   await emergency.press("Enter");
   await expect(expanded).toContainText("911");
   await page.getByRole("button", { name: "Food", exact: true }).click();
+  await page.locator("[data-food=umu]").click();
   await page.locator(".handbook-note summary").filter({hasText: "What goes into an umu"}).click();
   await expect(expanded).toContainText("palusami");
   await expect(page.locator("dialog")).toBeHidden();

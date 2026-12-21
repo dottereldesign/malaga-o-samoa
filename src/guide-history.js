@@ -6,7 +6,7 @@ export function guideHistory({app, menu, dialog, explore, filters, read, restore
   const session = performance.timeOrigin;
   const overlay = () => dialog.open ? "dialog" : !menu.inert ? "menu" : filters.open ? "filters" : "";
   const snapshot = () => ({ ...read(), overlay: overlay() });
-  const samePage = (a, b) => a?.tab === b.tab && a.activity === b.activity && a.card === b.card && Boolean(a.popup) === Boolean(b.popup);
+  const samePage = (a, b) => a?.tab === b.tab && a.dish === b.dish && a.activity === b.activity && a.card === b.card && Boolean(a.popup) === Boolean(b.popup);
   const state = i => ({...history.state, malaga: {session, i}});
   // Reload keeps pushState entries but discards their in-memory views.
   // Reuse this document's root while the portrait is still showing. Never
@@ -49,7 +49,7 @@ export function guideHistory({app, menu, dialog, explore, filters, read, restore
     const previous = views[index - 1];
     // A menu choice takes the menu's slot. Closing it by hand consumes
     // just the overlay, so the next Back never reopens a dismissed sheet.
-    const closing = here.tab === next.tab && ((here.card && !next.card) || (here.popup && !next.popup));
+    const closing = here.tab === next.tab && ((here.dish && !next.dish) || (here.card && !next.card) || (here.popup && !next.popup));
     if (!next.overlay && (here.overlay || closing)
         && samePage(previous, next) && !previous.overlay) {
       views[index - 1] = next;

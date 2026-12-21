@@ -5,7 +5,7 @@ import "./settings.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { readSaved, changeSaved } from "./saved-store.js";
-import { showHandbook } from "./handbook.js";
+import { selectDish, showHandbook } from "./handbook.js";
 import { directionsUrl, islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
 import { rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
@@ -572,7 +572,7 @@ function renderPage() {
       showTab("Map", {restoreCard:false});
       filters.show(true);
     }
-  });
+  }, navigation);
 }
 let searchIndex, searchLanguage;
 function directoryRow(item) {
@@ -844,7 +844,8 @@ const navigation = guideHistory({
   app: $("#app"), menu: $("#menu-sheet"), dialog, explore, filters, showMenu,
   read() {
     const card = tab === "Map" && explore.hasAttribute("data-card-open");
-    return { tab, section, card, activity: tab === "Map" ? activity : "",
+    const dish = tab === "Handbook" && section === "Food" ? page.lastElementChild?.dataset.dish : undefined;
+    return { tab, section, card, dish, activity: tab === "Map" ? activity : "",
       popup: tab === "Map" ? maps.popupId() : "",
       place: card && !serviceCategory ? selected.id : "",
       panel: card && $("#card [aria-selected=true]")?.dataset.detail,
@@ -853,8 +854,14 @@ const navigation = guideHistory({
   restore(view) {
     const fromSettings = tab === "Settings";
     if (view.tab !== "Map") {
+      if (view.tab === "Handbook" && view.section === "Food" && tab === view.tab && section === view.section) {
+        selectDish(page.lastElementChild, view.dish);
+        page.scrollTop = view.scroll;
+        return;
+      }
       section = view.section;
       showTab(view.tab);
+      if (view.dish) selectDish(page.lastElementChild, view.dish);
       (tab === "Settings" ? settingsScroll : page).scrollTop = view.scroll;
       const target = tab === "Settings" ? settingsBack : fromSettings ? $("#settings") :
         $("#nav [aria-current]") || $("#menu-button");

@@ -53,56 +53,80 @@ function ingredients(image) {
     </svg><span class="food-label" style="--x:${x}%;--y:${y}%">${label}</span>`).join("");
 }
 
-function dishPage(index) {
-  const [image, title, description] = dishes[index];
-  const plate = image === "oka" || image === "palusami";
-  const counter = `<span class="dish-count"><b>${count(index + 1)}</b> / ${count(dishes.length)}</span>`;
+function dishPage(image) {
+  const [, title, description] = dishes.find(([id]) => id === image);
+  const heading = `<h2 lang="sm" translate="no">${title}</h2>`;
   let content;
-  if (plate) {
-    content = `<div class="dish-heading"><h2 lang="sm" translate="no">${title}</h2>${counter}</div>
-      <div class="food-plate">${art(image)}${ingredients(image)}</div><p>${description}</p>`;
-  } else if (image === "umu") {
-    content = `${art(image)}<div class="book-kicker"><span>Food</span>${counter}</div>
-      <h2>${title}</h2><p>${description}</p>`;
-  } else {
-    content = `<div class="dish-heading"><h2>Island fruit</h2>${counter}</div>${art(image)}
-      <div class="fruit-copy"><h3 lang="sm" translate="no">${title}</h3><strong>Young coconut</strong><p>${description}</p>
+  if (image === "umu") {
+    content = `<h2>${title}</h2>${art(image)}<p>${description}</p>`;
+  } else if (image === "niu") {
+    content = `<div class="dish-heading">${heading}</div>${art(image)}
+      <div class="fruit-copy"><strong>Young coconut</strong><p>${description}</p>
         <details><summary>How to order${icon("down")}</summary>
           <span lang="sm">${coconutOrder[1]}</span><span>${coconutOrder[0]}</span>
         </details>
       </div>`;
+  } else {
+    content = `<div class="dish-heading">${heading}</div>
+      <div class="food-plate">${art(image)}${ingredients(image)}</div><p>${description}</p>`;
   }
-  return `<article class="dish-story" data-art="${image}">${content}</article>`;
+  const item = note(image);
+  return `<button class="dish-back">${icon("prev",22)}<span>Back</span></button>
+    ${content}${item ? disclosure(item) : ""}`;
+}
+
+export function selectDish(panel, image) {
+  const [list, detail] = panel.firstElementChild.children;
+  const previous = panel.dataset.dish;
+  if (image && detail.dataset.art !== image) {
+    detail.dataset.art = image;
+    detail.innerHTML = dishPage(image);
+  }
+  if (image) panel.dataset.dish = image;
+  else delete panel.dataset.dish;
+  list.inert = !!image;
+  detail.inert = !image;
+  panel.parentElement.scrollTop = 0;
+  const target = image ? detail.firstElementChild : list.querySelector(`[data-food="${previous}"]`);
+  target?.focus({preventScroll:true});
+}
+
+function food(panel, navigation) {
+  panel.innerHTML = `<div class="food-frame"><div class="food-list">${dishes.map(([id,title]) =>
+    `<button data-food="${id}">${art(id)}<strong${id === "umu" ? "" : ' lang="sm" translate="no"'}>${title}</strong>
+      ${id === "niu" ? "<small>Young coconut</small>" : ""}${icon("next",26)}</button>`
+  ).join("")}</div><article class="dish-story" inert></article></div>`;
+  function change(id) {
+    if (id) navigation.remember();
+    selectDish(panel,id);
+    navigation.changed();
+  }
+  panel.onclick = e => {
+    const row = e.target.closest("[data-food]");
+    if (row && !panel.dataset.dish) change(row.dataset.food);
+    else if (e.target.closest(".dish-back") && panel.dataset.dish) change();
+  };
+  swipe(panel, (step, row) => {
+    if (step === 1 && row && !panel.dataset.dish) change(row.dataset.food);
+    if (step === -1 && panel.dataset.dish) change();
+  });
 }
 
 // Keep both buttons mounted when changing pages so keyboard focus stays put.
-function stories(panel, isFood) {
-  const items = isFood ? dishes : customs;
+function stories(panel) {
   let index = 0;
   panel.innerHTML = `<div class="chapter-book">
     <div class="chapter" aria-live="polite" aria-atomic="true"></div>
     <div class="chapter-foot">${arrow(-1)}
-      ${isFood ? '<button data-turn="1" class="next-dish"></button>' :
-        `<div class="chapter-progress" aria-hidden="true">${items.map(() => "<i></i>").join("")}</div>${arrow(1)}`}
+      <div class="chapter-progress" aria-hidden="true">${customs.map(() => "<i></i>").join("")}</div>${arrow(1)}
     </div>
   </div>`;
-  if (isFood) {
-    const chapters = ["umu", "oka", "niu"].map(note);
-    panel.insertAdjacentHTML("beforeend", `<section class="food-index"><h3>Chapters</h3>${chapters.map(item =>
-      disclosure(item, art(item.id) + `<span>${item.title}</span>`)).join("")}</section>`);
-  }
   const book = panel.firstElementChild, chapter = book.firstElementChild;
   function turn(step) {
-    index = (index + step + items.length) % items.length;
-    const [image] = items[index];
-    book.dataset.theme = image;
-    chapter.innerHTML = isFood ? dishPage(index) : customPage(index);
-    if (isFood) {
-      const [next, title] = items[(index + 1) % items.length];
-      book.querySelector(".next-dish").innerHTML = `${art(next)}<span><small>Next</small><strong${next === "umu" ? "" : ' translate="no"'}>${title}</strong></span>${icon("next", 26)}`;
-    } else {
-      book.querySelectorAll(".chapter-progress i").forEach((bar, i) => bar.classList.toggle("read", i <= index));
-    }
+    index = (index + step + customs.length) % customs.length;
+    book.dataset.theme = customs[index][0];
+    chapter.innerHTML = customPage(index);
+    book.querySelectorAll(".chapter-progress i").forEach((bar, i) => bar.classList.toggle("read", i <= index));
     if (!step) return;
     panel.parentElement.scrollTop = 0;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -119,15 +143,24 @@ function stories(panel, isFood) {
 function swipe(surface, turn) {
   let start;
   surface.onpointerdown = e => {
-    start = e.isPrimary && e.pointerType !== "mouse" && !e.target.closest("button, a, select, input")
-      ? {x:e.clientX, y:e.clientY, id:e.pointerId} : null;
+    start = e.isPrimary && e.pointerType !== "mouse" && !e.target.closest("button:not([data-food]), a, select, input")
+      ? {x:e.clientX, y:e.clientY, id:e.pointerId, time:e.timeStamp, row:e.target.closest("[data-food]")} : null;
   };
   surface.onpointercancel = () => { start = null; };
   surface.onpointerup = e => {
     if (start?.id !== e.pointerId) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const {row, time} = start;
     start = null;
-    if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6)) turn(dx < 0 ? 1 : -1);
+    // After a fast swipe some touch browsers consume the next click to stop inertia.
+    // Let the native click run first, then handle an otherwise missed stationary tap.
+    if (row && Math.hypot(dx, dy) < 8 && e.timeStamp - time < 450) {
+      requestAnimationFrame(() => {
+        if (row.isConnected && !row.closest("[inert]")) row.click();
+      });
+    } else if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6)) {
+      turn(dx < 0 ? 1 : -1, row);
+    }
   };
 }
 
@@ -148,10 +181,10 @@ function essentials(panel, openMap) {
   for (const button of panel.querySelectorAll("[data-map-filter]")) button.onclick = () => openMap(button.dataset.mapFilter);
 }
 
-export function showHandbook(panel, section, openMap) {
+export function showHandbook(panel, section, openMap, navigation) {
   switch (section) {
-    case "Customs": return stories(panel, false);
-    case "Food": return stories(panel, true);
+    case "Customs": return stories(panel);
+    case "Food": return food(panel, navigation);
     case "Language": return showPhrasebook(panel, disclosure(note("greetings")));
     case "Essentials": return essentials(panel, openMap);
     case "Currency": return showCurrency(panel);
