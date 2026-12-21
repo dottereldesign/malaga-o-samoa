@@ -10,12 +10,11 @@ import { chromium, webkit } from "playwright";
 test("offline core survives pack failure, repair, eviction and open-tab upgrades", {timeout:60000}, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "malaga-offline-test-"));
   const cloud = "assets/atmosphere/bank.webp";
-  const study = "assets/character/breeze.webp";
-  const film = "assets/character/previews/gold-smile.mp4";
+  const flag = "assets/languages/fj.svg";
+  const film = "assets/languages/sample.mp4";
   const song = "assets/radio/song.m4a";
   const anthem = "assets/radio/anthem.mp3";
   const portrait = "assets/character/master.svg";
-  const studioChunk = "assets/character-sheet-abc123.js";
   const requests = [];
   let broken = cloud, holdFailure, workerSource, rejectedWorker, portraitAttempts = 0;
   const server = createServer(async (req, res) => {
@@ -70,15 +69,15 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
   try {
     await mkdir(path.dirname(path.join(dir,cloud)),{recursive:true});
     await writeFile(path.join(dir,cloud), "cloud");
-    await mkdir(path.dirname(path.join(dir,study)),{recursive:true});
-    await writeFile(path.join(dir,study), "breeze");
+    await mkdir(path.dirname(path.join(dir,flag)),{recursive:true});
+    await writeFile(path.join(dir,flag), "<svg/>");
     await mkdir(path.dirname(path.join(dir,film)),{recursive:true});
     await writeFile(path.join(dir,film), "123456789");
     await mkdir(path.dirname(path.join(dir,song)),{recursive:true});
     await writeFile(path.join(dir,song), "abcdefghij");
     await writeFile(path.join(dir,anthem), "0123456789");
+    await mkdir(path.dirname(path.join(dir,portrait)),{recursive:true});
     await writeFile(path.join(dir,portrait), "<svg/>");
-    await writeFile(path.join(dir,studioChunk), "export {};");
     await release("one");
     await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
     const url = "http://127.0.0.1:" + server.address().port + "/";
@@ -122,15 +121,14 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
     for (const health of await Promise.all([interrupted,reconnected])) assert.equal(health.state,"ready");
     assert.equal(portraitAttempts, 2, "a transient core failure retries only the missing portrait");
     assert.equal(requests.filter(file => file === "app.js").length, 1);
-    assert.ok(!requests.includes(study));
-    assert.ok(!requests.includes(studioChunk));
+    assert.ok(!requests.includes(flag));
     assert.ok(!requests.includes(film));
     const readRange = range => page.evaluate(async ([url, range]) => {
       const result = await fetch(url,{headers:{Range:range}});
       return [result.status,result.headers.get("Content-Range"),await result.text()];
     },[film,range]);
     assert.deepEqual(await readRange("bytes=0-1"),[206,"bytes 0-1/9","12"]);
-    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
+    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), flag), "<svg/>");
     await context.setOffline(true);
     assert.deepEqual(await readRange("bytes=4-"),[206,"bytes 4-8/9","56789"]);
     assert.deepEqual(await readRange("bytes=-3"),[206,"bytes 6-8/9","789"]);
@@ -140,7 +138,7 @@ test("offline core survives pack failure, repair, eviction and open-tab upgrades
       return [res.status,res.headers.get("Content-Type"),res.headers.get("Content-Range"),await res.text()];
     })),[song,anthem]);
     assert.deepEqual(audioRanges,[[206,"audio/mp4","bytes 2-5/10","cdef"],[206,"audio/mpeg","bytes 2-5/10","2345"]]);
-    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), study), "breeze");
+    assert.equal(await page.evaluate(url => fetch(url).then(r => r.text()), flag), "<svg/>");
     await context.setOffline(false);
     await page.evaluate(async () => {
       const cache = await caches.open((await caches.keys())[0]);

@@ -23,21 +23,6 @@ preview.onchange = () => {
 };
 const prepareRadio = setupRadio(document.querySelector(".sou-radio"), settings.querySelector("#radio-enabled"));
 const guideReady = startLoader(prepareRadio, settings.querySelector("#replay-onboarding"));
-const characterButton = document.querySelector("#open-character-sheet");
-characterButton.addEventListener("click", async () => {
-  try {
-    const {openCharacterSheet} = await import("./character-sheet.js");
-    document.querySelector("#character-load-status")?.remove();
-    if (characterButton.isConnected && !characterButton.closest("[inert]")) openCharacterSheet(characterButton);
-  } catch {
-    if (!characterButton.isConnected || document.querySelector("#character-load-status")) return;
-    const status = document.createElement("p");
-    status.id = "character-load-status";
-    status.setAttribute("role", "status");
-    status.textContent = "The character sheet couldn’t load. Tap CS to retry when connected.";
-    characterButton.after(status);
-  }
-});
 setupNavSounds(settings.querySelector("#nav-sound"));
 
 // Attach the tap and audio handlers before parsing the rest of the guide.

@@ -26,12 +26,9 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   sizes[file] = bytes.length;
   files[file] = "sha256-" + createHash("sha256").update(bytes).digest("base64");
   hash.update(file).update(files[file]);
-  // Studio sheets remain in the integrity manifest so the worker can cache
-  // them on first use. Only the welcome portrait belongs to the guide pack.
   // The current picker uses language-flags/circle-flags. Leave the legacy
   // rectangular flag pack available on demand only.
-  if (file.startsWith("assets/languages/") || (file.startsWith("assets/character/") && file !== "assets/character/master.svg") ||
-      /^assets\/character-sheet-[\w-]+\.(?:css|js)(?:\.map)?$/.test(file)) continue;
+  if (file.startsWith("assets/languages/")) continue;
   let group = "core";
   if (file.startsWith("assets/radio/")) group = "radio";
   else if (file.startsWith("assets/atmosphere/")) group = "atmosphere";

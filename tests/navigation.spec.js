@@ -162,7 +162,7 @@ test("a completed tour offers direct entry with an optional replay", async ({ pa
   await page.locator("[data-settings-back]").click();
   await expect(page.locator("#toggle-map-tools")).toBeHidden();
   await page.reload();
-  await expect(page.locator("#open-character-sheet")).toBeHidden();
+  await expect(page.locator("#open-character-sheet")).toHaveCount(0);
   await page.locator("#open-guide").click();
   await expect(page.locator("#map")).toBeVisible();
   await expect(page.locator("#tour")).toBeHidden();
@@ -175,7 +175,7 @@ test("a completed tour offers direct entry with an optional replay", async ({ pa
   await page.locator("#settings").click();
   await page.getByRole("button",{name:"Replay onboarding"}).click();
   await expect(page.locator(".logo-start")).toBeFocused();
-  await expect(page.locator("#open-character-sheet")).toHaveAccessibleName("CS · Character sheet");
+  await expect(page.locator("#open-character-sheet")).toHaveCount(0);
   await expect(page.locator("#open-guide")).toBeHidden();
   await enterGuide(page);
   await expect(page.locator("#map")).toBeVisible();
