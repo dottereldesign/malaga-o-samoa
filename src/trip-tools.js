@@ -43,6 +43,21 @@ const addAction = { [planner]:"Add stop", [budget]:"Add expense", [packing]:"Add
 // A document owns at most one add and one edit draft per tool. Do not put
 // personal fields into history, localStorage or the database before Save.
 const sessions = new Map();
+// Drafts survive navigation within a tab, but not a reload. Track changes
+// independently of which tool happens to be mounted when Update is tapped.
+window.addEventListener("malaga:before-update", event => {
+  for (const session of sessions.values()) {
+    if (session.saving || session.addDirty || session.editDirty) event.preventDefault();
+  }
+});
+function modified(entry) {
+  return [...entry.elements].some(field => {
+    if (!field.name) return false;
+    if (field.type === "file") return field.files.length > 0;
+    if (field.options) return field.value !== ([...field.options].find(o => o.defaultSelected) || field.options[0])?.value;
+    return field.value !== field.defaultValue;
+  });
+}
 function snapshot(entry, fields) {
   if (!entry) return;
   return Object.fromEntries([...entry.elements].filter(field => field.name && (!fields || fields.has(field.name)))
@@ -99,6 +114,7 @@ export function showTripTool(root, name, places, saved) {
 
   function form(base, draft) {
     editing = base;
+    if (base || !session.edit) session.editDirty = false;
     status.replaceChildren();
     // An unfinished add stays intact while another entry is edited.
     if (!base && addForm && !draft) {
@@ -112,6 +128,7 @@ export function showTripTool(root, name, places, saved) {
     if (name === planner) {
       const choices = options(row.place,draft?.place);
       if (!choices) {
+        session.addDirty = false;
         editor.innerHTML = '<p>Save a place on the map to add it to your itinerary.</p><button class="secondary" data-tab="Map">Explore the map</button>';
         return;
       }
@@ -141,8 +158,10 @@ export function showTripTool(root, name, places, saved) {
       if (item?.type === "file") item.files = value;
       else if (item && (key !== "place" || [...item.options].some(o => o.value === value))) item.value = value;
     }
+    if (base && draft) session.editDirty = modified(entry);
     entry.oninput = entry.onchange = e => {
       if (!base) addFields.add(e.target.name);
+      session[base ? "editDirty" : "addDirty"] = modified(entry);
       session.stop = null;
       status.replaceChildren();
     };
@@ -260,7 +279,9 @@ export function showTripTool(root, name, places, saved) {
       const result = await updateTool(name,operation);
       if (!result.conflict && (submit || (operation.remove && editing?.id === operation.base.id))) {
         session.edit = null;
+        session.editDirty = false;
         if (!operation.base) {
+          session.addDirty = false;
           addForm = null;
           session.adding = name === planner ? {date:operation.fields.date} : null;
         }

@@ -58,4 +58,4 @@ async function loadGuide() {
 if ("requestIdleCallback" in window) requestIdleCallback(loadGuide, {timeout:250});
 else setTimeout(loadGuide, 0);
 
-if (import.meta.env.PROD) installOfflineRecovery();
+if (import.meta.env.PROD) installOfflineRecovery(settings.querySelector(".settings-content"));

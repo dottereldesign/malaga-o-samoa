@@ -803,5 +803,12 @@
   "Preview Get Started sound": "Startgeluid beluisteren",
   "Preview Next sound": "Geluid voor Volgende beluisteren",
   "Preview Back sound": "Geluid voor Terug beluisteren",
-  "Preview Finished sound": "Eindgeluid beluisteren"
+  "Preview Finished sound": "Eindgeluid beluisteren",
+  "Update available": "Update beschikbaar",
+  "Update": "Bijwerken",
+  "Later": "Later",
+  "Reloads this tab.": "Herlaadt dit tabblad.",
+  "Updating…": "Bijwerken…",
+  "Save your changes first.": "Sla eerst je wijzigingen op.",
+  "Couldn’t update. Try again.": "Bijwerken mislukt. Probeer het opnieuw."
 }

@@ -1,4 +1,8 @@
 const key = "malaga-saved";
+let writes = 0;
+window.addEventListener("malaga:before-update", event => {
+  if (writes) event.preventDefault();
+});
 
 // Keep the original storage format so existing libraries retain their order.
 export function readSaved() {
@@ -36,6 +40,7 @@ function withDatabaseLock(operation) {
 }
 
 export async function changeSaved(action, id, order = []) {
+  writes++;
   const start = performance.now();
   let outcome = "failed", fault;
   function commit() {
@@ -66,6 +71,7 @@ export async function changeSaved(action, id, order = []) {
     fault = error?.name === "QuotaExceededError" ? "quota" : "storage";
     throw error;
   } finally {
+    writes--;
     window.dispatchEvent(new CustomEvent("malaga:saved-result", {
       detail: { action, outcome, fault, durationMs: performance.now() - start },
     }));

@@ -803,5 +803,12 @@
   "Preview Get Started sound": "Écouter le son de démarrage",
   "Preview Next sound": "Écouter le son de l’étape suivante",
   "Preview Back sound": "Écouter le son de retour",
-  "Preview Finished sound": "Écouter le son de fin"
+  "Preview Finished sound": "Écouter le son de fin",
+  "Update available": "Mise à jour disponible",
+  "Update": "Mettre à jour",
+  "Later": "Plus tard",
+  "Reloads this tab.": "Recharge cet onglet.",
+  "Updating…": "Mise à jour…",
+  "Save your changes first.": "Enregistrez d’abord vos modifications.",
+  "Couldn’t update. Try again.": "Échec de la mise à jour. Réessayez."
 }

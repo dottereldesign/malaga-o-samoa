@@ -258,6 +258,9 @@ export function mountDeviceBackup(root) {
   const status = get("[role=status]"), input = get("input"), confirm = get("[data-confirm]");
   const approval = get("[data-approval]"), summary = get(".restore-preview");
   let pending;
+  window.addEventListener("malaga:before-update", event => {
+    if (confirm.disabled || !approval.hidden) event.preventDefault();
+  });
   const busy = state => root.querySelectorAll("button,input,select").forEach(el => { el.disabled = state; });
   const clear = () => {
     approval.hidden = true;

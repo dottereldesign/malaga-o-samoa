@@ -10,6 +10,8 @@ test("each offline language includes the complete place guide and handbook", () 
     "Device backup", "Download backup", "Restore backup", "Onboarding sounds",
     "This backup contains {0} saved places and {1} trip entries.",
     "Open guide", "Design previews", "Preview Apia", "Choose Preview Apia to continue.",
+    "Update available", "Update", "Later", "Reloads this tab.", "Updating…",
+    "Save your changes first.", "Couldn’t update. Try again.",
     ...places.flatMap(place => [place.intro, place.story, place.visit, place.more.story, place.more.visit]),
     ...notes.flatMap(note => [note.title, note.body]),
     ...historyEvents.flatMap(event => [event.title, event.body, event.artCaption]),

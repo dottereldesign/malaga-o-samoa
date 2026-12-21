@@ -803,5 +803,12 @@
   "Preview Get Started sound": "试听开始音效",
   "Preview Next sound": "试听下一步音效",
   "Preview Back sound": "试听返回音效",
-  "Preview Finished sound": "试听完成音效"
+  "Preview Finished sound": "试听完成音效",
+  "Update available": "有新版本",
+  "Update": "更新",
+  "Later": "稍后",
+  "Reloads this tab.": "将重新加载此标签页。",
+  "Updating…": "正在更新…",
+  "Save your changes first.": "请先保存更改。",
+  "Couldn’t update. Try again.": "更新失败，请重试。"
 }

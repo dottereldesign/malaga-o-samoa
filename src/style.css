@@ -1240,3 +1240,63 @@ dialog:has(.stay-list) { margin-block-start: 3dvh; overflow-y: scroll; }
   font: 500 13px/1.45 var(--sans); box-shadow: 0 2px 12px #0003;
 }
 #saved-feedback:empty { position: absolute; }
+
+/* The notice has its own row, clear of the weather, place cards and navigation. */
+#app:not([data-intro]):has(> #guide-update:not([hidden])) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+#app:not([data-intro]):has(> #guide-update:not([hidden])) .nav-footer { grid-row: 4; }
+#app[data-intro] > #guide-update {
+  position: absolute;
+  z-index: 2002;
+  top: calc(env(safe-area-inset-top) + 16px);
+  inset-inline: 12px;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  background: #fff;
+  border: 1px solid #d9e5dc;
+  border-radius: 24px;
+  box-shadow: 0 3px 16px #18382810;
+}
+#app[data-intro]:not(:has(.logo-start.awaiting-tap)) > #guide-update { display: none; }
+:root:not([data-visitor]) #app[data-intro] > #guide-update { top: calc(env(safe-area-inset-top) + 52px); }
+#app:has(> dialog[open]) > #guide-update { visibility: hidden; }
+.guide-update {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 16px;
+  background: #f1f8f4;
+  border-bottom: 1px solid #dae8de;
+  font: 550 13px/1.25 var(--sans);
+  color: #103d30;
+  overflow-wrap: anywhere;
+}
+.guide-update svg { color: var(--emerald); flex: none; }
+.guide-update strong { font-weight: 650; }
+.guide-update small { display: block; margin-top: 2px; font: 450 11px/1.3 var(--sans); color: #455c52; }
+.guide-update small:empty { display: none; }
+.guide-update button { flex: none; min-height: 44px; min-width: 44px; border-radius: 24px; white-space: nowrap; }
+.guide-update [data-update-later] { margin-inline-start: auto; padding: 0 5px; color: #415f52; }
+.guide-update [data-update-apply] {
+  padding: 0 15px; background: var(--emerald); color: white; font-weight: 650;
+}
+.guide-update button:disabled { opacity: .75; }
+.guide-update button:active { filter: brightness(.9); }
+.settings-content .guide-update { border: none; border-radius: 14px; margin-bottom: 18px; }
+.settings-content .guide-update [data-update-apply] { margin-inline-start: auto; }
+#settings[data-update] { position: relative; }
+#settings[data-update]::after {
+  content: ""; position: absolute; right: -1px; top: -1px;
+  width: 8px; height: 8px; background: var(--emerald); border: 2px solid white; border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #guide-update { animation: update-in 380ms cubic-bezier(.22,.74,.28,1) both; }
+  @keyframes update-in { from { opacity: 0; transform: translateY(-5px); } }
+}
+@media (max-width: 360px) {
+  .guide-update { gap: 5px; padding-inline: 10px 6px; }
+  .guide-update svg { display: none; }
+  .guide-update [data-update-apply] { padding-inline: 11px; }
+}

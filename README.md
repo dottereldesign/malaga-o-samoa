@@ -25,6 +25,14 @@ npm run preview
 
 Pushes to main build and deploy the static site using GitHub Pages Actions. The production worker precaches the shell, indexed places, island map and illustrations after the first successful online load. Saved places stay on the device. Source links open external websites and need a connection.
 
+## Guide updates
+
+When the next guide is ready, **Update** reloads just the tab you’re using. Save trip edits and finish any backup restore first. **Later** puts a green dot on Settings, where the update remains available. Other open tabs can keep playing music or editing a trip until you choose to refresh them.
+
+The guide checks for updates on load and when you return to a tab after a minute. It compares the page’s build fingerprint with the waiting or active service worker. The first install is silent. A tab opened before this feature shipped can pick it up by closing all guide tabs and reopening the guide once the download finishes. There’s no need to clear site data.
+
+After building, run `npx playwright test tests/guide-update.spec.js` to exercise two releases on an isolated local origin. The tests cover deferral, offline activation, missing files, other open tabs and unfinished trip edits. The design follows the [service worker lifecycle](https://web.dev/articles/service-worker-lifecycle).
+
 ## Research behind the guide
 
 | Visitor question | Implementation and source |

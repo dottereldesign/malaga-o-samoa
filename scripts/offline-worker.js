@@ -68,7 +68,7 @@ async function download(cache, file, previous, required) {
   await cache.put(cacheKey, response);
 }
 
-async function olderCaches() {
+async function olderCaches(activatedOnly = false) {
   const names = (await caches.keys()).filter(k => k.startsWith(prefix) && k !== name);
   // A rollback can reuse a cache created before the version it replaces.
   // Order by actual activation, keeping the most recent working copy.
@@ -76,7 +76,8 @@ async function olderCaches() {
     const marker = await (await caches.open(candidate)).match(activatedKey);
     return {candidate, activated:marker ? Number(await marker.text()) : 0};
   }));
-  return ranked.sort((a,b) => a.activated - b.activated).map(item => item.candidate);
+  return ranked.filter(item => !activatedOnly || item.activated)
+    .sort((a,b) => a.activated - b.activated).map(item => item.candidate);
 }
 
 async function missingFiles(cache, files) {
@@ -100,12 +101,19 @@ async function fill(cache, queue, required) {
   if (failure) throw failure;
 }
 
+async function ensureCore(cache) {
+  const missing = await missingFiles(cache, manifest.groups.core);
+  if (missing.length && self.navigator.onLine === false) throw new Error("Incomplete guide");
+  await fill(cache, missing, true);
+}
+
 self.addEventListener("install", event => {
-  // Waiting workers activate after the incumbent's tabs close.
+  // Stay on the working guide until the visitor requests the update or
+  // the last tab closes. Never skip waiting on a background install.
   event.waitUntil(lifecycle("install", async () => {
     const cache = await caches.open(name);
     try {
-      await fill(cache, await missingFiles(cache, manifest.groups.core), true);
+      await ensureCore(cache);
     } catch (error) {
       // Rollbacks can share a previously activated cache. Never remove that
       // working copy just because repairing a missing item failed.
@@ -170,6 +178,16 @@ async function health() {
 
 self.addEventListener("message", event => {
   const op = event.data?.type;
+  if (op === "offline-activate") {
+    // Consent is for one specific, complete guide. A newer installation
+    // or an eviction between the prompt and the tap must not bypass it.
+    if (!event.source?.url?.startsWith(scope) || event.data.release !== manifest.release) return;
+    event.waitUntil((async () => {
+      await ensureCore(await caches.open(name));
+      await self.skipWaiting();
+    })().catch(() => event.ports[0]?.postMessage({state:"unavailable"})));
+    return;
+  }
   if (!["offline-health", "offline-retry", "offline-prepare"].includes(op)) return;
   event.waitUntil((async () => {
     if (op !== "offline-health") await recover(op === "offline-retry");
@@ -203,7 +221,22 @@ self.addEventListener("fetch", event => {
   const url = new URL(req.url);
   let file = url.pathname.slice(new URL(scope).pathname.length);
   if (nav && (file === "" || file === "index.html")) file = "index.html";
-  if (!Object.hasOwn(manifest.files, file)) return;
+  if (!Object.hasOwn(manifest.files, file)) {
+    // A tab which chose Later can still lazy-load its own map, language
+    // and tools after another tab updates. Only use fingerprinted assets
+    // from a previously activated guide, never an older HTML document.
+    if (!nav && /^assets\/[\w.-]+-[\w-]{8}\.(?:js|css|webp)$/.test(file)) {
+      event.respondWith((async () => {
+        try {
+          const previous = (await olderCaches(true)).at(-1);
+          const hit = previous && await (await caches.open(previous)).match(req, {ignoreSearch:true});
+          if (hit) return hit;
+        } catch { /* Fall back to the origin. */ }
+        return fetch(req);
+      })());
+    }
+    return;
+  }
   if (nav) event.waitUntil(recover());
   const type = file.endsWith(".m4a") ? "audio/mp4" : file.endsWith(".mp3") ? "audio/mpeg" :
     file.endsWith(".mp4") ? "video/mp4" : null;

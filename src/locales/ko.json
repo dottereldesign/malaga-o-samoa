@@ -803,5 +803,12 @@
   "Preview Get Started sound": "시작 소리 미리 듣기",
   "Preview Next sound": "다음 소리 미리 듣기",
   "Preview Back sound": "뒤로 가기 소리 미리 듣기",
-  "Preview Finished sound": "완료 소리 미리 듣기"
+  "Preview Finished sound": "완료 소리 미리 듣기",
+  "Update available": "업데이트 가능",
+  "Update": "업데이트",
+  "Later": "나중에",
+  "Reloads this tab.": "이 탭을 새로고침합니다.",
+  "Updating…": "업데이트 중…",
+  "Save your changes first.": "먼저 변경사항을 저장하세요.",
+  "Couldn’t update. Try again.": "업데이트하지 못했습니다. 다시 시도하세요."
 }

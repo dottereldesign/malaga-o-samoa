@@ -803,5 +803,12 @@
   "Preview Get Started sound": "開始音を試聴",
   "Preview Next sound": "次への音を試聴",
   "Preview Back sound": "戻る音を試聴",
-  "Preview Finished sound": "完了音を試聴"
+  "Preview Finished sound": "完了音を試聴",
+  "Update available": "更新があります",
+  "Update": "更新",
+  "Later": "あとで",
+  "Reloads this tab.": "このタブを再読み込みします。",
+  "Updating…": "更新中…",
+  "Save your changes first.": "先に変更を保存してください。",
+  "Couldn’t update. Try again.": "更新できませんでした。もう一度お試しください。"
 }

@@ -1,10 +1,10 @@
 import {isRecording, localDiagnostics, record} from "./diagnostics.js";
+import {watchGuideUpdates} from "./guide-update.js";
 const unknown = state => ({state, coreReady:false, release:null, packs:{}});
 function worker() {
   try { return navigator.serviceWorker?.controller; } catch { return null; }
 }
-function query(type, timeout) {
-  const target = worker();
+function query(type, timeout, target = worker()) {
   if (!target) return Promise.resolve(unknown("serviceWorker" in navigator ? "uncontrolled" : "unsupported"));
   return new Promise(resolve => {
     const channel = new MessageChannel();
@@ -30,11 +30,18 @@ async function prepare(type) {
 }
 export const retryOfflinePacks = () => prepare("offline-retry");
 
-export function installOfflineRecovery() {
+export function installOfflineRecovery(settings) {
   let service;
   try { service = navigator.serviceWorker; } catch { return; }
   if (!service) return;
   const script = new URL(import.meta.env.BASE_URL + "sw.js", location.href).href;
+  // An already installed update is actionable even when a fresh register()
+  // cannot reach the network. The very first install has no incumbent.
+  service.ready.then(registration => {
+    if (registration.active?.scriptURL === script) {
+      watchGuideUpdates(service, registration, settings, query);
+    }
+  });
   let registering = false;
   async function register() {
     if (registering) return;

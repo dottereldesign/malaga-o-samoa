@@ -803,5 +803,12 @@
   "Preview Get Started sound": "Klang für „Los geht’s“ anhören",
   "Preview Next sound": "Klang für „Weiter“ anhören",
   "Preview Back sound": "Klang für „Zurück“ anhören",
-  "Preview Finished sound": "Klang für „Fertig“ anhören"
+  "Preview Finished sound": "Klang für „Fertig“ anhören",
+  "Update available": "Update verfügbar",
+  "Update": "Aktualisieren",
+  "Later": "Später",
+  "Reloads this tab.": "Lädt diesen Tab neu.",
+  "Updating…": "Aktualisiere…",
+  "Save your changes first.": "Änderungen zuerst speichern.",
+  "Couldn’t update. Try again.": "Update fehlgeschlagen. Erneut versuchen."
 }
