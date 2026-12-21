@@ -95,8 +95,10 @@
 [data-edition] .history-event:first-child { background: var(--paper) var(--past) center top/100% 165cqw no-repeat; }
 [data-edition] .history-date { font-family: var(--face); margin-top: 5cqw; }
 [data-edition] .history-year { overflow: visible; width: 83%; margin: auto; }
-[data-edition] .history-date img { width: 100%; margin-top: -6cqw; }
-[data-edition] .history-date .history-range + img { margin-top: -3cqw; }
+[data-edition] .history-date img { width: 100%; }
+/* Fog & Fern uses the original overlap tuned for each illustration. */
+[data-edition]:where(:not([data-edition="47"])) .history-date img { margin-top: -6cqw; }
+[data-edition]:where(:not([data-edition="47"])) .history-date .history-range + img { margin-top: -3cqw; }
 [data-edition] .history-event:first-child h2 { min-height: 43cqw; }
 [data-edition] .history-event:first-child .history-date { margin-top: 0; position: relative; }
 [data-edition] .history-illustration figcaption { font: italic 500 clamp(12px,3.3cqw,16px)/1.35 var(--body); }
@@ -160,14 +162,8 @@
   margin-top: 6cqw;
   text-shadow: 0 1px 5px #152821;
 }
-[data-edition="47"] .history-event:first-child .history-era span:last-child {
-  position: absolute;
-  right: 1cqw;
-  top: 27cqw;
-}
 [data-edition="47"] .history-era { font: 400 3.6cqw/1.1 var(--body); letter-spacing: .18em; }
-[data-edition="47"] .history-year { width: 86%; margin-left: 0; font-variant-numeric: lining-nums; text-shadow:none; }
-[data-edition="47"] .history-event:first-child img { margin-top: 2cqw; }
+[data-edition="47"] .history-year { width: 100%; font-weight: 900; font-variant-numeric: lining-nums; text-shadow:none; }
 [data-edition="47"] .history-illustration figcaption { margin-top: 5cqw; }
 
 [data-edition="56"] .history-entry h2 { font-size: 14cqw; letter-spacing: -.085em; line-height: .9; text-wrap:auto; }
@@ -354,7 +350,7 @@
 
 /* Extend the paper behind longer text and later chapters. */
 [data-edition="47"] .history-event:first-child {
-  background: linear-gradient(transparent 129cqw, var(--paper) 144cqw) top/100% 192cqw no-repeat,
+  background: linear-gradient(transparent 117cqw, var(--paper) 127cqw) top/100% 192cqw no-repeat,
     var(--past) center -12cqw/100% auto no-repeat var(--paper);
 }
 [data-edition="57"] .history-event:first-child {
@@ -385,7 +381,6 @@
 /* Fog & Fern shares the app's local variable Inter across all six topics. */
 [data-edition="47"] :is(h1,h2,h3,h4,label,th,button,input,select,summary,text) { font-family:var(--sans); }
 [data-edition="47"] :is(.dish-copy h3,.dish-story h2) { font-weight:500; letter-spacing:-.045em; }
-[data-edition="47"] .history-year { font-weight:250; }
 
 /* The sunlit village fades out before the searchable phrase list. */
 [data-edition="47"][data-topic="Language"] { background:#eeeae6; }
