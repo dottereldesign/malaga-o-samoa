@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {readFile, writeFile} from "node:fs/promises";
 import {createServer} from "node:http";
 import {join} from "node:path";
+import {setTimeout as delay} from "node:timers/promises";
 import {chromium, expect} from "@playwright/test";
 import {chooseLanguage, enterGuide, findPlace, startWelcome} from "../tests/support/guide.js";
 
@@ -13,10 +14,34 @@ const reportPath = process.argv[3];
 const manifestOf = body => JSON.parse(body.toString().match(/^const manifest = (.+);$/m)[1]);
 const report = {source:"synthetic", scenario:"release-upgrade", at:new Date().toISOString(), phases:{}};
 const oldFiles = new Map();
+// The Pages edge can briefly return 503 in the middle of a healthy
+// release. Retry individual transfers only. Digest mismatches and missing
+// files still fail the upgrade gate, and the simulated outage below is real.
+const backoff = [1000,3000,9000];
+report.baselineRetries = [];
 async function publishedFile(file) {
-  const response = await fetch(new URL(file,published), {signal:AbortSignal.timeout(30000)});
-  if (!response.ok) throw Error("Published baseline unavailable: " + file + " " + response.status);
-  return Buffer.from(await response.arrayBuffer());
+  for (let attempt = 0; ; attempt++) {
+    let response, problem;
+    try {
+      response = await fetch(new URL(file,published), {signal:AbortSignal.timeout(30000)});
+      if (response.ok) return Buffer.from(await response.arrayBuffer());
+      await response.body?.cancel();
+    } catch (error) {
+      if (!["TimeoutError","TypeError"].includes(error.name)) throw error;
+      problem = error;
+    }
+    const status = problem?.name ?? response.status;
+    const after = response?.headers.get("retry-after");
+    const wait = after == null ? 0 : /^\d+$/.test(after) ? Number(after)*1000 : Date.parse(after)-Date.now();
+    const transient = problem || [408,429,500,502,503,504].includes(status);
+    if (!transient || attempt >= backoff.length || !Number.isFinite(wait) || wait > 60000) {
+      throw Error("Published baseline unavailable: " + file + " " + status, {cause:problem});
+    }
+    const ms = Math.max(wait,backoff[attempt]);
+    report.baselineRetries.push({file,status,ms});
+    console.warn("Retrying published file", file, status, ms, "ms");
+    await delay(ms);
+  }
 }
 const oldWorker = await publishedFile("sw.js");
 oldFiles.set("sw.js",oldWorker);
@@ -29,7 +54,7 @@ const groupsOf = manifest => new Map(Object.entries(manifest.groups)
 const previousGroups = groupsOf(old);
 const candidateGroups = groupsOf(next);
 const pending = Object.entries(old.files);
-await Promise.all(Array.from({length:6}, async () => {
+await Promise.all(Array.from({length:3}, async () => {
   while (pending.length) {
     const [file,digest] = pending.pop();
     const bytes = await publishedFile(file);

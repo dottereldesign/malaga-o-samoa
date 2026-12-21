@@ -571,7 +571,7 @@ test("the default map loads even with an older saved style", async ({ page }) =>
 });
 
 test("a numbered group opens into centered, separately selectable place pins", async ({ page }) => {
-  // This assertion checks the vector glyph inside a round marker.
+  // A retired marker preference must still resolve to the current wooden sign.
   await page.addInitScript(() => localStorage.setItem("malaga-studio-pins","pin-ivory"));
   await page.goto("./");
   await enterGuide(page);
@@ -590,8 +590,10 @@ test("a numbered group opens into centered, separately selectable place pins", a
   await expect(village).toBeVisible();
   await market.click();
   await expect(page.locator("#card h2")).toHaveText("Fugalei Produce Market");
-  const face = await market.locator(".pin-face").boundingBox();
-  const art = await market.locator(".sign-symbol").boundingBox();
+  // Selecting the sign can shift the entire map to keep it above the
+  // opening card. Measure the glyph and sign in the same animation frame.
+  const [face,art] = await market.evaluate(marker =>
+    [".pin-face",".sign-symbol"].map(selector => marker.querySelector(selector).getBoundingClientRect().toJSON()));
   expect(art.x + art.width / 2).toBeCloseTo(face.x + face.width / 2, 0);
   // Charred oak has a pointed base. Its printable area runs from 14% to 82%.
   expect(art.y + art.height / 2).toBeCloseTo(face.y + face.height * .48, 0);
