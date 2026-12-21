@@ -1,0 +1,16 @@
+Glass, pluck, drop, select, confirmation and open sounds
+Interface Sounds by Kenney (2020), CC0 1.0 Universal
+https://kenney.nl/assets/interface-sounds
+https://creativecommons.org/publicdomain/zero/1.0/
+WAV edition: https://github.com/Calinou/kenney-interface-sounds/tree/4596a49eaf5a533948d49a47467f606bcdea70ff
+
+Mechanical, soft, standard, sharp, heavy, electronic and mouth sounds
+UI Sound Effects Library by Little Robot Sound Factory (2015), CC BY 3.0
+https://www.littlerobotsoundfactory.com
+https://lpc.opengameart.org/content/ui-sound-effects-library
+https://creativecommons.org/licenses/by/3.0/
+
+Selected clips were trimmed, edge-faded, level-adjusted and grouped into
+48 kHz mono PCM WAV files. The app varies playback pitch by button.
+The cue sheet in src/tour-samples.json lists the original filenames
+(without extension), start frames and frame counts for each bank.

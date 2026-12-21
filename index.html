@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="guide-release" content="8a4e644a91f261ed3306ab955a8d7ac534e6e740" />
+    <meta name="guide-build" content="038bf8c9b78cb9a2" data-dirty="false" />
+    <meta charset="utf-8" />
+    <script>
+      if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+        window.__guideFaults = [];
+        window.__guideFault = detail => { if (window.__guideFaults.length < 16) window.__guideFaults.push(detail); };
+        addEventListener("error", e => {
+          const detail = {fault:e.target === window ? "runtime" : "asset"};
+          if (detail.fault === "asset") {
+            // Map surfaces have their own load/error instrumentation.
+            if (e.target?.matches?.("#map .leaflet-image-layer, .studio-surface img")) return;
+            detail.asset = ({IMG:"image",SCRIPT:"script",LINK:"link",AUDIO:"audio",SOURCE:"source"})[e.target?.tagName] || "other";
+            detail.online = navigator.onLine;
+            try { detail.controlled = !!navigator.serviceWorker?.controller; } catch {}
+          }
+          if (detail.fault === "runtime" && e.filename) {
+            try {
+              const url = new URL(e.filename);
+              const assetDir = new URL("/malaga-o-samoa/assets/", location.origin).pathname;
+              const file = url.pathname.slice(assetDir.length);
+              if (url.origin === location.origin && url.pathname.startsWith(assetDir) &&
+                  /^[a-z][a-zA-Z0-9.-]{0,47}-[\w-]{8}\.js$/.test(file) &&
+                  [e.lineno,e.colno].every(n => Number.isSafeInteger(n) && n >= 1 && n <= 10000000)) {
+                Object.assign(detail,{bundle:file,line:e.lineno,column:e.colno});
+              }
+            } catch {}
+          }
+          window.__guideFault(detail);
+        }, true);
+        // If the entry bundle fails entirely, the normal reporter cannot start.
+        window.__guideBootTimeout = setTimeout(() => {
+          try {
+            if (localStorage.getItem("malaga-local-diagnostics") === "off" || !window.__guideFaults.length) return;
+            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"8a4e644a91f261ed3306ab955a8d7ac534e6e740",
+              screen:"boot",action:"boot",result:"failed",...window.__guideFaults[0]};
+            const meta = document.querySelector('meta[name="guide-build"]');
+            if (/^[a-f0-9]{16}$/.test(meta.content)) Object.assign(event,{build:meta.content,dirty:meta.dataset.dirty==="true"});
+            fetch("/malaga-o-samoa/__diagnostics/v1/events",{method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({events:[event]}),redirect:"error"}).catch(() => {});
+          } catch {}
+        }, 15000);
+        addEventListener("unhandledrejection", () => window.__guideFault({fault:"promise"}));
+      }
+    </script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="A pocket atlas of Samoa. Find places on Upolu and Savaiʻi, save stops and learn the stories behind them."
+    />
+    <title>Malaga o Samoa · Journey of Samoa</title>
+    <link rel="icon" href="./compass.svg" />
+    <script type="module" crossorigin src="/malaga-o-samoa/assets/index-Dff_tP5l.js"></script>
+    <link rel="stylesheet" crossorigin href="/malaga-o-samoa/assets/index-Bbm8T0BE.css">
+  </head>
+  <body>
+    <main id="app" data-intro="waiting">
+      <section id="portrait-loader" aria-label="Step 1 of 6: Welcome to Malaga o Samoa">
+        <button type="button" class="primary" id="open-guide" hidden>Open guide</button>
+        <div class="loader-letterbox" aria-hidden="true"></div>
+        <div class="loader-flag" aria-hidden="true" hidden>
+          <img src="./assets/samoa-flag.svg" width="1200" height="600" alt="" />
+          <canvas width="480" height="240"></canvas>
+        </div>
+        <p class="loader-version">App Prototype v0.2</p>
+        <div class="sou-radio" hidden>
+          <div class="radio-face">
+            <button type="button" class="radio-play" aria-label="Play music" disabled></button>
+            <div><strong class="radio-wordmark" translate="no">Sou Radio</strong><small class="radio-status" role="status">O Aʻu Na Ou Taʻoto</small><small class="radio-artist" translate="no" hidden></small></div>
+            <button type="button" class="radio-skip" aria-label="Next song"></button>
+          </div>
+        </div>
+        <button type="button" class="logo-start awaiting-tap" aria-label="Tap to start" disabled>
+        <svg class="loader-portrait" viewBox="0 615 627 639" role="img" aria-label="Sunglasses portrait">
+          <defs>
+            <clipPath id="lens-mask">
+              <path d="M322 862 Q343 841 379 840 Q403 841 409 850 C422 880 407 918 386 927 C361 941 338 921 329 897 Z M455 832 Q478 811 516 817 Q534 817 536 831 C541 864 528 892 510 897 C488 903 467 877 455 854 Z"/>
+            </clipPath>
+          </defs>
+          <image href="./assets/character/master.svg" x="0" y="615" width="627" height="639"/>
+          <g clip-path="url(#lens-mask)" aria-hidden="true"><g id="lens-art"><rect x="310" y="808" width="240" height="130" fill="black"/></g></g>
+        </svg>
+        <span class="logo-start-hint" aria-hidden="true">Tap to start</span>
+        </button>
+      </section>
+      <header>
+        <div class="mast">
+          <button id="map-home" type="button" aria-label="Go to map" title="Go to map" aria-controls="explore">
+            <img class="header-portrait" src="./assets/character/master.svg" width="56" height="56" alt="" />
+          </button>
+          <h1><img class="header-wordmark" src="./assets/malaga-wordmark.svg" width="232" height="52" alt="Malaga o Samoa — Journey of Samoa" /></h1>
+        </div>
+        <div class="header-actions">
+          <button id="settings" class="round" aria-label="Settings" aria-controls="page"></button>
+          <button id="search" class="round" aria-label="Find a place"></button>
+        </div>
+      </header>
+      <div id="guide-update" class="guide-update" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10a8.2 8.2 0 0 0-14-4l-2 2m0-5v5h5M4 14a8.2 8.2 0 0 0 14 4l2-2m0 5v-5h-5"/>
+        </svg>
+        <div role="status"><strong>Update available</strong><small></small></div>
+        <button type="button" data-update-later>Later</button>
+        <button type="button" data-update-apply>Update</button>
+      </div>
+      <section id="explore" aria-label="Map of Samoa">
+        <div id="atlas">
+          <div id="map" aria-label="Interactive map of Samoa"></div>
+          <div class="map-atmosphere" aria-hidden="true"><i></i></div>
+          <div class="map-actions">
+            <button id="toggle-map-tools" type="button" aria-label="Hide map design controls"></button>
+            <button id="activity-filter" aria-controls="place-filters" aria-expanded="false" aria-label="Filter places" data-map-icon="filter"></button>
+            <button id="locate" title="Preview Apia" aria-label="Preview Apia" data-map-icon="locate"></button>
+          </div>
+          <div class="island-controls">
+            <div id="islands" role="group" aria-label="Choose island">
+              <button data-island="Savaiʻi">Savaiʻi</button>
+              <button data-island="Upolu">Upolu</button>
+            </div>
+          </div>
+        </div>
+        <article id="card" inert aria-live="polite"></article>
+        <div id="place-filters" inert>
+          <section class="filter-drawer" aria-labelledby="filter-title">
+            <div class="filter-heading">
+              <h2 id="filter-title">Filter places</h2>
+              <button type="button" data-dismiss-filters class="round" aria-label="Close"></button>
+            </div>
+            <div class="filter-search">
+              <input type="search" placeholder="Search filters" aria-label="Search filters" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="filter-list"></div>
+          </section>
+        </div>
+      </section>
+      <section id="page" tabindex="0" hidden></section>
+      <section id="tour" aria-label="Guide introduction" hidden>
+        <div class="tour-body">
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-language">
+              <div class="language-field">
+                <img class="language-flag" width="36" height="36" alt="">
+                <select id="preferred-language" aria-label="Choose your language"></select>
+                <svg class="language-chevron" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+                  <path d="m9 12 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="tour-styles" role="group" aria-label="Language flag size">
+                <button type="button" data-step="-1" aria-label="Previous flag size"></button>
+                <output aria-live="polite"></output>
+                <button type="button" data-step="1" aria-label="Next flag size"></button>
+              </div>
+              <label class="language-hover-preview" hidden>Row hover
+                <select aria-label="Language row hover style" translate="no"></select>
+              </label>
+              <div data-tone-picker></div>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-navigation" hidden aria-label="Guide navigation" tabindex="-1">
+              <ul class="tour-rows">
+                <li><span class="tour-art" aria-hidden="true"></span><div><h2>Map</h2><p>Explore Upolu and Savaiʻi and see what’s nearby.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h2>Handbook</h2><p>Get to know Samoan life and find advice for your visit.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h2>Saved</h2><p>Keep a personal list of places you’d like to visit or return to.</p></div></li>
+                <li><span class="tour-art" aria-hidden="true"></span><div><h2>Menu</h2><p>Find travel tools and local services for your trip.</p></div></li>
+              </ul>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-location" tabindex="-1" aria-label="Location demo" hidden>
+              <figure class="tour-atlas">
+                <div class="tour-map-camera">
+                  <img loading="lazy" decoding="async" width="1216" height="727" src="./assets/map-studio/land/rainforest.webp" alt="Savaiʻi to the northwest and Upolu to the southeast" />
+                  <span class="tour-island savaii">Savai<b class="island-mark">ʻ</b>i</span><span class="tour-island upolu">Upolu</span>
+                  <span id="tour-dot" hidden><b id="tour-pin-label">Apia</b></span>
+                </div>
+                <div class="map-atmosphere" aria-hidden="true"><i></i></div>
+              </figure>
+              <div id="tour-map-tips" aria-live="polite" hidden>
+                <div class="map-tip" data-tip="filter" hidden>
+                  <span class="tip-control" aria-hidden="true" data-map-icon="filter"></span>
+                  <span class="tip-caption" hidden>Filter places by category here.</span>
+                </div>
+                <div class="map-tip" data-tip="location" hidden>
+                  <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
+                  <span class="tip-caption" hidden>Tap here to return to your location.</span>
+                </div>
+              </div>
+              <button class="secondary" id="tour-locate">Enable Location</button>
+              <span role="status" id="tour-position" class="visually-hidden"></span>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-places" hidden>
+              <h2 tabindex="-1">A pin opens a place</h2>
+              <p>Tap a number to zoom in and reveal the places grouped there. Tap an illustrated pin to open its card, read its story or find visitor information.</p>
+              <div class="tour-place">
+                <span class="save"><img src="./assets/frangipani.svg" width="20" height="20" alt="" />Save</span>
+                <h3>Lalomanu</h3><small>Upolu · Beach</small>
+                <div class="tour-place-actions"><span>Details</span><span>Story</span><span>Info</span></div>
+              </div>
+              <p>Tap Save on a place card to keep that stop in Saved. Tap again to remove it.</p>
+            </section>
+          </div>
+          <div class="tour-pane">
+            <section class="tour-step" id="tour-membership" hidden>
+            </section>
+          </div>
+        </div>
+        <div class="tour-bottom">
+          <span id="tour-count" class="visually-hidden"></span>
+          <progress id="tour-progress" class="visually-hidden" aria-labelledby="tour-count" max="6" value="2"></progress>
+          <div class="tour-controls">
+            <button type="button" id="tour-back" aria-label="Back" inert></button>
+            <span class="tour-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <button type="button" class="primary" id="intro-next" aria-label="Get Started" hidden>
+              <span class="tour-start-label" aria-hidden="true">Get Started</span>
+              <span class="tour-next-label" aria-hidden="true"><span>Next</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <footer class="nav-footer">
+        <section id="menu-sheet" role="dialog" aria-labelledby="menu-title" inert>
+          <h2 id="menu-title">Menu</h2>
+          <div class="menu-pages"></div>
+        </section>
+        <nav aria-label="Main navigation" id="nav" inert></nav>
+      </footer>
+      <template id="tone-controls">
+        <details class="tone-controls">
+          <summary>Onboarding sounds</summary>
+          <div class="tone-browser">
+            <button type="button" data-tone-step="-1" aria-label="Previous console sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+            <label><span class="visually-hidden">Sound set</span><select translate="no"></select></label>
+            <button type="button" data-tone-step="1" aria-label="Next console sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="tone-samples" role="group" aria-label="Preview button sounds">
+            <button type="button" data-audition="welcome" aria-label="Preview Get Started sound">Get Started</button>
+            <button type="button" data-audition="next" aria-label="Preview Next sound">Next</button>
+            <button type="button" data-audition="tour-back" aria-label="Preview Back sound">Back</button>
+            <button type="button" data-audition="finish" aria-label="Preview Finished sound">Finished</button>
+          </div>
+        </details>
+      </template>
+      <template id="settings-template">
+        <div class="settings-panel">
+          <div class="settings-heading">
+            <button class="round" data-settings-back aria-label="Back"></button>
+            <h2>Settings</h2>
+          </div>
+          <div class="settings-content">
+            <section class="settings-membership" aria-label="Membership">
+              <div class="settings-cover">
+                <span>Current plan</span>
+                <h3>Free guide</h3>
+                <button data-upgrade aria-expanded="false" aria-controls="membership-preview">
+                  <span>Upgrade to membership</span><i data-glyph="chevronRight"></i>
+                </button>
+              </div>
+              <div id="membership-preview" hidden>
+                <h4>Membership preview · $4.95 / month</h4>
+                <p data-member-summary></p>
+              </div>
+            </section>
+            <h3>Preferences</h3>
+            <div class="preference-list">
+              <label class="sound-row">
+                <i data-glyph="radio"></i>
+                <span translate="no">Sou Radio</span>
+                <input id="radio-enabled" type="checkbox" checked />
+              </label>
+              <label class="sound-row">
+                <i data-glyph="volume"></i>
+                <span>Button sounds<small>Play a soft click when you tap a control.</small></span>
+                <input id="nav-sound" type="checkbox" aria-label="Button sounds" checked />
+              </label>
+              <label class="sound-row">
+                <i data-glyph="layers"></i>
+                <span>Design previews<small>Show controls for styles, sounds and map effects.</small></span>
+                <input id="design-preview" type="checkbox" />
+              </label>
+              <div data-tone-picker></div>
+              <button id="replay-onboarding" type="button" class="sound-row">
+                <i data-glyph="replay"></i><span>Replay onboarding</span><i data-glyph="chevronRight"></i>
+              </button>
+            </div>
+            <section data-device-backup></section>
+            <button type="button" data-command-centre hidden>
+              <i data-glyph="activity"></i><span>Command centre</span><i data-glyph="chevronRight"></i>
+            </button>
+            <h3>Credits &amp; sources</h3>
+            <div class="settings-credits"></div>
+          </div>
+        </div>
+      </template>
+      <dialog id="dialog" aria-labelledby="dialog-title">
+        <div id="dialogbody"></div>
+      </dialog>
+      <div id="saved-feedback" role="status" aria-live="polite"></div>
+      <section id="radio-unlock" aria-label="Sou Radio" inert>
+        <p role="status">Playback unavailable</p>
+        <button type="button" class="secondary" data-radio-retry hidden>Retry</button>
+        <button type="button" class="secondary" data-radio-silent>Continue without music</button>
+      </section>
+    </main>
+  </body>
+</html>
+
