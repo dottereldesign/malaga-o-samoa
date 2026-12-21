@@ -61,6 +61,6 @@ export function showHistory(page) {
       observer.unobserve(change.target);
     }
   }, { root: page });
-  page.querySelectorAll(".history-date").forEach(date => observer.observe(date));
+  page.querySelectorAll(".history-event:not(:first-child) .history-date").forEach(date => observer.observe(date));
   return () => observer.disconnect();
 }

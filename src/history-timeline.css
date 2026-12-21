@@ -40,7 +40,6 @@
 .history-event[data-year="2025"] { --panel: #e4f1cf; --accent: #37551d; }
 .history-event[data-year="9999"] { --panel: #cef0e3; --accent: #054d3b; }
 
-.history-entry { border-top: 2px solid var(--accent); }
 .history-entry h2 {
   margin: 2.4cqi 0 4.5cqi;
   font: 700 clamp(1.65rem, 7.3cqi, 2.35rem)/1.07 var(--serif);
