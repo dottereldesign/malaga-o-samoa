@@ -265,5 +265,6 @@ test("history readers keep the topic bar in view and return from a menu tool at 
   await expect(handbook.locator('[data-section="History"]')).toBeFocused();
   await expect.poll(() => handbook.evaluate(el => el.scrollTop)).toBe(0);
   await handbook.locator('[data-section="Food"]').click();
-  await expect(handbook.locator("[data-food]")).toHaveCount(4);
+  await expect(handbook.locator('[data-section="Food"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(handbook.locator(".food-list [data-food]").first()).toBeInViewport();
 });
