@@ -312,7 +312,7 @@ test("Handbook editions follow the reader across History, Customs and Food", asy
     await page.locator('[data-turn="1"]').click();
     await expect(page.locator(".custom-story")).toHaveAttribute("data-art","mat");
     await topic(page,"Food");
-    await expect(page.locator(".food-cover")).toHaveCSS("background-image", new RegExp(id+"-food"));
+    await expect(page.locator(id === 47 ? ".food-list" : ".food-cover")).toHaveCSS("background-image", new RegExp(id+"-food"));
     await page.locator('[data-food="oka"]').click();
     await expect(page.locator(".dish-story")).toBeVisible();
     await page.locator(".dish-back").click();
@@ -323,4 +323,24 @@ test("Handbook editions follow the reader across History, Customs and Food", asy
   await expect(page.locator(".history-timeline")).not.toHaveAttribute("data-edition");
   await topic(page,"Language");
   await expect(picker).toHaveCount(0);
+});
+
+test("Fog & Fern uses Inter across all six topics and keeps progress compact", async ({page}) => {
+  await page.route(quote, route => route.abort());
+  await openBook(page);
+  await page.getByRole("button",{name:/^47/}).click();
+  for (const name of ["History","Customs","Food","Language","Essentials","Currency"]) {
+    await topic(page,name);
+    const view = page.locator('[data-edition="47"]');
+    await expect(view.locator("h2").first()).toHaveCSS("font-family", /^Inter/);
+    if (name === "Customs") {
+      await expect(view.locator(".book-kicker")).toContainText("01 / 08");
+      expect(await view.locator(".custom-art").evaluate(el => getComputedStyle(el,"::before").content)).toBe("none");
+    }
+    if (name === "Language") await expect(view.locator(".phrase-practice small")).toBeVisible();
+  }
+  await topic(page,"History");
+  await page.getByRole("button",{name:"Original",exact:true}).click();
+  await topic(page,"Essentials");
+  await expect(page.locator(".handbook-view")).not.toHaveAttribute("data-edition");
 });

@@ -30,6 +30,14 @@ let selected = "";
 try { selected = localStorage.getItem(storageKey) || ""; } catch { /* Session only */ }
 
 export function mountEditions(panel) {
+  // Only Fog & Fern extends beyond the three illustrated topics.
+  if (["Language", "Essentials", "Currency"].includes(panel.dataset.topic)) {
+    if (selected === "47") {
+      loadStyles();
+      panel.dataset.edition = selected;
+    }
+    return;
+  }
   const bar = document.createElement("div");
   bar.className = "edition-picker";
   bar.setAttribute("role", "group");

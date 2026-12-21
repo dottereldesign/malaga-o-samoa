@@ -28,7 +28,7 @@ function customPage(index) {
   const item = isMat ? notes.find(n => n.year === 2019) : note(image);
   const title = isMat ? "The fine mat" : item.title;
   return `<article class="custom-story" data-art="${image}">
-    <div class="custom-art" data-number="${count(index + 1)} / ${count(customs.length)}">${art(image)}</div>
+    <div class="custom-art">${art(image)}</div>
     <div class="custom-copy">
       <div class="book-kicker"><span>Customs</span> ${count(index + 1)} / ${count(customs.length)}</div>
       <h2>${title}</h2>

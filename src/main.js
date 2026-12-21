@@ -566,7 +566,7 @@ function renderPage() {
     return;
   }
   page.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${section}"></section>`);
-  if (section === "Customs" || section === "Food") mountEditions(page.lastElementChild);
+  mountEditions(page.lastElementChild);
   closePage = showHandbook(page.lastElementChild, section, name => {
     if (name) {
       applyFilter(name);
