@@ -5,7 +5,7 @@ import "./settings.css";
 import { t } from "./i18n.js";
 import { showSaved } from "./saved-list.js";
 import { readSaved, changeSaved } from "./saved-store.js";
-import { selectDish, showHandbook } from "./handbook.js";
+import { selectDish, showHandbook, enableTopicSwipes } from "./handbook.js";
 import { directionsUrl, islandAtLongitude, membershipFeatures, normalizeSearch } from "./guide-rules.js";
 import { rentals, transport, tripSources } from "./trip-directory.js";
 import { personalTools, showTripTool } from "./trip-tools.js";
@@ -105,6 +105,7 @@ const travelAgents = [
 let agent = "";
 const sections = ["History", "Customs", "Food", "Language", "Essentials", "Currency"];
 let section = "History";
+enableTopicSwipes(page);
 let closePage;
 let activity = "";
 const tours = new Set(["apia", "vailima", "vaea", "saleaula", "tosua", "alofaaga"]);

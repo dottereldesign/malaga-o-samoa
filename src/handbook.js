@@ -207,14 +207,9 @@ function food(panel, navigation) {
     if (row && !panel.dataset.dish) change(row.dataset.food);
     else if (e.target.closest(".dish-back") && panel.dataset.dish) change();
   };
-  swipe(panel, (step, row) => {
-    if (step === 1 && row && !panel.dataset.dish) change(row.dataset.food);
-    if (step === -1 && panel.dataset.dish) change();
-  });
   return () => photos.disconnect();
 }
 
-// Keep the controls mounted and only draw the neighbouring page during a drag.
 function stories(panel) {
   panel.innerHTML = `<div class="chapter-book">
     <div class="chapter-stage"><div class="chapter" aria-live="polite" aria-atomic="true"></div></div>
@@ -225,120 +220,74 @@ function stories(panel) {
   const book = panel.firstElementChild, stage = book.firstElementChild, chapter = stage.firstElementChild;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const bars = book.querySelectorAll(".chapter-progress i");
-  let index = 0, drag, preview;
-  const wrap = i => (i + customs.length) % customs.length;
-  function update() {
+
+  let index = 0;
+  function draw() {
+    chapter.innerHTML = customPage(index);
     bars.forEach((bar, i) => bar.classList.toggle("read", i <= index));
   }
-  function clearPreview() {
-    preview?.remove();
-    preview = null;
-    chapter.style.transform = "";
-  }
-  const timing = {duration:380, easing:"cubic-bezier(.22,.75,.22,1)"};
-  const translation = fraction => `translateX(${fraction*100}%)`;
-  function slideOut(node, from, to) {
-    node.animate([{transform:translation(from)}, {transform:translation(to)}], timing).onfinish = () => node.remove();
-  }
-  function turn(step, fraction = 0) {
-    const incoming = preview;
-    preview = null;
-    chapter.style.transform = "";
-    chapter.getAnimations().forEach(a => a.cancel());
-    const moving = !reduced.matches && (step || fraction);
-    if (step) {
-      if (moving) {
-        const old = chapter.firstElementChild;
-        old.classList.add("chapter-away");
-        old.inert = true;
-        stage.append(old);
-        slideOut(old, fraction, -step);
-      }
-      index = wrap(index + step);
-      if (incoming && incoming.dataset.art === customs[index][0]) {
-        incoming.classList.remove("chapter-away");
-        incoming.inert = false;
-        incoming.style.transform = "";
-        chapter.replaceChildren(incoming);
-      } else {
-        incoming?.remove();
-        chapter.innerHTML = customPage(index);
-      }
-      panel.parentElement.scrollTop = 0;
-      update();
-    }
-    if (!step && incoming) {
-      const side = Math.sign(-fraction);
-      slideOut(incoming, side + fraction, side);
-    }
-    if (moving) chapter.animate([{transform:translation(step + fraction)}, {transform:"none"}], timing);
-  }
-  chapter.innerHTML = customPage(0);
-  update();
-  for (const button of book.querySelectorAll("[data-turn]")) button.onclick = () => turn(Number(button.dataset.turn));
-  book.onpointerdown = e => {
-    if (drag || !e.isPrimary || e.button !== 0 || e.target.closest("button,a")) return;
-    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, width:book.clientWidth, offset:0};
-  };
-  book.onpointermove = e => {
-    if (drag?.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.locked) {
-      if (Math.max(Math.abs(dx),Math.abs(dy)) < 9) return;
-      if (Math.abs(dx) < Math.abs(dy)*1.25) { drag = null; return; }
-      drag.locked = true;
-      if (e.isTrusted) book.setPointerCapture(e.pointerId);
-    }
+  draw();
+  book.onclick = e => {
+    if (e.target.closest("a")) return;
+    const step = Number(e.target.closest("[data-turn]")?.dataset.turn || 1);
+    const old = chapter.firstElementChild;
+    index = (index + step + customs.length) % customs.length;
+    draw();
+    panel.parentElement.scrollTop = 0;
     if (reduced.matches) return;
-    const step = dx < 0 ? 1 : -1;
-    if (drag.step !== step) {
-      clearPreview();
-      stage.insertAdjacentHTML("beforeend",customPage(wrap(index+step)));
-      preview = stage.lastElementChild;
-      preview.classList.add("chapter-away");
-      preview.inert = true;
-      drag.step = step;
-    }
-    drag.offset = Math.max(-1,Math.min(1,dx/drag.width));
-    chapter.style.transform = translation(drag.offset);
-    preview.style.transform = translation(step + drag.offset);
+    chapter.getAnimations().forEach(a => a.cancel());
+    old.classList.add("chapter-away");
+    old.inert = true;
+    stage.append(old);
+    const timing = {duration:380, easing:"cubic-bezier(.22,.75,.22,1)"};
+    const shift = n => ({transform:"translateX(" + n*100 + "%)"});
+    old.animate([shift(0), shift(-step)], timing).onfinish = () => old.remove();
+    chapter.animate([shift(step), shift(0)], timing);
   };
-  function finish(e) {
-    if (drag?.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    const advance = e.type === "pointerup" && Math.abs(dx) >= Math.min(54,drag.width*.15) && (drag.locked || Math.abs(dx)>Math.abs(dy)*1.25);
-    const offset = drag.offset;
-    drag = null;
-    if (advance || offset) turn(advance ? (dx < 0 ? 1 : -1) : 0,offset);
-    else clearPreview();
-  }
-  book.onpointerup = book.onpointercancel = finish;
-  book.onlostpointercapture = e => { if (e.target === book) finish(e); };
 }
 
-// Leave vertical scrolling, zoom and text selection to the browser.
-function swipe(surface, turn) {
-  let start;
-  surface.onpointerdown = e => {
-    start = e.isPrimary && e.pointerType !== "mouse" && !e.target.closest("button:not([data-food]), a, select, input")
-      ? {x:e.clientX, y:e.clientY, id:e.pointerId, time:e.timeStamp, row:e.target.closest("[data-food]")} : null;
-  };
-  surface.onpointercancel = () => { start = null; };
-  surface.onpointerup = e => {
-    if (start?.id !== e.pointerId) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    const {row, time} = start;
+// Use the same navigation path as a topic tap, including scroll and focus reset.
+export function enableTopicSwipes(page) {
+  let start, suppressClick, pendingTap;
+  page.addEventListener("pointerdown", e => {
     start = null;
-    // After a fast swipe some touch browsers consume the next click to stop inertia.
-    // Let the native click run first, then handle an otherwise missed stationary tap.
-    if (row && Math.hypot(dx, dy) < 8 && e.timeStamp - time < 450) {
+    pendingTap = null;
+    suppressClick = false;
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("input,textarea,a")) return;
+    const surface = e.target.closest(".handbook-view,.history-timeline,.guide-sections");
+    if (!surface || (surface.matches(".guide-sections") && surface.scrollWidth > surface.clientWidth)) return;
+    const tap = e.target.closest("[data-food],[data-turn],.chapter-book");
+    start = {surface, x:e.clientX, y:e.clientY, id:e.pointerId, time:e.timeStamp, tap};
+  });
+  page.addEventListener("pointercancel", () => { start = null; });
+  page.addEventListener("pointerup", e => {
+    if (start?.id !== e.pointerId) return;
+    const {surface, x, y, time, tap} = start;
+    start = null;
+    if (!surface.isConnected) return;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    suppressClick = Math.hypot(dx, dy) > 12;
+    if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) {
+      const active = page.querySelector('[data-section][aria-pressed="true"]');
+      (dx < 0 ? active.nextElementSibling : active.previousElementSibling)?.click();
+    } else if (tap && e.pointerType !== "mouse" && !suppressClick && e.timeStamp - time < 450) {
+      // A tap that stops momentum scrolling can arrive without a native click.
+      pendingTap = e;
       requestAnimationFrame(() => {
-        if (row.isConnected && !row.closest("[inert]")) row.click();
+        if (pendingTap !== e || !tap.isConnected || tap.closest("[inert]")) return;
+        suppressClick = true;
+        tap.click();
       });
-    } else if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6)) {
-      turn(dx < 0 ? 1 : -1, row);
     }
-  };
+  });
+  // A drag can still produce a click, including at either end of the topic list.
+  page.addEventListener("click", e => {
+    pendingTap = null;
+    if (suppressClick && e.detail) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 }
 
 function essentials(panel, openMap) {

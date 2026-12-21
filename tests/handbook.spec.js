@@ -24,28 +24,45 @@ async function swipe(element, dx, dy = 0) {
   }
 }
 
-test("Customs follows a horizontal drag and settles with the full note visible", async ({page}) => {
+test("Customs advances on tap and keeps both arrow controls", async ({page}) => {
   await openBook(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
   await topic(page,"Customs");
   const chapter = page.locator(".chapter");
   const slide = chapter.locator("article");
-  const title = await chapter.locator("h2").boundingBox();
-  const x = title.x + title.width * .7, y = title.y + title.height / 2;
-  await page.mouse.move(x,y);
-  await page.mouse.down();
-  await page.mouse.move(x-95,y,{steps:5});
-  expect((await chapter.boundingBox()).x).toBeLessThan(-70);
-  await page.mouse.up();
+  await chapter.locator("h2").click();
   await expect(slide).toHaveAttribute("data-art","mat");
   await expect(page.locator(".chapter-away")).toHaveCount(0);
   await expect(chapter.locator("details")).toHaveCount(0);
   await expect(chapter.locator("p")).toBeVisible();
-  await swipe(chapter, 100);
+  await page.locator('[data-turn="-1"]').click();
   await expect(slide).toHaveAttribute("data-art","evening");
   await expect(page.locator(".chapter-away")).toHaveCount(0);
   await swipe(chapter, -18);
   await expect(slide).toHaveAttribute("data-art","evening");
+  await swipe(chapter, 0);
+  await expect(slide).toHaveAttribute("data-art","mat");
+});
+
+test("horizontal swipes change topics across the Handbook, including food details", async ({page}) => {
+  await openBook(page);
+  const active = page.locator('.guide-sections [aria-pressed="true"]');
+  const surface = page.locator(".history-timeline,.handbook-view");
+  await swipe(surface,100);
+  await expect(active).toHaveText("History");
+  for (const name of ["Customs","Food","Language","Essentials","Currency"]) {
+    const target = name === "Language" ? page.locator("[data-food=oka]") :
+      name === "Essentials" ? page.locator(".phrase-set select") : surface;
+    await swipe(target,-100);
+    await expect(active).toHaveText(name);
+  }
+  await swipe(surface,-100);
+  await expect(active).toHaveText("Currency");
+  for (const name of ["Essentials","Language","Food","Customs","History"]) {
+    if (name === "Customs") await page.locator("[data-food=oka]").click();
+    await swipe(name === "Customs" ? page.locator(".dish-story") : surface,100);
+    await expect(active).toHaveText(name);
+  }
 });
 
 test("illustrated chapters, ingredient labels and practice cards work offline", async ({page,context,browserName}) => {
@@ -70,26 +87,26 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await checkArt("evening");
   await swipe(chapter, -55, 110);
   await checkArt("evening");
-  await swipe(chapter, -100);
+  await chapter.locator("h2").click();
   await checkArt("mat");
   await expect(chapter.locator("p")).toContainText("UNESCO");
   await page.getByRole("button",{name:"Next page"}).click();
   await checkArt("village");
-  await swipe(chapter, -100);
+  await chapter.locator("h2").click();
   await checkArt("coast");
   for (const [name,tip] of [["sunday","church"],["photos","portrait"],["beach","swimwear"],["tipping","tālā"]]) {
-    await swipe(chapter, -100);
+    await chapter.locator("h2").click();
     await expect(chapter.locator("article")).toHaveAttribute("data-art", name);
     await checkArt(name);
     await expect(chapter.locator("p")).toContainText(tip);
   }
-  await swipe(chapter,-100);
+  await chapter.locator("h2").click();
   await checkArt("evening");
   for (const name of ["tipping","beach","photos","sunday","coast"]) {
-    await swipe(chapter,100);
+    await page.locator('[data-turn="-1"]').click();
     await expect(chapter.locator("article")).toHaveAttribute("data-art",name);
   }
-  await swipe(chapter, 100);
+  await page.locator('[data-turn="-1"]').click();
   await checkArt("village");
   await topic(page,"Food");
   const dish = page.locator(".dish-story");
@@ -102,10 +119,10 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await list.locator("[data-food=oka]").scrollIntoViewIfNeeded();
   await swipe(list.locator("[data-food=oka]"), -65, 120);
   await expect(dish).toBeHidden();
-  await swipe(list.locator("[data-food=oka]"), -100);
+  await list.locator("[data-food=oka]").click();
   await expect(dish).toBeVisible();
   await expect(page.locator(".food-label")).toHaveText(["Tuna","Lime","Coconut cream"]);
-  await swipe(dish, 100);
+  await dish.locator(".dish-back").click();
   await expect(list).toBeVisible();
   for (const name of ["oka","palusami","puaa","niu"]) {
     const row = list.locator("[data-food="+name+"]");
@@ -130,7 +147,7 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await expect(dish.locator("h2")).toHaveText("Vaisalo");
   await expect(dish.locator("img")).toBeVisible();
   await expect(dish.locator("p")).toContainText("porridge");
-  await swipe(dish,100);
+  await dish.locator(".dish-back").click();
   await expect.poll(scroll).toBe(offset);
   await topic(page,"Language");
   await checkArt("wave");

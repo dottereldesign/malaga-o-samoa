@@ -47,6 +47,7 @@
   box-shadow: inset 0 -3px;
   font-weight: 800;
 }
+.history-timeline, .handbook-view { touch-action: pan-y pinch-zoom; }
 .handbook-view {
   flex: 1 0 auto;
   --gutter: clamp(16px, 5.5cqw, 26px);
@@ -79,10 +80,9 @@
   flex-direction: column;
   min-height: var(--chapter-height);
   overflow: clip;
-  touch-action: pan-y pinch-zoom;
 }
 .chapter-stage, .chapter { display: flex; flex: 1 0 auto; flex-direction: column; }
-.chapter-stage { position: relative; overflow: clip; user-select: none; }
+.chapter-stage { cursor: pointer; position: relative; overflow: clip; user-select: none; }
 .chapter-stage .chapter-away { position: absolute; inset: 0; }
 
 .chapter-foot {
@@ -184,7 +184,6 @@
   --display: Coiny, var(--book-font);
   position: relative;
   overflow: clip;
-  touch-action: pan-y pinch-zoom;
   background: var(--cream);
   color: var(--plum);
 }
