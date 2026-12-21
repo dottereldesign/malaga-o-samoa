@@ -217,13 +217,27 @@
 [data-edition="47"] .chapter-book { background:var(--paper); }
 /* Extend the mist beneath the heading. Anchor the church to the copy,
    so shorter screens crop sky instead of flattening the building. */
-[data-edition="47"] [data-art="evening"] .custom-art { overflow:visible; }
-[data-edition="47"] [data-art="evening"] .custom-art img { display:none; }
+[data-edition="47"] .custom-art { overflow:visible; mask-image:none; }
+[data-edition="47"] .custom-art img { display:none; }
 [data-edition="47"] [data-art="evening"] .custom-art::after {
   bottom: -34cqw;
   background-size: cover;
   background-position: center clamp(-36cqw, calc(100% + 77cqw), 0px);
   mask-image: linear-gradient(black calc(100% - 43cqw), transparent calc(100% - 6cqw));
+}
+[data-edition="47"] [data-art="mat"] { --scene:url("./47-customs-mat.webp"); }
+[data-edition="47"] [data-art="village"] { --scene:url("./47-customs-village.webp"); --focus:78%; }
+[data-edition="47"] [data-art="coast"] { --scene:url("./47-customs-coast.webp"); }
+[data-edition="47"] [data-art="sunday"] { --scene:url("./47-customs-sunday.webp"); }
+[data-edition="47"] [data-art="photos"] { --scene:url("./47-customs-photos.webp"); --focus:82%; }
+[data-edition="47"] [data-art="beach"] { --scene:url("./47-customs-beach.webp"); }
+[data-edition="47"] [data-art="tipping"] { --scene:url("./47-customs-tipping.webp"); --focus:38%; }
+[data-edition="47"] .custom-story:not([data-art="evening"]) .custom-art::after {
+  content:"";
+  position:absolute;
+  inset:0 0 -13cqw;
+  background:var(--scene) center var(--focus,50%)/cover no-repeat;
+  mask-image:linear-gradient(black calc(100% - 29cqw), transparent 100%);
 }
 [data-edition="47"] .custom-copy { position:relative; }
 [data-edition="47"] .custom-copy .book-kicker { text-shadow:0 0 5px #fff; }
