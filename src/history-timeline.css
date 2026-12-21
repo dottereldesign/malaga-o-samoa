@@ -12,11 +12,10 @@
 .history-timeline { container-type: inline-size; min-width: 0; flex: none; }
 .history-events { list-style: none; padding: 0; margin: 0; }
 .history-event {
-  padding: 5cqi 6.6cqi;
+  padding: 8cqi 6.6cqi;
   background: var(--panel);
   overflow-wrap: anywhere;
 }
-.history-event:first-child { padding-top: 0; }
 .history-event[data-year="-200"] { --panel: #d9edfc; --accent: #164579; }
 .history-event[data-year="1100"] { --panel: #fff0c9; --accent: #70430d; }
 .history-event[data-year="1200"] { --panel: #c8ecee; --accent: #004e5f; }
