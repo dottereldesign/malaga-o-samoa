@@ -29,6 +29,8 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   // The current picker uses language-flags/circle-flags. Leave the legacy
   // rectangular flag pack available on demand only.
   if (file.startsWith("assets/languages/")) continue;
+  // The live logo uses character/master.svg. Keep the unused raster out of the offline pack.
+  if (file === "assets/sunglasses-portrait.webp") continue;
   let group = "core";
   if (file.startsWith("assets/radio/")) group = "radio";
   else if (file.startsWith("assets/atmosphere/")) group = "atmosphere";

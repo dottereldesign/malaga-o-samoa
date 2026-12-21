@@ -95,7 +95,12 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await topic(page,"Food");
   const dish = page.locator(".dish-story");
   const list = page.locator(".food-list");
-  await expect(list.locator("button")).toHaveCount(4);
+  const rows = list.locator("button");
+  await expect(rows).toHaveCount(29);
+  await expect(rows.first()).toHaveCSS("border-top-width","0px");
+  await expect(rows.nth(1)).toHaveCSS("border-top-width","1px");
+  await expect(rows.last()).toHaveCSS("border-bottom-width","0px");
+  await expect(list.locator(".food-placeholder")).toHaveCount(25);
   await swipe(list.locator("[data-food=oka]"), -65, 120);
   await expect(dish).toBeHidden();
   await swipe(list.locator("[data-food=oka]"), -100);
@@ -119,6 +124,16 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
     else await dish.locator(".dish-back").click();
     await expect(list).toBeVisible();
   }
+  await rows.last().scrollIntoViewIfNeeded();
+  const scroll = () => page.locator("#page").evaluate(el => el.scrollTop);
+  const offset = await scroll();
+  expect(offset).toBeGreaterThan(0);
+  await rows.last().click();
+  await expect(dish.locator("h2")).toHaveText("Koko Samoa");
+  await expect(dish.locator(".food-placeholder")).toBeVisible();
+  await expect(dish.locator("p")).toContainText("cacao");
+  await swipe(dish,100);
+  await expect.poll(scroll).toBe(offset);
   await topic(page,"Language");
   await checkArt("wave");
   const card = page.locator(".phrase-practice");
@@ -140,6 +155,25 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await topic(page,"Currency");
   await page.locator(".fx-wallet").click();
   await checkArt("basket");
+});
+
+test("new Food entries open with a red circle and return to the selected row",async ({page}) => {
+  await page.setViewportSize({width:320,height:640});
+  await openBook(page);
+  await topic(page,"Food");
+  const rows = page.locator(".food-list button:has(.food-placeholder)");
+  const story = page.locator(".dish-story");
+  await expect(rows).toHaveCount(25);
+  for (const row of await rows.all()) {
+    const title = await row.locator("strong").textContent();
+    await row.click();
+    await expect(story.locator("h2")).toHaveText(title);
+    await expect(story.locator("p")).not.toBeEmpty();
+    await expect(story.locator(".food-placeholder")).toHaveCSS("background-color","rgb(206, 17, 38)");
+    await expect(story.locator("img")).toHaveCount(0);
+    await story.locator(".dish-back").click();
+    await expect(row).toBeInViewport();
+  }
 });
 
 test("Quick help offers emergency instructions and opens the selected service map or travel guide", async ({page}) => {

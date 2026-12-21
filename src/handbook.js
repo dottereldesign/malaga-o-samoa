@@ -36,11 +36,41 @@ function customPage(index) {
   </article>`;
 }
 
+const illustrated = new Set(["oka","palusami","umu","niu"]);
+const englishTitles = new Set(["umu","puaa","german-buns","taro-chips","banana-chips"]);
+const dishArt = id => illustrated.has(id) ? art(id) : '<span class="food-placeholder" aria-hidden="true"></span>';
+const dishLanguage = id => englishTitles.has(id) ? "" : ' lang="sm" translate="no"';
+
 const dishes = [
   ["oka", "Oka", "Fresh fish, lime and coconut cream, served chilled."],
   ["palusami", "Palusami", "Tender taro leaves wrapped around coconut cream."],
   ["umu", "Inside the umu", "Hot stones and broad leaves turn an outdoor oven into a feast."],
   ["niu", "Niu", "Drink the cool water, then scoop out the soft flesh."],
+  ["sapasui", "Sapasui", "Glass noodles tossed with meat, vegetables, ginger and soy sauce."],
+  ["faiai-fee", "Faiʻai feʻe", "Octopus simmered in coconut cream, sometimes served in a coconut shell."],
+  ["faiai-elegi", "Faiʻai elegi", "Fish in coconut cream with onion. Try scooping it up with taro."],
+  ["puaa", "Umu pork", "Pork roasted over hot stones in the umu."],
+  ["keke-puaa", "Keke puaʻa", "A soft steamed bun filled with savoury pork and soy sauce."],
+  ["faalifu-talo", "Faʻalifu talo", "Tender pieces of taro in a rich coconut sauce."],
+  ["faalifu-fai", "Faʻalifu faʻi", "Green bananas cooked in coconut cream as a savoury side."],
+  ["ulu", "ʻUlu", "Breadfruit, baked until tender or fried in crisp slices."],
+  ["palolo", "Palolo", "A seasonal reef worm delicacy gathered in October or November. Try it fried with eggs."],
+  ["koko-alaisa", "Koko alaisa", "A breakfast bowl of rice cooked with Samoan cocoa and coconut milk."],
+  ["supo-esi", "Supo esi", "Sweet papaya soup with coconut milk, often served at breakfast."],
+  ["sua-fai", "Sua faʻi", "Ripe bananas give this thick soup of sago and coconut milk its sweetness."],
+  ["vaisalo", "Vaisalo", "A sweet, chilled porridge made with young coconut."],
+  ["panikeke", "Panikeke", "Round fried pancakes with a golden crust and a fluffy centre."],
+  ["pani-popo", "Pani popo", "Soft bread rolls baked in a pool of sweet coconut sauce."],
+  ["faapapa", "Faʻapāpā", "Dense coconut bread with grated coconut in the dough."],
+  ["faausi", "Faʻausi", "Pieces of coconut bread coated in a glossy coconut caramel."],
+  ["paifala", "Paifala", "A half-moon pastry filled with sweet pineapple."],
+  ["masi-popo", "Masi popo", "Crisp coconut biscuits, often sold by the bag."],
+  ["keke-saiga", "Keke saiga", "Firm, flower-shaped biscuits made from two different doughs."],
+  ["german-buns", "German buns", "Soft buns with a filling of sweet caramelised coconut."],
+  ["siamu-popo", "Siamu popo", "A thick coconut jam to spread on bread."],
+  ["taro-chips", "Taro chips", "Thin slices of taro fried crisp and sprinkled with salt."],
+  ["banana-chips", "Banana chips", "Crunchy slices of fried banana with a touch of salt."],
+  ["koko-samoa", "Koko Samoa", "A hot cocoa drink made from roasted and ground Samoan cacao beans."],
 ];
 
 function ingredients(image) {
@@ -56,9 +86,11 @@ function ingredients(image) {
 
 function dishPage(image) {
   const [, title, description] = dishes.find(([id]) => id === image);
-  const heading = `<h2 lang="sm" translate="no">${title}</h2>`;
+  const heading = `<h2${dishLanguage(image)}>${title}</h2>`;
   let content;
-  if (image === "umu") {
+  if (!illustrated.has(image)) {
+    content = `<div class="dish-heading">${heading}</div>${dishArt(image)}<p>${description}</p>`;
+  } else if (image === "umu") {
     content = `<h2>${title}</h2>${art(image)}<p>${description}</p>`;
   } else if (image === "niu") {
     content = `<div class="dish-heading">${heading}</div>${art(image)}
@@ -85,16 +117,22 @@ export function selectDish(panel, image) {
   }
   if (image) panel.dataset.dish = image;
   else delete panel.dataset.dish;
+  const page = panel.parentElement;
+  if (image && !previous) {
+    list.dataset.scroll = page.scrollTop;
+    // Keep the outgoing page aligned with the viewport during both slide directions.
+    panel.style.setProperty("--list-scroll", `${page.scrollTop}px`);
+  }
   list.inert = !!image;
   detail.inert = !image;
-  panel.parentElement.scrollTop = 0;
+  page.scrollTop = image ? 0 : Number(list.dataset.scroll || 0);
   const target = image ? detail.firstElementChild : list.querySelector(`[data-food="${previous}"]`);
   target?.focus({preventScroll:true});
 }
 
 function food(panel, navigation) {
   panel.innerHTML = `<div class="food-frame"><div class="food-list">${dishes.map(([id,title]) =>
-    `<button data-food="${id}">${art(id)}<strong${id === "umu" ? "" : ' lang="sm" translate="no"'}>${title}</strong>
+    `<button data-food="${id}">${dishArt(id)}<strong${dishLanguage(id)}>${title}</strong>
       ${id === "niu" ? "<small>Young coconut</small>" : ""}${icon("next",26)}</button>`
   ).join("")}</div><article class="dish-story" inert></article></div>`;
   function change(id) {
