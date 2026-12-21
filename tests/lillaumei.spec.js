@@ -207,6 +207,33 @@ test("a full device uses tab storage across reloads without replacing its last g
   expect(await read(page)).toEqual(old);
 });
 
+test("the lagoon and controls fit without scrolling between game modes",async ({page})=>{
+  await start(page);
+  const fits = async (checkLagoon=true) => {
+    for(const [width,height] of [[320,568],[375,667],[390,740],[390,844],[480,800],[568,320],[844,390]]) {
+      await page.setViewportSize({width,height});
+      const geometry=await page.locator("#page").evaluate(root=>{
+        const lagoon=root.querySelector(".pet-window");
+        return [root.scrollHeight-root.clientHeight,lagoon.offsetWidth];
+      });
+      expect(geometry[0],width+"x"+height).toBe(0);
+      if (width===390 && checkLagoon) expect(geometry[1]).toBeGreaterThanOrEqual(354);
+    }
+    await page.setViewportSize({width:390,height:844});
+  };
+  await fits();
+  await act(page,"hatch");
+  await fits();
+  await act(page,"help");
+  await fits(false);
+  await page.locator("#pet-guide button").tap();
+  await act(page,"play");
+  await fits();
+  await page.locator(".pet-pairs button").tap();
+  await act(page,"nap");
+  await fits();
+});
+
 test("small screens and offline languages keep pet controls readable and reachable",async ({page})=>{
   await page.setViewportSize({width:320,height:568});
   for(const code of ["en","sm","de","ja"]) {
