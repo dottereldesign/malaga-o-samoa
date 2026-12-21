@@ -216,11 +216,19 @@ test("Handbook topics stay directly above the main navigation while scrolling", 
   await page.setViewportSize({width:320,height:640});
   await openBook(page);
   const tabs = page.locator(".guide-sections");
+  let positions;
   for (const name of ["History","Customs","Food","Language","Essentials","Currency"]) {
     await topic(page,name);
     await page.evaluate(() => document.fonts.ready);
     await page.locator("#page").evaluate(el => el.scrollTop = el.scrollHeight / 2);
     const strip = await tabs.boundingBox();
+    const bounds = await tabs.locator("button").evaluateAll(buttons => buttons.map(button => {
+      const {x, width} = button.getBoundingClientRect();
+      return [x, width];
+    }));
+    positions ??= bounds;
+    expect(bounds).toEqual(positions);
+    expect(strip.width).toBe(320);
     await expect(tabs).toHaveCSS("background-color", "rgb(32, 34, 38)");
     await expect(tabs).toHaveCSS("color", "rgb(255, 246, 225)");
     await expect(tabs.locator('[aria-pressed="true"]')).toHaveCSS("box-shadow", /rgb\(255, 246, 225\).*inset/);

@@ -4,6 +4,8 @@
   --book-bg: #fffaf5;
   --book-ink: #241f0a;
   overflow-x: hidden;
+  /* Keep the full width on both short and vertically scrolling topics. */
+  scrollbar-width: none;
   container-type: size;
   container-name: handbook;
   padding: 0;
@@ -12,6 +14,7 @@
   background: var(--book-bg);
   color: var(--book-ink);
 }
+#page:has(> .guide-sections)::-webkit-scrollbar { display: none; }
 :is(#page,.topic-preview):has(> .history-timeline) { --book-bg: var(--panel); --book-ink: #0e211f; }
 :is(#page,.topic-preview):has(> [data-topic="Customs"]) { --book-bg: #202226; --book-ink: #fff6e1; }
 :is(#page,.topic-preview):has(> [data-topic="Language"]) { --book-bg: #020550; --book-ink: white; }
@@ -58,7 +61,8 @@
 }
 #page > .guide-sections [aria-pressed="true"] {
   box-shadow: inset 0 -3px;
-  font-weight: 800;
+  /* Emphasise the active label without changing its measured width. */
+  -webkit-text-stroke: .045em currentColor;
 }
 .history-timeline, .handbook-view { touch-action: pan-y pinch-zoom; }
 .handbook-view {
