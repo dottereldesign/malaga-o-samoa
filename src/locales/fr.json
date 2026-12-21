@@ -457,7 +457,6 @@
   "Remove from saved places": "Supprimer des lieux enregistrés",
   "Reorder {0}": "Réorganiser {0}",
   "Replace photo (optional)": "Remplacer la photo (facultatif)",
-  "Replay welcome animation": "Rejouer l'animation de bienvenue",
   "Saleaula Lava Field": "Champ de lave de Saleaula",
   "Salelologa Market": "Marché de Salelologa",
   "Salelologa Wharf": "Quai de Salelologa",
@@ -731,8 +730,6 @@
   "Next island switch style": "Style suivant du sélecteur d’île",
   "Preview Apia": "Aperçu d’Apia",
   "Apia preview": "Aperçu d’Apia",
-  "Tap here to return to the Apia preview.": "Touchez ici pour revenir à l’aperçu d’Apia.",
-  "Choose Preview Apia to continue.": "Sélectionnez Aperçu d’Apia pour continuer.",
   "Open guide": "Ouvrir le guide",
   "Design previews": "Aperçus du design",
   "Show the character sheet and controls for styles, sounds and map effects.": "Afficher les personnages et les réglages de style, de son et des effets de carte.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Trouve toutes les paires pour gagner deux étoiles.",
   "Stars in {0}": "Étoiles dans {0}",
   "Heart": "Cœur",
-  "Flower": "Fleur"
+  "Flower": "Fleur",
+  "Replay onboarding": "Revoir la visite guidée",
+  "Go to map": "Aller à la carte",
+  "Enable Location": "Activer la localisation",
+  "Tap Enable Location to continue.": "Appuyez sur « Activer la localisation » pour continuer.",
+  "Tap here to return to your location.": "Appuyez ici pour revenir à votre position."
 }

@@ -696,6 +696,11 @@ function openSettings(mapCredits = false) {
   if (mapCredits) groups[0].querySelector("summary").focus();
   else settingsBack.focus({preventScroll:true});
 }
+$("#map-home").onclick = () => {
+  if ($("#app").hasAttribute("data-intro")) return;
+  if (tab !== "Map") showTab("Map");
+  $("#map").focus({preventScroll:true});
+};
 $("#settings").innerHTML = icon("settings");
 $("#settings").onclick = () => tab === "Settings" ? navigation.back() : openSettings();
 document.addEventListener("keydown", event => {
@@ -724,6 +729,8 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.tourUpgrade !== undefined) {
+    // WebKit does not focus a tapped button. Give the native dialog a return target.
+    b.focus({preventScroll:true});
     record("membership","open");
     modal(`<h2 data-plan-summary>Upgrade to membership</h2><p><strong>$4.95 / month</strong></p>
       <p>Subscriptions aren’t open yet. You can finish the tour and start exploring with the free guide.</p>

@@ -457,7 +457,6 @@
   "Remove from saved places": "保存した場所から削除する",
   "Reorder {0}": "{0}を並べ替えます",
   "Replace photo (optional)": "写真を置き換える (オプション)",
-  "Replay welcome animation": "ウェルカムアニメーションを再生する",
   "Saleaula Lava Field": "サレアウラ溶岩原",
   "Salelologa Market": "サレロロガ マーケット",
   "Salelologa Wharf": "サレロロガ埠頭",
@@ -731,8 +730,6 @@
   "Next island switch style": "次の島切り替えスタイル",
   "Preview Apia": "アピアをプレビュー",
   "Apia preview": "アピアのプレビュー",
-  "Tap here to return to the Apia preview.": "ここをタップするとアピアの表示に戻ります。",
-  "Choose Preview Apia to continue.": "「アピアをプレビュー」を選んで続けます。",
   "Open guide": "ガイドを開く",
   "Design previews": "デザインのプレビュー",
   "Show the character sheet and controls for styles, sounds and map effects.": "キャラクター一覧とスタイル、サウンド、地図の効果の設定を表示します。",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "すべてのペアをそろえて星を2つ獲得しよう。",
   "Stars in {0}": "次の星まであと{0}",
   "Heart": "ハート",
-  "Flower": "花"
+  "Flower": "花",
+  "Replay onboarding": "使い方をもう一度見る",
+  "Go to map": "地図に戻る",
+  "Enable Location": "位置情報を有効にする",
+  "Tap Enable Location to continue.": "「位置情報を有効にする」をタップして続けます。",
+  "Tap here to return to your location.": "ここをタップすると現在地に戻れます。"
 }

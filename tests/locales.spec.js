@@ -10,7 +10,8 @@ test("each offline language includes the complete place guide and handbook", () 
     "Search filters", "No matching filters", "Health & safety", "More places", "Ferry terminals", "Command centre",
     "Device backup", "Download backup", "Restore backup", "Onboarding sounds",
     "This backup contains {0} saved places and {1} trip entries.",
-    "Open guide", "Design previews", "Preview Apia", "Choose Preview Apia to continue.",
+    "Open guide", "Design previews", "Preview Apia", "Tap Enable Location to continue.",
+    "Replay onboarding", "Go to map", "Enable Location", "Tap here to return to your location.",
     "Update available", "Update", "Later", "Reloads this tab.", "Updating…",
     "Save your changes first.", "Couldn’t update. Try again.",
     ...places.flatMap(place => [place.intro, place.story, place.visit, place.more.story, place.more.visit]),
@@ -41,6 +42,8 @@ test("long translations keep settings, menu text and Upgrade clear of adjacent c
     const next = page.locator("#intro-next");
     await next.click();
     await next.click();
+    const localized = JSON.parse(readFileSync(new URL(`../src/locales/${code}.json`, import.meta.url),"utf8"));
+    await expect(page.locator("#tour-locate")).toHaveAccessibleName(localized["Enable Location"]);
     await page.locator("#tour-locate").click();
     await next.click();
     await next.click();
@@ -60,7 +63,6 @@ test("long translations keep settings, menu text and Upgrade clear of adjacent c
     await page.locator("#menu-button").click();
     await page.locator("#activity-filter").click();
     const filter = page.locator("#place-filters");
-    const localized = JSON.parse(readFileSync(new URL(`../src/locales/${code}.json`, import.meta.url),"utf8"));
     const search = filter.locator("input");
     await expect(search).toHaveAttribute("placeholder", localized["Search filters"]);
     await search.fill(localized["Internet access"]);

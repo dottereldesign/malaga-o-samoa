@@ -457,7 +457,6 @@
   "Remove from saved places": "저장된 장소에서 삭제",
   "Reorder {0}": "{0} 재정렬",
   "Replace photo (optional)": "사진 교체(선택사항)",
-  "Replay welcome animation": "환영 애니메이션 다시 재생",
   "Saleaula Lava Field": "살레아울라 용암지대",
   "Salelologa Market": "살레롤로가 시장",
   "Salelologa Wharf": "살레롤로가 부두",
@@ -731,8 +730,6 @@
   "Next island switch style": "다음 섬 선택 스타일",
   "Preview Apia": "아피아 미리보기",
   "Apia preview": "아피아 미리보기",
-  "Tap here to return to the Apia preview.": "여기를 누르면 아피아 미리보기로 돌아갑니다.",
-  "Choose Preview Apia to continue.": "계속하려면 아피아 미리보기를 선택하세요.",
   "Open guide": "가이드 열기",
   "Design previews": "디자인 미리보기",
   "Show the character sheet and controls for styles, sounds and map effects.": "캐릭터 시트와 스타일, 소리, 지도 효과 설정을 표시합니다.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "모든 짝을 맞춰 별 두 개를 받아요.",
   "Stars in {0}": "다음 별까지 {0}",
   "Heart": "하트",
-  "Flower": "꽃"
+  "Flower": "꽃",
+  "Replay onboarding": "앱 사용법 다시 보기",
+  "Go to map": "지도로 이동",
+  "Enable Location": "위치 활성화",
+  "Tap Enable Location to continue.": "계속하려면 ‘위치 활성화’를 누르세요.",
+  "Tap here to return to your location.": "여기를 누르면 내 위치로 돌아갑니다."
 }

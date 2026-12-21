@@ -93,7 +93,7 @@
       </section>
       <header>
         <div class="mast">
-          <button id="replay-welcome" type="button" aria-label="Replay welcome animation" title="Replay welcome animation">
+          <button id="map-home" type="button" aria-label="Go to map" title="Go to map" aria-controls="explore">
             <img class="header-portrait" src="./assets/character/master.svg" width="56" height="56" alt="" />
           </button>
           <h1><img class="header-wordmark" src="./assets/malaga-wordmark.svg" width="232" height="52" alt="Malaga o Samoa — Journey of Samoa" /></h1>
@@ -191,10 +191,10 @@
                 </div>
                 <div class="map-tip" data-tip="location" hidden>
                   <span class="tip-control" aria-hidden="true" data-map-icon="locate"></span>
-                  <span class="tip-caption" hidden>Tap here to return to the Apia preview.</span>
+                  <span class="tip-caption" hidden>Tap here to return to your location.</span>
                 </div>
               </div>
-              <button class="secondary" id="tour-locate">Preview Apia</button>
+              <button class="secondary" id="tour-locate">Enable Location</button>
               <span role="status" id="tour-position" class="visually-hidden"></span>
             </section>
           </div>
@@ -289,6 +289,9 @@
                 <input id="design-preview" type="checkbox" />
               </label>
               <div data-tone-picker></div>
+              <button id="replay-onboarding" type="button" class="sound-row">
+                <i data-glyph="replay"></i><span>Replay onboarding</span><i data-glyph="chevronRight"></i>
+              </button>
             </div>
             <section data-device-backup></section>
             <button type="button" data-command-centre hidden>

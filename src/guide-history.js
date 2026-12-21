@@ -60,10 +60,17 @@ export function guideHistory({app, menu, dialog, explore, filters, read, restore
     enter(next, here.overlay || closing);
   }
   function changed() {
-    // The menu closes in capture, before a choice opens its destination.
-    // Commit once after the entire click, including the bubbling handlers.
+    // Non-click changes (map popups, Escape and gestures) still need a turn.
     if (timer == null && !restoring && index >= 0) timer = setTimeout(sync, 0);
   }
+  // The menu closes in capture and the destination opens in the document's
+  // bubbling handler. Finish that change at the end of the same click so a
+  // fast browser Back cannot jump over the page that opened the map.
+  window.addEventListener("click", () => {
+    if (timer == null) return;
+    clearTimeout(timer);
+    sync();
+  });
   const observer = new MutationObserver(changed);
   observer.observe(menu, {attributes:true, attributeFilter:["inert"]});
   observer.observe(dialog, {attributes:true, attributeFilter:["open"]});

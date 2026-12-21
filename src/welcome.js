@@ -22,7 +22,7 @@ preview.onchange = () => {
   window.dispatchEvent(new Event("malaga:design-preview"));
 };
 const prepareRadio = setupRadio(document.querySelector(".sou-radio"), settings.querySelector("#radio-enabled"));
-const guideReady = startLoader(prepareRadio);
+const guideReady = startLoader(prepareRadio, settings.querySelector("#replay-onboarding"));
 const characterButton = document.querySelector("#open-character-sheet");
 characterButton.addEventListener("click", async () => {
   try {

@@ -96,7 +96,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   function remind() {
     reminderAnimation?.cancel();
     locate.classList.add("needs-location");
-    byId("tour-position").textContent = "Choose Preview Apia to continue.";
+    byId("tour-position").textContent = "Tap Enable Location to continue.";
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     reminderAnimation = locate.animate({ backgroundColor: ["#fff", "#f9dce0", "#fff"] },
       { duration: 950, easing: "ease-in-out" });
@@ -112,7 +112,6 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
   };
 
   function showStep(index) {
-    if (steps[index] === overview) location.querySelector(".tour-map-camera img").loading = "eager";
     if (steps[index] === location && locationShown) mapTips.play();
     else mapTips.stop();
     step = index;
@@ -207,6 +206,7 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     writePreference("malaga-tour-complete", "yes");
     await motion(byId("atlas"), [{opacity:0},{opacity:1}], 460);
     delete app.dataset.intro;
+    app.querySelector("header").inert = false;
     explore.inert = nav.inert = false;
     nav.querySelector("[aria-current]").focus({preventScroll:true});
   }
@@ -235,6 +235,10 @@ export function setupTour({ nav, icons, tourIcons, assemble, motion, revealTitle
     else advance();
   };
   app.addEventListener("welcome-started", () => {
+    // Decode ahead of the location step, including fast reduced-motion tours.
+    const land = camera.querySelector("img");
+    land.loading = "eager";
+    void land.decode().catch(() => {});
     step = 0;
     updateControlLabels();
     dots.forEach((dot, i) => dot.dataset.current = String(i === 1));

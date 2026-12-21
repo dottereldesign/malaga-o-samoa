@@ -92,6 +92,7 @@ header {
   border-bottom: 1px solid #a9a181;
 }
 .mast {
+  position: relative;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -99,7 +100,7 @@ header {
 }
 .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .header-portrait { width: 56px; height: 56px; flex: none; }
-#replay-welcome { display: grid; place-items: center; flex: none; border-radius: 6px; }
+#map-home { display: grid; place-items: center; flex: none; border-radius: 6px; }
 .mast h1 {
   margin: 0;
   min-width: 0;
@@ -850,8 +851,8 @@ input {
 #app[data-intro] header { border-color: transparent; }
 #app[data-intro] #nav [aria-current]::before { opacity: 0; }
 #app[data-intro] #nav { border-color: transparent; }
-#app[data-intro] .mast { position: relative; }
-#app[data-intro] #replay-welcome::after {
+/* The portrait and wordmark share a single map link after the tour. */
+#app:not([data-intro]) #map-home::after {
   content: "";
   position: absolute;
   inset: 0;

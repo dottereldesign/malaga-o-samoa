@@ -457,7 +457,6 @@
   "Remove from saved places": "Aus gespeicherten Orten entfernen",
   "Reorder {0}": "{0} neu anordnen",
   "Replace photo (optional)": "Foto ersetzen (optional)",
-  "Replay welcome animation": "Begrüßungsanimation noch einmal abspielen",
   "Saleaula Lava Field": "Lavafeld Saleaula",
   "Salelologa Market": "Salelologa-Markt",
   "Salelologa Wharf": "Salelologa Wharf",
@@ -731,8 +730,6 @@
   "Next island switch style": "Nächster Inselschalter",
   "Preview Apia": "Apia-Vorschau",
   "Apia preview": "Apia-Vorschau",
-  "Tap here to return to the Apia preview.": "Hier geht’s zurück zur Apia-Vorschau.",
-  "Choose Preview Apia to continue.": "Wähle die Apia-Vorschau, um fortzufahren.",
   "Open guide": "Reiseführer öffnen",
   "Design previews": "Designvorschau",
   "Show the character sheet and controls for styles, sounds and map effects.": "Figurenübersicht und Einstellungen für Stil, Ton und Karteneffekte anzeigen.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Finde alle Paare und verdiene zwei Sterne.",
   "Stars in {0}": "Sterne in {0}",
   "Heart": "Herz",
-  "Flower": "Blume"
+  "Flower": "Blume",
+  "Replay onboarding": "Einführung wiederholen",
+  "Go to map": "Zur Karte",
+  "Enable Location": "Standort aktivieren",
+  "Tap Enable Location to continue.": "Tippe zum Fortfahren auf „Standort aktivieren“.",
+  "Tap here to return to your location.": "Tippe hier, um zu deinem Standort zurückzukehren."
 }

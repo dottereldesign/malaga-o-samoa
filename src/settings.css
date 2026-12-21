@@ -121,7 +121,8 @@
   text-align: left;
   font: 600 .97rem/1.32 var(--sans);
 }
-.settings-panel .sound-row + .sound-row, .settings-panel [data-tone-picker]:not(:empty) {
+.settings-panel #replay-onboarding { width: 100%; color: inherit; }
+.settings-panel .sound-row + .sound-row, .settings-panel #replay-onboarding, .settings-panel [data-tone-picker]:not(:empty) {
   border-top: 1px solid var(--divider);
 }
 .settings-panel .sound-row > span, .settings-panel [data-command-centre] > span { flex: 1; }

@@ -457,7 +457,6 @@
   "Remove from saved places": "Kauta laivi mai na vanua sa vakabulai.",
   "Reorder {0}": "Vakarautaka tale {0}",
   "Replace photo (optional)": "Vakavoutaka na itaba (vakatulewa)",
-  "Replay welcome animation": "Vakaraitaka tale na iyaloyalo ni kidavaki",
   "Saleaula Lava Field": "Vanua ni Lava ni Saleaula",
   "Salelologa Market": "Makete ni Veivoli",
   "Salelologa Wharf": "Wavu o Salelologa",
@@ -731,8 +730,6 @@
   "Next island switch style": "iVakarau ni digi yanuyanu e tarava",
   "Preview Apia": "Raica na ivakaraitaki e Apia",
   "Apia preview": "iVakaraitaki e Apia",
-  "Tap here to return to the Apia preview.": "Tabaka eke mo lesu ina ivakaraitaki e Apia.",
-  "Choose Preview Apia to continue.": "Digia na ivakaraitaki e Apia mo tomana.",
   "Open guide": "Dolava na idusidusi",
   "Design previews": "iVakaraitaki ni ituvatuva",
   "Show the character sheet and controls for styles, sounds and map effects.": "Vakaraitaka na iyaloyalo kei na ituvatuva ni rairai, rorogo kei na mape.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Veisataka kece na ilala mo rawata e rua na kalokalo.",
   "Stars in {0}": "Kalokalo ni oti na {0}",
   "Heart": "Yalo",
-  "Flower": "Senikau"
+  "Flower": "Senikau",
+  "Replay onboarding": "Raica tale na ivakamacala ni tekivu",
+  "Go to map": "Gole ki na mape",
+  "Enable Location": "Vula na vanua o tiko kina",
+  "Tap Enable Location to continue.": "Tabaka na Vula na vanua o tiko kina mo tomana.",
+  "Tap here to return to your location.": "Tabaka eke mo lesu ki na vanua o tiko kina."
 }

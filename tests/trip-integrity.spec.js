@@ -96,6 +96,28 @@ test("packing drafts survive checkbox, rename, edit, cancel, delete and undo acr
   await expect(other.getByRole("checkbox",{name:"Spare charger"})).toHaveCount(1);
 });
 
+test("an immediate Back from a planner pin does not skip the itinerary",async ({page})=>{
+  await open(page,"Trip Planner");
+  await field(page,"date").fill("2028-01-22");
+  await field(page,"place").selectOption("piula");
+  await submit(page);
+  const stop=page.locator("[data-planner-stop]").first();
+  await expect(stop).toBeVisible();
+  await stop.evaluate(button=>{
+    // Deliberately beat any timers left by the click handler.
+    button.click();
+    history.back();
+  });
+  await expect(stop).toBeVisible();
+  await page.goForward();
+  await expect(page.locator("#card h2")).toBeVisible();
+  await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
+  await page.goBack();
+  await expect(stop).toBeVisible();
+  await edit(page);
+  await expect(page.locator(".trip-editor [data-cancel]")).toBeVisible();
+});
+
 test("planner keeps Saved order, checks repeated visits and restores the date after a map visit", async ({page}) => {
   await open(page,"Trip Planner");
   const stops = page.locator("[data-planner-stop]");
@@ -120,9 +142,12 @@ test("planner keeps Saved order, checks repeated visits and restores the date af
   await expect(stops).toHaveCount(2);
   await expect(date).toHaveValue("2028-01-23");
   await expect(place).toHaveValue("lalomanu");
+  await expect(stops.first()).toBeVisible();
   await page.goForward();
+  await expect(page.locator("#card h2")).toBeVisible();
   await expect(page.locator("#card h2")).toHaveText("Piula Cave Pool");
   await page.goBack();
+  await expect(stops.first()).toBeVisible();
   await expect(stops).toHaveCount(2);
   await expect(date).toHaveValue("2028-01-23");
   await expect(place).toHaveValue("lalomanu");

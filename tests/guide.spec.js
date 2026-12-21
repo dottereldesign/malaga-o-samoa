@@ -356,19 +356,19 @@ test("dragging between islands and choosing a pin preserves the manual camera", 
   await expect(page.locator("#card h2")).toHaveText("Saleaula Lava Field");
 });
 
-test("the header logo restarts onboarding even during a step transition", async ({page}) => {
+test("the header cannot interrupt a tour or its slide transitions", async ({page}) => {
   await page.goto("./");
   await startWelcome(page, false);
   await page.locator("#intro-next").click();
-  const wordmark = await page.locator(".header-wordmark").boundingBox();
-  await page.mouse.click(wordmark.x + wordmark.width / 2, wordmark.y + wordmark.height / 2);
-  await expect(page.locator("#portrait-loader")).toBeVisible();
-  await startWelcome(page, false);
-  await expect(page.locator(".language-trigger")).toBeVisible();
-  await page.locator("#replay-welcome").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#portrait-loader")).toBeVisible();
-  await expect(page.locator("#app")).toHaveAttribute("data-intro","waiting");
+  await expect(page.locator("header")).toHaveJSProperty("inert",true);
+  for(const part of [".header-wordmark","#map-home"]) {
+    const box=await page.locator(part).boundingBox();
+    await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  }
+  await expect(page.locator("#tour-navigation")).toBeVisible();
+  await expect(page.locator("#intro-next")).toBeEnabled();
+  await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveJSProperty("value",3);
 });
 
 test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
@@ -384,7 +384,7 @@ test("fixed mobile shell fits short and wide viewports", async ({ page }) => {
   ]) {
     await page.setViewportSize({ width, height });
     const lettering = await wordmark.boundingBox();
-    const portrait = await page.locator("#replay-welcome").boundingBox();
+    const portrait = await page.locator("#map-home").boundingBox();
     const search = await page.locator("#search").boundingBox();
     expect(lettering.width).toBeGreaterThan(0);
     expect(lettering.x).toBeGreaterThanOrEqual(portrait.x + portrait.width - 1);
@@ -411,7 +411,10 @@ test("Double Gleam carries into the header and the flag waits for Get Started on
   await page.goto("./");
   const headerArt = page.locator(".mast [clip-path] > g");
   for (let play = 0; play < 2; play++) {
-    if (play) await page.getByRole("button", { name: "Replay welcome animation" }).click();
+    if (play) {
+      await page.locator("#settings").click();
+      await page.getByRole("button",{name:"Replay onboarding"}).click();
+    }
     await expect(page.getByRole("button", {name: "Get Started"})).toBeHidden();
     await expect(page.locator("#lens-art .lens-drift path").first()).toHaveAttribute("d", "M45 -12h12L15 126H3ZM62 -12h3L23 126h-3Z");
     expect(await headerArt.innerHTML()).toBe(await page.locator("#lens-art").innerHTML());
@@ -1053,7 +1056,7 @@ test("six-step onboarding docks the icons and opens the demo location in the gui
   await expect(page.locator("#tour-dot")).toBeHidden();
   await next.click();
   await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 4);
-  const locate = page.getByRole("button", {name:"Preview Apia"});
+  const locate = page.getByRole("button", {name:"Enable Location"});
   await expect(locate).toBeFocused();
   await expect(locate).toHaveCSS("border-top-color", "rgb(206, 17, 38)");
   await expect(page.getByLabel("Reminder style")).toHaveCount(0);
@@ -1229,7 +1232,7 @@ test("the membership comparison fits short screens and finishes the tour", async
   await startWelcome(page);
   const next = page.locator("#intro-next");
   await next.click();
-  const locate = page.getByRole("button", {name:"Preview Apia"});
+  const locate = page.getByRole("button", {name:"Enable Location"});
   await locate.scrollIntoViewIfNeeded();
   const beforeLocation = await locate.boundingBox();
   await locate.click();
@@ -1419,7 +1422,7 @@ test("the location preview flies from the island overview to Apia", async ({ pag
   const scale = () => camera.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a);
   await expect(camera).toBeVisible();
   expect(await scale()).toBeLessThan(1.1);
-  await page.getByRole("button", {name:"Preview Apia"}).click();
+  await page.getByRole("button", {name:"Enable Location"}).click();
   await expect.poll(scale, { intervals: [50] }).toBeGreaterThan(1.1);
   expect(await scale()).toBeLessThan(2);
   await expect.poll(scale).toBe(2);

@@ -105,7 +105,7 @@ try {
         await page.locator(["#tour-language","#tour-navigation","#tour-location","#tour-places","#tour-membership"][index]).waitFor();
         if (index === 1) await page.locator('.tour-rows li:last-child[data-reveal="ready"]').waitFor({timeout:60000});
         await snapshot(name);
-        if (index === 2) await button("Preview Apia").click();
+        if (index === 2) await button("Enable Location").click();
         await page.locator("#intro-next").click();
       }
       await button("Filter places").waitFor();

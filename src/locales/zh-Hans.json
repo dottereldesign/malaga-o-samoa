@@ -457,7 +457,6 @@
   "Remove from saved places": "从保存的位置中删除",
   "Reorder {0}": "重新排序{0}",
   "Replace photo (optional)": "替换照片（可选）",
-  "Replay welcome animation": "重播欢迎动画",
   "Saleaula Lava Field": "萨雷奥拉熔岩场",
   "Salelologa Market": "萨洛洛加市场",
   "Salelologa Wharf": "萨莱洛洛加码头",
@@ -731,8 +730,6 @@
   "Next island switch style": "下一个岛屿切换样式",
   "Preview Apia": "预览阿皮亚",
   "Apia preview": "阿皮亚示例",
-  "Tap here to return to the Apia preview.": "点此返回阿皮亚示例。",
-  "Choose Preview Apia to continue.": "请选择“预览阿皮亚”以继续。",
   "Open guide": "打开指南",
   "Design previews": "设计预览",
   "Show the character sheet and controls for styles, sounds and map effects.": "显示角色图集以及样式、音效和地图效果控件。",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "找出所有配对，获得两颗星。",
   "Stars in {0}": "再过 {0} 可获得星星",
   "Heart": "爱心",
-  "Flower": "花朵"
+  "Flower": "花朵",
+  "Replay onboarding": "重新查看使用引导",
+  "Go to map": "返回地图",
+  "Enable Location": "开启定位",
+  "Tap Enable Location to continue.": "点按“开启定位”继续。",
+  "Tap here to return to your location.": "点按此处返回你所在的位置。"
 }

@@ -457,7 +457,6 @@
   "Remove from saved places": "Aveese mai nofoaga sefe",
   "Reorder {0}": "Toe fa'atonu {0}",
   "Replace photo (optional)": "Sui ata (filifiliga)",
-  "Replay welcome animation": "Toe ta'alo le fa'afiafiaga fa'afeiloa'i",
   "Saleaula Lava Field": "Saleaula Lava Field",
   "Salelologa Market": "Maketi i Salelologa",
   "Salelologa Wharf": "Uafu i Salelologa",
@@ -731,8 +730,6 @@
   "Next island switch style": "Sitaili e sosoo ai o le filifiliga o motu",
   "Preview Apia": "Vaai i le faataʻitaʻiga i Apia",
   "Apia preview": "Faataʻitaʻiga i Apia",
-  "Tap here to return to the Apia preview.": "Oomi i inei e toe foʻi i le faataʻitaʻiga i Apia.",
-  "Choose Preview Apia to continue.": "Filifili le faataʻitaʻiga i Apia e faaauau ai.",
   "Open guide": "Tatala le taʻiala",
   "Design previews": "Faataʻitaʻiga o mamanu",
   "Show the character sheet and controls for styles, sounds and map effects.": "Faaali ata o le tagata ma filifiliga mo foliga, leo ma aafiaga o le faafanua.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Faafetaui uma paga e maua ai fetu e lua.",
   "Stars in {0}": "Toe maua fetu i le {0}",
   "Heart": "Fatu",
-  "Flower": "Fugālaau"
+  "Flower": "Fugālaau",
+  "Replay onboarding": "Toe matamata i le folasaga",
+  "Go to map": "Alu i le faafanua",
+  "Enable Location": "Fa'aola le nofoaga",
+  "Tap Enable Location to continue.": "O'omi le Fa'aola le nofoaga e fa'aauau ai.",
+  "Tap here to return to your location.": "O'omi i'i e toe fo'i ai i le mea o lo'o e iai."
 }

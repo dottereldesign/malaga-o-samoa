@@ -172,11 +172,76 @@ test("a completed tour offers direct entry with an optional replay", async ({ pa
   await page.locator("#design-preview").check();
   await page.locator("[data-settings-back]").click();
   await expect(page.locator("#toggle-map-tools")).toBeVisible();
-  await page.locator("#replay-welcome").click();
+  await page.locator("#settings").click();
+  await page.getByRole("button",{name:"Replay onboarding"}).click();
+  await expect(page.locator(".logo-start")).toBeFocused();
   await expect(page.locator("#open-character-sheet")).toHaveAccessibleName("CS · Character sheet");
   await expect(page.locator("#open-guide")).toBeHidden();
   await enterGuide(page);
   await expect(page.locator("#map")).toBeVisible();
+});
+
+test("the portrait, wordmark and keyboard return to the active map without replaying onboarding",async({page})=>{
+  await page.goto("./");
+  await enterGuide(page);
+  const home=page.getByRole("button",{name:"Go to map",exact:true});
+  const origin=await page.evaluate(()=>performance.timeOrigin);
+  await findPlace(page,"Lalomanu");
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await page.locator("#tab-story").click();
+  await nav(page,"Saved");
+  await home.click();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#card h2")).toHaveText("Lalomanu");
+  await page.locator("#settings").click();
+  const title=await page.locator(".header-wordmark").boundingBox();
+  await page.mouse.click(title.x+title.width/2,title.y+title.height/2);
+  await expect(page.locator("#map")).toBeVisible();
+  await nav(page,"Handbook");
+  await home.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#portrait-loader")).toHaveCount(0);
+  await expect(page.locator("#app")).not.toHaveAttribute("data-intro",/.*/);
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
+});
+
+test("replay from Settings keeps saves and Enable Location uses Apia without accessing GPS",async ({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.addInitScript(()=>{
+    localStorage.setItem("malaga-tour-complete","yes");
+    localStorage.setItem("sou-radio-enabled","off");
+    localStorage.setItem("malaga-saved",'["lalomanu"]');
+    window.gpsCalls=0;
+    for (const method of ["getCurrentPosition","watchPosition"]) {
+      Object.defineProperty(navigator.geolocation,method,{value:()=>{window.gpsCalls++;}});
+    }
+  });
+  await page.goto("./");
+  await page.locator("#open-guide").click();
+  await page.locator("#menu-button").click();
+  await page.locator('[data-tab="LilLaumei"]').click();
+  await page.locator("[data-game=hatch]").click();
+  await expect(page.locator(".pet-care")).toBeVisible();
+  const read=()=>page.evaluate(()=>["malaga-tour-complete","malaga-saved","malaga-lillaumei-v1"].map(k=>localStorage.getItem(k)));
+  const before=await read();
+  await page.locator("#settings").click();
+  await page.locator("#replay-onboarding").click();
+  await page.locator(".logo-start").click();
+  const next=page.locator("#intro-next");
+  for(let i=0;i<4;i++) await next.click();
+  await expect(page.locator("#tour-position")).toHaveText("Tap Enable Location to continue.");
+  await page.getByRole("button",{name:"Enable Location"}).click();
+  await expect(page.locator("#tour-dot")).toBeVisible();
+  await expect(page.locator("#tour-pin-label")).toHaveText("Apia");
+  for(let i=0;i<3;i++) await next.click();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#map-home")).toBeEnabled();
+  expect(await page.evaluate(()=>window.gpsCalls)).toBe(0);
+  expect(await read()).toEqual(before);
+  await page.locator("#menu-button").click();
+  await page.locator('[data-tab="LilLaumei"]').click();
+  await expect(page.locator(".pet-care")).toBeVisible();
 });
 
 test("history readers can jump to topics and return from a menu tool at the same position", async ({page}) => {

@@ -457,7 +457,6 @@
   "Remove from saved places": "Verwijderen uit opgeslagen plaatsen",
   "Reorder {0}": "Bestel {0} opnieuw",
   "Replace photo (optional)": "Foto vervangen (optioneel)",
-  "Replay welcome animation": "Welkomstanimatie opnieuw afspelen",
   "Saleaula Lava Field": "Saleaula lavaveld",
   "Salelologa Market": "Salelologa-markt",
   "Salelologa Wharf": "Salelologa-werf",
@@ -731,8 +730,6 @@
   "Next island switch style": "Volgende stijl voor eilandkeuze",
   "Preview Apia": "Voorbeeld Apia",
   "Apia preview": "Voorbeeld Apia",
-  "Tap here to return to the Apia preview.": "Tik hier om terug te gaan naar het voorbeeld van Apia.",
-  "Choose Preview Apia to continue.": "Kies Voorbeeld Apia om verder te gaan.",
   "Open guide": "Gids openen",
   "Design previews": "Ontwerpvoorbeelden",
   "Show the character sheet and controls for styles, sounds and map effects.": "Toon de personages en opties voor stijlen, geluiden en kaarteffecten.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Vind alle paren om twee sterren te verdienen.",
   "Stars in {0}": "Sterren over {0}",
   "Heart": "Hart",
-  "Flower": "Bloem"
+  "Flower": "Bloem",
+  "Replay onboarding": "Introductie opnieuw bekijken",
+  "Go to map": "Naar de kaart",
+  "Enable Location": "Locatie inschakelen",
+  "Tap Enable Location to continue.": "Tik op Locatie inschakelen om door te gaan.",
+  "Tap here to return to your location.": "Tik hier om terug te gaan naar je locatie."
 }

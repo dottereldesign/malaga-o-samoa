@@ -457,7 +457,6 @@
   "Remove from saved places": "Rakhal jagah se hataao",
   "Reorder {0}": "{0} ke jagah badlo",
   "Replace photo (optional)": "Photo badlo (marji se)",
-  "Replay welcome animation": "Swaagat waala animation fir dekho",
   "Saleaula Lava Field": "Saleaula ke lava maidaan",
   "Salelologa Market": "Salelologa bazaar",
   "Salelologa Wharf": "Salelologa ghaat",
@@ -731,8 +730,6 @@
   "Next island switch style": "Agla taapu chune ke style",
   "Preview Apia": "Apia ke misaal dekho",
   "Apia preview": "Apia ke misaal",
-  "Tap here to return to the Apia preview.": "Apia ke misaal pe laute ke liye hia dabao.",
-  "Choose Preview Apia to continue.": "Aage badhe ke liye Apia ke misaal chuno.",
   "Open guide": "Guide kholo",
   "Design previews": "Design ke misaal",
   "Show the character sheet and controls for styles, sounds and map effects.": "Tasveer, style, awaaz aur naksha ke asar ke setting dekhao.",
@@ -879,5 +876,10 @@
   "Match every pair to earn two stars.": "Sab jori milaao aur dui taara paao.",
   "Stars in {0}": "{0} me phir taara mili",
   "Heart": "Dil",
-  "Flower": "Phool"
+  "Flower": "Phool",
+  "Replay onboarding": "Shuruaat phir se dekho",
+  "Go to map": "Naksha pe jaao",
+  "Enable Location": "Location chaalu karo",
+  "Tap Enable Location to continue.": "Aage badhe ke liye Location chaalu karo pe dabao.",
+  "Tap here to return to your location.": "Apna jagah pe laute ke liye hiyan dabao."
 }

@@ -130,7 +130,7 @@ function prepareWarmPulse(logo) {
   };
 }
 
-export function startLoader(prepareRadio) {
+export function startLoader(prepareRadio, replay) {
   const guideLoaded = welcomeSpan("welcome","guide-ready");
   let tapped;
   const loader = document.querySelector("#portrait-loader");
@@ -138,7 +138,6 @@ export function startLoader(prepareRadio) {
   const flag = loader.querySelector(".loader-flag");
   const radio = loader.querySelector(".sou-radio");
   const app = document.querySelector("#app");
-  const replay = document.querySelector("#replay-welcome");
   let painter;
   const start = document.querySelector("#intro-next");
   const tour = document.querySelector("#tour");
@@ -216,7 +215,6 @@ export function startLoader(prepareRadio) {
     loader.remove();
     for (const motion of motions) motion.cancel();
     loader.inert = false;
-    app.querySelector("header").inert = false;
     app.dispatchEvent(new CustomEvent("welcome-finished", {detail:{direct}}));
 
   }
@@ -259,9 +257,9 @@ export function startLoader(prepareRadio) {
     begin(alreadyPainted);
   }
   replay.onclick = () => {
-    // A fresh welcome also resets the audio gate and any in-flight tour animations.
-    if (app.hasAttribute("data-intro")) location.reload();
-    else reopen(false);
+    if (app.hasAttribute("data-intro")) return;
+    reopen(false);
+    logo.focus({preventScroll:true});
   };
   app.addEventListener("welcome-back", () => reopen(true));
   begin();
