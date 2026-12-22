@@ -29,10 +29,9 @@ for (const name of (await readdir(dist, {recursive: true})).sort()) {
   // The current picker uses language-flags/circle-flags. Leave the legacy
   // rectangular flag pack available on demand only.
   if (file.startsWith("assets/languages/")) continue;
-  // The food list includes offline thumbnails. Cache large photos, decorative art and the display font on first use.
+  // Cache full-size Handbook photographs on demand. Bundle the smaller story and dish images.
   if (file.startsWith("assets/handbook/food/")) continue;
-  // The optional Handbook designs are cached as the reader tries each one.
-  if (file.startsWith("assets/handbook/editions/")) continue;
+  if (file.startsWith("assets/handbook/fog-fern/")) continue;
   // The live logo uses character/master.svg. Keep the unused raster out of the offline pack.
   if (file === "assets/sunglasses-portrait.webp") continue;
   let group = "core";

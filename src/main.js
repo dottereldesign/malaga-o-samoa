@@ -25,7 +25,7 @@ import { animateGuideIcon, guideIcon } from "./guide-icons.js";
 import { icon } from "./icons.js";
 import { cardSaveButton, toggleCardSave } from "./card-save.js";
 import { showHistory } from "./history-timeline.js";
-import { mountEditions } from "./handbook-editions.js";
+import "./fog-fern.css";
 import { historyEvents } from "./history-events.js";
 const $ = (s) => document.querySelector(s);
 const page = $("#page"),
@@ -571,13 +571,8 @@ function renderPage() {
 }
 
 function renderTopic(host, name) {
-  if (name === "History") {
-    const close = showHistory(host);
-    mountEditions(host.lastElementChild);
-    return close;
-  }
-  host.insertAdjacentHTML("beforeend", `<section class="handbook-view" data-topic="${name}"></section>`);
-  mountEditions(host.lastElementChild);
+  if (name === "History") return showHistory(host);
+  host.insertAdjacentHTML("beforeend", `<section class="handbook-view fog-fern" data-topic="${name}"></section>`);
   return showHandbook(host.lastElementChild, name, name => {
     if (name) {
       applyFilter(name);
@@ -658,7 +653,6 @@ const creditGroups = () => [
   ]],
   ["Artwork & icons", [
     ["Circle Flags by HatScripts", "https://github.com/HatScripts/circle-flags", "Language picker flags · MIT"],
-    ["Anton by the Anton Project Authors", import.meta.env.BASE_URL + "fonts/Anton-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Inter by Rasmus Andersson", import.meta.env.BASE_URL + "fonts/Inter-LICENSE.txt", "Typeface · SIL Open Font License"],
     ["Lucide", "https://lucide.dev/license", "Interface icons · ISC"],
     ["Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Flag_of_Samoa.svg", "Samoan flag artwork"],

@@ -1,0 +1,377 @@
+.fog-fern {
+  --paper: #e8e7e6;
+  --ink: #061c32;
+  --headline: #061c32;
+  --face: var(--sans);
+  --book-font: var(--sans);
+  --serif: var(--sans);
+  --past: url("/assets/handbook/fog-fern/history.webp");
+  --past-small: url("/assets/handbook/history.webp");
+  --menu-small: url("/assets/handbook/food.webp");
+  --menu: url("/assets/handbook/fog-fern/food.webp");
+  --body: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--sans);
+}
+.fog-fern :is(.history-entry h2, .custom-copy h2, .food-cover h2, .food-list strong) {
+  font: 400 12cqw/.98 var(--face);
+  color: var(--headline);
+  letter-spacing: -.035em;
+  margin: 0;
+  text-wrap: balance;
+  transform: none;
+  translate: none;
+}
+.fog-fern :is(.history-entry p, .custom-copy p) {
+  font: 450 clamp(14px,3.85cqw,18px)/1.34 var(--body);
+  color: inherit;
+  border-color: currentColor;
+}
+.fog-fern .history-event {
+  --accent: var(--ink);
+  background: var(--paper);
+  padding: 6cqw 7cqw;
+  overflow: clip;
+  position: relative;
+}
+.fog-fern .history-event + .history-event { border-top: 1px solid; }
+.fog-fern .history-date { font-family: var(--face); margin-top: 5cqw; }
+.fog-fern .history-year { overflow: visible; width: 83%; margin: auto; }
+.fog-fern .history-date img { width: 100%; }
+/* Fog & Fern uses the original overlap tuned for each illustration. */
+.fog-fern .history-event:first-child h2 { min-height: 43cqw; }
+.fog-fern .history-event:first-child .history-date { margin-top: 0; position: relative; }
+.fog-fern .history-illustration figcaption { font: italic 500 clamp(12px,3.3cqw,16px)/1.35 var(--body); }
+.fog-fern .history-source { font-family: var(--body); }
+
+.fog-fern .history-entry h2 { font-size: 12.5cqw; line-height:.96; font-weight: 340; letter-spacing: -.065em; }
+.fog-fern .history-event:first-child h2 { max-width: 80%; text-shadow: 0 0 7px white; }
+.fog-fern .history-event:first-child .history-date {
+  --accent: #fffce4b3;
+  color: white;
+  margin-top: 6cqw;
+  text-shadow: 0 1px 5px #152821;
+}
+.fog-fern .history-era { font: 400 3.6cqw/1.1 var(--body); letter-spacing: .18em; }
+.fog-fern .history-year { width: 100%; font-weight: 900; font-variant-numeric: lining-nums; text-shadow:none; }
+.fog-fern .history-illustration figcaption { margin-top: 5cqw; }
+
+/* The illustration grows into the available space above each full note. */
+.fog-fern .chapter-book { background: var(--paper); }
+.fog-fern .custom-story { background: inherit; }
+.fog-fern .custom-copy { padding: 3cqw 7cqw 1cqw; }
+.fog-fern .custom-copy .book-kicker { color: inherit; font-size: clamp(11px,3.5cqw,16px); font-family: var(--body); }
+.fog-fern .custom-copy h2 { margin-block: 2cqw; }
+.fog-fern .custom-intro { font: 650 clamp(15px,4cqw,20px)/1.28 var(--body); }
+.fog-fern .custom-copy p { margin-top: 3cqw; padding-top: 3cqw; }
+.fog-fern .chapter-foot { padding: 2cqw 6cqw 3cqw; }
+
+/* Extend the artwork into the mist behind each title. */
+.fog-fern .custom-art { min-height:90px; overflow:visible; mask-image:none; }
+.fog-fern .custom-art img {
+  inset:0;
+  transform:none;
+  width:100%;
+  height:calc(100% + 13cqw);
+  object-position:center var(--focus,50%);
+  mask-image:linear-gradient(black calc(100% - 29cqw), transparent);
+}
+.fog-fern [data-art="evening"] .custom-art img {
+  height:calc(100% + 34cqw);
+  object-position:center clamp(-36cqw, calc(100% + 77cqw), 0px);
+  mask-image:linear-gradient(black calc(100% - 43cqw), transparent calc(100% - 6cqw));
+}
+.fog-fern [data-art="village"] { --focus:78%; }
+.fog-fern [data-art="photos"] { --focus:82%; }
+.fog-fern [data-art="tipping"] { --focus:38%; }
+.fog-fern .custom-copy { position:relative; }
+.fog-fern .custom-copy .book-kicker { text-shadow:0 0 5px #fff; }
+.fog-fern .custom-copy h2 { font-size: 13cqw; line-height: .98; font-weight: 340; letter-spacing: -.065em; }
+.fog-fern .custom-intro { font-weight: 400; }
+@container handbook (aspect-ratio > 2/3) {
+  .fog-fern .custom-copy h2 { font-size: clamp(26px,8cqh,44px); margin-block: 6px; }
+  .fog-fern .custom-copy { padding-block: 8px; }
+  .fog-fern .custom-copy p { margin-top: 7px; padding-top: 7px; font-size: 14px; }
+  .fog-fern .custom-intro { font-size: 15px; }
+  .fog-fern .chapter-foot { padding-block: 4px; }
+}
+
+/* Reuse the transparent food photographs and live dish links. */
+.fog-fern .food-frame { --cream:var(--paper); --plum:var(--ink); }
+.fog-fern .food-list { background: var(--paper); counter-reset: dish; }
+.fog-fern .food-cover { height: 45cqw; color:var(--ink); }
+.fog-fern .food-cover h2 { font-size: 20cqw; }
+.fog-fern .food-list button {
+  counter-increment: dish;
+  background: transparent;
+  padding: 0 3cqw;
+  min-height: 39cqw;
+  grid-template-columns: 56% 44%;
+}
+.fog-fern .food-list button img { height: 40cqw; width: 100%; object-fit:contain; translate:none; }
+.fog-fern .food-list button strong {
+  text-align: left;
+  transform: none;
+  translate: none;
+  overflow-wrap: anywhere;
+}
+.fog-fern .dish-story {
+  --display: var(--face);
+  background:var(--paper);
+}
+.fog-fern .dish-back { color:var(--ink); }
+.fog-fern .dish-story h2 { color:var(--headline); font-size:min(calc(var(--title-size) * .78),12cqh); transform:none; }
+.fog-fern .dish-copy { color:var(--ink); }
+
+.fog-fern .food-cover { background:transparent; height: 45cqw; padding: 16cqw 9cqw 0; }
+.fog-fern .food-cover span { font: 400 3.4cqw/1 var(--body); letter-spacing:.3em; }
+.fog-fern .food-cover h2 { font-size: 20cqw; font-weight: 320; letter-spacing: -.065em; }
+.fog-fern .food-list,
+.fog-fern .dish-story {
+  --paper: #e0ddda;
+  background: linear-gradient(transparent 115cqw, var(--paper) 183cqw) top/100% 195cqw no-repeat,
+    var(--menu) center -6cqw/100% auto no-repeat,
+    var(--menu-small) center -6cqw/100% auto no-repeat var(--paper);
+}
+.fog-fern .food-list {
+  background-image: linear-gradient(transparent 40cqw, var(--paper) 56cqw), var(--menu), var(--menu-small);
+}
+.fog-fern .food-list button {
+  min-height: 29cqw;
+  grid-template-columns: 40% 60%;
+  padding-inline: 5cqw;
+}
+.fog-fern .food-list button img { height: 27cqw; }
+.fog-fern .food-list button strong {
+  margin-left: 4cqw;
+  font: 470 clamp(16px,5cqw,24px)/1.15 var(--body);
+  letter-spacing: -.025em;
+}
+.fog-fern .food-list button + button::before {
+  content: "";
+  position: absolute;
+  inset: 0 5cqw auto 45cqw;
+  border-top: 1px solid #0005;
+}
+.fog-fern .dish-copy,
+.fog-fern .dish-foot { background:transparent; }
+
+/* Extend the paper behind longer text and later chapters. */
+.fog-fern .history-event:first-child {
+  background: linear-gradient(transparent 117cqw, var(--paper) 127cqw) top/100% 192cqw no-repeat,
+    var(--past) center -12cqw/100% auto no-repeat,
+    var(--past-small) center -12cqw/100% auto no-repeat var(--paper);
+}
+.fog-fern .history-event:not(:first-child) { background:linear-gradient(#e6e6e5bf,#e6e6e5ef),var(--past) center/cover,var(--past-small) center/cover var(--paper); }
+.fog-fern .dish-copy { position:relative; }
+@container handbook (height < 500px) {
+  .fog-fern [data-art="evening"] .custom-art img {
+    mask-image: linear-gradient(black calc(100% - 48cqw), transparent calc(100% - 22cqw));
+  }
+  .fog-fern .custom-art { min-height: 48px; }
+  .fog-fern .custom-copy h2 { font-size: 26px; }
+  .fog-fern .custom-copy p { font-size: 13px; }
+  .fog-fern .dish-story h2 { font-size:min(calc(var(--title-size)*.7),9cqh); }
+  .fog-fern .dish-copy h3 { font-size: 1.2em; }
+}
+
+/* Fog & Fern shares the app's local variable Inter across all six topics. */
+.fog-fern :is(h1,h2,h3,h4,label,th,button,input,select,summary,text) { font-family:var(--sans); }
+.fog-fern :is(.dish-copy h3,.dish-story h2) { font-weight:500; letter-spacing:-.045em; }
+
+/* The sunlit village fades out before the searchable phrase list. */
+.fog-fern[data-topic="Language"] { background:#eeeae6; }
+.fog-fern .phrase-practice {
+  --scene: min(55cqw,30cqh);
+  padding:var(--scene) 0 6px;
+  align-items:stretch;
+  background:linear-gradient(transparent 75%,#eeeae6),url("/assets/handbook/fog-fern/language.webp") center calc(var(--scene) - 55cqw)/100% auto no-repeat,
+    url("/assets/handbook/language.webp") center calc(var(--scene) - 55cqw)/100% auto no-repeat;
+  min-height:calc(var(--chapter-height) - 88px);
+}
+.fog-fern .phrase-set label {
+  font-size:clamp(12px,3.55cqw,17px);
+  font-weight:600;
+  letter-spacing:.12em;
+  text-align:left;
+  text-shadow:0 0 6px white;
+}
+.fog-fern .phrase-pair {
+  padding:0 var(--gutter);
+  min-height:0;
+  text-align:left;
+}
+.fog-fern .phrase-pair h2 {
+  font-size:min(var(--phrase-size),9cqh);
+  line-height:1;
+  font-weight:350;
+  letter-spacing:-.06em;
+}
+.fog-fern .phrase-pair p { margin-top:1.5cqh; font-size:clamp(17px,4.7cqw,24px); }
+.fog-fern .phrase-pair::after {
+  content:"";
+  display:block;
+  margin:1cqh calc(-1 * var(--gutter)) 0;
+  height:min(18cqw,9cqh);
+  background:url("/assets/handbook/wave.svg") center/100% 100% no-repeat;
+}
+.fog-fern .phrase-turn { padding-block:1cqh; }
+.fog-fern .phrase-turn button,
+.fog-fern .phrase-library label {
+  border-color:currentColor;
+  color:var(--ink);
+  box-shadow:none;
+  background:#ffffff25;
+  font-weight:500;
+}
+.fog-fern .phrase-practice > small { text-align:center; }
+.fog-fern :is(.phrase-set label,.phrase-pair h2 span,.phrase-practice small,
+  .phrase-library input,.phrase-library aside p,.phrase-groups summary small,.phrase-groups dt) {
+  color:var(--ink);
+  color-scheme:light;
+}
+.fog-fern .phrase-library input::placeholder { color:#304452; }
+.fog-fern .phrase-library label:focus-within { outline:2px solid; }
+.fog-fern .phrase-groups details { border-color:#061c3255; }
+
+/* Keep the road and bus at their natural proportions as disclosures expand. */
+.fog-fern .help-guide {
+  --scene: min(55cqw,30cqh);
+  min-height:var(--chapter-height);
+  position:relative;
+  padding:0 5cqw 20cqw;
+  background:linear-gradient(transparent var(--scene),#e7e5e2 calc(var(--scene) + 65cqw)),
+    url("/assets/handbook/fog-fern/essentials.webp") center calc(var(--scene) - 55cqw)/100% auto no-repeat,
+    url("/assets/handbook/essentials.webp") center calc(var(--scene) - 55cqw)/100% auto no-repeat #e7e5e2;
+}
+.fog-fern .help-guide::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:23cqw;
+  background:linear-gradient(#e7e5e2,transparent 64%),url("/assets/handbook/fog-fern/essentials.webp") bottom/100% auto,
+    url("/assets/handbook/essentials.webp") bottom/100% auto;
+  pointer-events:none;
+}
+.fog-fern .help-guide h2 {
+  display:flex;
+  align-items:end;
+  min-height: var(--scene);
+  padding-bottom:min(13cqw,7cqh);
+  margin:0;
+  max-width:68%;
+  font:370 11.4cqw/1 var(--sans);
+  letter-spacing:-.07em;
+  text-shadow:0 0 12px #eee;
+}
+.fog-fern .help-guide > details:first-of-type {
+  background:#ef814e;
+  border-radius: 3.4cqw;
+  color:var(--ink);
+  padding-inline:5cqw;
+}
+.fog-fern .help-guide > details:first-of-type summary {
+  font-size:clamp(16px,5.3cqw,24px);
+  font-weight:550;
+  min-height:clamp(52px,9cqh,72px);
+}
+.fog-fern .help-guide > details:first-of-type summary svg:first-child { width:8cqw; }
+.fog-fern .help-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:2px;
+  margin:clamp(13px,3cqh,28px) 0;
+  overflow:visible;
+}
+.fog-fern .help-grid button {
+  justify-content:start;
+  align-items:center;
+  gap:7px;
+  padding:0;
+  min-height:0;
+  font-size:clamp(11px,3.4cqw,16px);
+  font-weight:500;
+  letter-spacing:-.02em;
+  text-wrap:balance;
+  background:none;
+}
+.fog-fern .help-grid svg {
+  width:clamp(44px,15cqw,72px);
+  height:auto;
+  aspect-ratio:1;
+  padding:3cqw;
+  border:1px solid;
+  border-radius:50%;
+  stroke-width:1.6;
+}
+.fog-fern .help-map,
+.fog-fern .help-guide > details:not(:first-of-type) summary {
+  min-height:clamp(45px,7.6cqh,66px);
+  font-size:clamp(16px,4.6cqw,22px);
+  font-weight:480;
+  letter-spacing:-.025em;
+}
+.fog-fern .help-map {
+  background:none;
+  margin:0;
+  padding:0;
+  border-top:1px solid #061c3240;
+  border-radius:0;
+}
+.fog-fern .help-guide :is(button,summary):hover { opacity:.8; }
+
+/* Keep the chart/keypad toggle on compact screens. */
+.fog-fern[data-topic="Currency"] {
+  --fx-charcoal:var(--ink);
+  --fx-surface:#f5f7f6;
+  --fx-accent:#075d60;
+  --book-bg:var(--ink);
+  --book-ink:var(--ink);
+  background:url("/assets/handbook/fog-fern/currency.webp") center/cover,
+    url("/assets/handbook/currency.webp") center/cover #dfe6e7;
+}
+.fog-fern .fx-card,
+.fog-fern .fx-keys { background:none; }
+.fog-fern .fx-header h2 {
+  font-size:clamp(22px,8cqw,40px);
+  font-weight:400;
+  letter-spacing:-.06em;
+}
+.fog-fern :is(.fx-picker,.fx-wallet,.fx-keys button) {
+  border:1px solid var(--ink);
+  background:#f7fafb55;
+  font-weight:500;
+  border-radius:40px;
+  box-shadow:none;
+}
+.fog-fern .fx-picker { padding-inline:14px; }
+.fog-fern .fx-row + .fx-row { border-color:#061c3270; }
+.fog-fern .fx-row :is(#fx-value,#fx-amount) { color:var(--ink); font-weight:360; }
+.fog-fern :is(.fx-rate,.fx-bottom button) { font-weight:550; }
+.fog-fern :is(.fx-card,.fx-trend) { text-shadow:0 0 6px white,0 0 3px white; }
+.fog-fern .fx-trend { color:var(--ink); font-size:.82rem; }
+.fog-fern .fx-chart text { font-size:12px; }
+.fog-fern .fx-grid { stroke:#061c3240; }
+.fog-fern .fx-line { stroke:#bafff3; filter:drop-shadow(0 1px 2px #024640); }
+.fog-fern .fx-halo { stroke:#08dfcd; filter:blur(3px); }
+.fog-fern .fx-keys { gap:clamp(5px,1cqh,11px); }
+.fog-fern .fx-keys button {
+  border-radius:clamp(12px,4cqw,24px);
+  font-size:clamp(22px,min(9cqw,5cqh),42px);
+  font-weight:390;
+}
+.fog-fern .fx-keys button:last-child { background:var(--ink); }
+@container (height >= 620px) {
+  .fog-fern .fx-converter { grid-template-rows:auto auto 1fr; }
+  .fog-fern .fx-history { display:none; }
+  .fog-fern .fx-converter:has(.fx-history) .fx-trend { display:block; grid-row:2; }
+  .fog-fern .fx-converter:has(.fx-history) .fx-keys { display:grid; grid-row:3; }
+  .fog-fern .fx-chart svg { height:min(17cqh,36cqw); }
+}
+
+@container (620px <= height < 715px) {
+  .fog-fern .fx-card { padding-block:4px; }
+  .fog-fern .fx-row { min-height:8cqh; }
+  .fog-fern .fx-chart svg { height:14cqh; }
+  .fog-fern .fx-keys { padding-block:5px 10px; }
+}

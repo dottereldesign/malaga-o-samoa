@@ -2,7 +2,7 @@
 
 The built-in ImageGen tool created a separate transparent still life for each entry. The images are interpretive illustrations. Objects such as the 1930 camera evoke the chapter’s subject without claiming that a particular item was present at the event. The historical accounts and their source links live in [the event list](../src/history-events.js).
 
-The guide uses WebP with transparency and keeps the lettering separate. The first image is 810 × 300 pixels and the others are 648 × 240. Only the first illustration loads eagerly. The rest can load on approach, and the service worker includes them all in the offline art pack. The Anton face for the dates is distributed under the [SIL Open Font License](../public/fonts/Anton-LICENSE.txt).
+The guide uses WebP with transparency and keeps the lettering separate. The first image is 810 × 300 pixels and the others are 648 × 240. Only the first illustration loads eagerly. The rest can load on approach, and the service worker includes them all in the offline art pack. Dates use Inter Black, distributed under the [SIL Open Font License](../public/fonts/Inter-LICENSE.txt).
 
 ## Shared prompt
 

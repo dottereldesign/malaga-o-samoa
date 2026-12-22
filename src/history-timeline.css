@@ -1,9 +1,3 @@
-@font-face {
-  font-family: "Anton";
-  src: url("/fonts/anton-regular.woff2") format("woff2");
-  font-display: swap;
-}
-
 :is(#page,.topic-preview):has(> .history-timeline) {
   --panel: #d7f2e8;
   --accent: #00543f;
@@ -48,7 +42,7 @@
 .history-illustration { margin: 0; }
 .history-date {
   margin-inline: -1.3cqi;
-  font-family: "Anton", var(--sans);
+  font-family: var(--sans);
 }
 .history-era {
   text-transform: uppercase;

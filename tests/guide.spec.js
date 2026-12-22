@@ -750,7 +750,7 @@ test("visitor services have distinct icons and selectable map results", async ({
   await expect(page.locator(".service-pin")).toHaveCount(0);
 });
 test.describe("Handbook tools", () => {
-  test("History gives each date a distinct full-width colour, illustrated overlap and AAA contrast", async ({ page }) => {
+  test("History has full-width Fog & Fern scenes, illustrated overlap and high-contrast body copy", async ({ page }) => {
     await page.goto("./");
     await enterGuide(page);
     await page.getByRole("button", {name: "Handbook", exact: true}).click();
@@ -778,11 +778,11 @@ test.describe("Handbook tools", () => {
           if (pixels[i] < 10) clear++;
           if (pixels[i] > 200) solid++;
         }
-        return {src: img.currentSrc, color: getComputedStyle(entry).backgroundColor, clear, solid};
+        return {src: img.currentSrc, scene: getComputedStyle(entry).backgroundImage, clear, solid};
       }));
     });
     expect(new Set(coverage.map(i => i.src)).size).toBe(coverage.length);
-    expect(new Set(coverage.map(i => i.color)).size).toBe(coverage.length);
+    for (const item of coverage) expect(item.scene).toContain("fog-fern/history.webp");
     for (const {src, clear, solid} of coverage) {
       expect(clear, src).toBeGreaterThan(100);
       expect(solid, src).toBeGreaterThan(100);
@@ -815,11 +815,12 @@ test.describe("Handbook tools", () => {
         });
         return .2126 * r + .7152 * g + .0722 * b;
       };
-      const colors = el.querySelectorAll("button, .history-era, .history-year, h2, p, figcaption, a");
+      // The opening year and era overlay a photograph, not a solid background.
+      const colors = el.querySelectorAll("button, .history-event:not(:first-child) :is(.history-era, .history-year), h2, p, figcaption, a");
       return Math.min(...Array.from(colors, node => {
         const style = getComputedStyle(node);
         const ink = luminance(node.matches(".history-year") ? style.fill : style.color);
-        const panel = node.closest(".history-event") ?? el;
+        const panel = node.closest(".history-event, .guide-sections") ?? el;
         const bg = luminance(style.backgroundColor === "rgba(0, 0, 0, 0)"
           ? getComputedStyle(panel).backgroundColor : style.backgroundColor);
         return (Math.max(ink, bg) + .05) / (Math.min(ink, bg) + .05);

@@ -83,7 +83,6 @@ export function showPhrasebook(panel, greeting) {
     <div class="phrase-pair" aria-live="polite" aria-atomic="true">
       <h2 lang="sm" translate="no"></h2><p></p>
     </div>
-    <img alt="" src="${import.meta.env.BASE_URL}assets/handbook/wave.webp" width="580" height="223">
     <div class="phrase-turn">
       <button aria-label="Previous phrase">${icon("prev",23)}</button>
       <button class="phrase-reveal"></button>

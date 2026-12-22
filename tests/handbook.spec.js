@@ -47,7 +47,6 @@ test("Customs advances on tap and keeps both arrow controls", async ({page}) => 
 test("a drag tracks the finger, snaps back or completes with fixed navigation", async ({page}) => {
   await openBook(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await page.getByRole("button",{name:/^47/}).click();
   await topic(page,"Food");
   const book = page.locator("#page");
   const list = page.locator("#page > .handbook-view");
@@ -108,7 +107,7 @@ test("horizontal swipes change topics across the Handbook, including food detail
 test("illustrated chapters, ingredient labels and practice cards work offline", async ({page,context,browserName}) => {
   await openBook(page);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  const files = ["evening","mat","village","coast","sunday","photos","beach","tipping","oka","palusami","puaa","niu","basket","wave"].map(id => "handbook/" + id);
+  const files = ["evening","mat","village","coast","sunday","photos","beach","tipping","oka","palusami","puaa","niu","basket","history","food","currency","essentials","language"].map(id => "handbook/" + id);
   files.push("places/fugalei", "places/lalomanu");
   await expect.poll(() => page.evaluate(async names => {
     const images = await Promise.all(names.map(name => caches.match(`./assets/${name}.webp`, {ignoreSearch:true})));
@@ -154,7 +153,6 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   const rows = list.locator("button");
   await expect(rows).toHaveCount(28);
   await expect(list.locator(".food-cover h2")).toHaveText("Food");
-  await expect(list.locator("button .food-wave")).toHaveCount(28);
   await expect(list.locator("img")).toHaveCount(28);
   await list.locator("[data-food=oka]").scrollIntoViewIfNeeded();
   await swipe(list.locator("[data-food=oka]"), -65, 120);
@@ -190,7 +188,7 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await dish.locator(".dish-back").click();
   await expect.poll(scroll).toBe(offset);
   await topic(page,"Language");
-  await checkArt("wave");
+  expect(await page.locator(".phrase-pair").evaluate(el => getComputedStyle(el,"::after").backgroundImage)).toContain("wave.svg");
   const card = page.locator(".phrase-practice");
   await expect(card.locator("h2")).toHaveText("Tālofa lava");
   await card.getByRole("button",{name:"Hide meaning"}).click();
@@ -245,7 +243,7 @@ test("Food keeps the topic strip and the complete dish on short screens", async 
   const initial = await tabs.boundingBox();
   const rows = page.locator(".food-list button");
   await page.evaluate(() => document.fonts.ready);
-  expect(await rows.evaluateAll(buttons => new Set(buttons.map(b => b.style.getPropertyValue("--paper-food"))).size)).toBe(28);
+  expect(await rows.evaluateAll(buttons => new Set(buttons.map(b => b.dataset.food)).size)).toBe(28);
   for (const id of ["oka","niu","palusami"]) {
     await page.locator("[data-food="+id+"]").click();
     await expect(page.locator(".dish-back")).toHaveText("Food");
@@ -368,47 +366,20 @@ test.describe("exchange rate fixtures", () => {
   });
 });
 
-test("Handbook editions follow the reader across History, Customs and Food", async ({page}) => {
-  await openBook(page);
-  const picker = page.getByRole("group",{name:"Handbook design"});
-  const select = id => picker.getByRole("button",{name:new RegExp("^"+id)}).click();
-  for (const id of [31,37,47,56,57]) {
-    await select(id);
-    await expect(page.locator(".history-event").first()).toHaveCSS("background-image", new RegExp(id+"-history|"+id+"-food"));
-    await topic(page,"Customs");
-    await expect(page.locator(".handbook-view")).toHaveAttribute("data-edition", String(id));
-    await page.locator('[data-turn="1"]').click();
-    await expect(page.locator(".custom-story")).toHaveAttribute("data-art","mat");
-    await topic(page,"Food");
-    await expect(page.locator(id === 47 ? ".food-list" : ".food-cover")).toHaveCSS("background-image", new RegExp(id+"-food"));
-    await page.locator('[data-food="oka"]').click();
-    await expect(page.locator(".dish-story")).toBeVisible();
-    await page.locator(".dish-back").click();
-    await expect(page.locator('[data-food="oka"]')).toBeInViewport();
-    await topic(page,"History");
-  }
-  await select("Original");
-  await expect(page.locator(".history-timeline")).not.toHaveAttribute("data-edition");
-  await topic(page,"Language");
-  await expect(picker).toHaveCount(0);
-});
-
 test("Fog & Fern uses Inter across all six topics and keeps progress compact", async ({page}) => {
   await page.route(quote, route => route.abort());
+  await page.addInitScript(() => localStorage.setItem("malaga-handbook-edition","31"));
   await openBook(page);
-  await page.getByRole("button",{name:/^47/}).click();
   for (const name of ["History","Customs","Food","Language","Essentials","Currency"]) {
     await topic(page,name);
-    const view = page.locator('[data-edition="47"]');
+    await expect(page.getByRole("group",{name:"Handbook design"})).toHaveCount(0);
+    const view = page.locator("#page > .fog-fern");
     await expect(view.locator("h2").first()).toHaveCSS("font-family", /^Inter/);
+    if (name === "Currency") await expect(view).toHaveCSS("background-image", /fog-fern\/currency\.webp/);
     if (name === "Customs") {
       await expect(view.locator(".book-kicker")).toContainText("01 / 08");
       expect(await view.locator(".custom-art").evaluate(el => getComputedStyle(el,"::before").content)).toBe("none");
     }
     if (name === "Language") await expect(view.locator(".phrase-practice small")).toBeVisible();
   }
-  await topic(page,"History");
-  await page.getByRole("button",{name:"Original",exact:true}).click();
-  await topic(page,"Essentials");
-  await expect(page.locator(".handbook-view")).not.toHaveAttribute("data-edition");
 });

@@ -19,7 +19,6 @@ function dateArt(date) {
   const before = label.slice(0, match.index).trim();
   const after = label.slice(match.index + match[0].length).trim();
   const year = match[0].replace(/\s*[-–~～]\s*/, "–");
-  // Anton's figures run from 875 above the baseline to 16 below at 1000 units.
   // Fixed proportions reserve space even before the local typeface has loaded.
   const range = year.includes("–");
   const width = range ? 3540 : year.length === 3 ? 1770 : 2120;
@@ -50,7 +49,7 @@ function entry(event, index) {
 
 export function showHistory(page) {
   page.insertAdjacentHTML("beforeend", `
-    <section class="history-timeline" aria-label="Samoan history, earliest first">
+    <section class="history-timeline fog-fern" aria-label="Samoan history, earliest first">
       <ol class="history-events" role="list">${historyEvents.map(entry).join("")}</ol>
     </section>`);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

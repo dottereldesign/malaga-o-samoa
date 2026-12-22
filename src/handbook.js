@@ -72,55 +72,6 @@ const dishes = [
   ["vaisalo", "Vaisalo", "A sweet, chilled porridge made with young coconut."],
 ];
 
-// The first two columns are the paper and ink. The last two select a
-// cutout tile and the type size fitted to the longest word (in cqw).
-const foodArt = {
-  "banana-chips": ["#ffab85", "#53052d", 6, 11.6],
-  "faalifu-fai": ["#176655", "#ffebcc", 11, 11.5],
-  "faalifu-talo": ["#fbc653", "#511434", 26, 11.5],
-  faapapa: ["#b73148", "#ffedcf", 8, 9.5],
-  faausi: ["#f895a0", "#580626", 27, 12.5],
-  "faiai-elegi": ["#095064", "#fff0cf", 17, 14],
-  "faiai-fee": ["#88d8c1", "#173b45", 19, 15],
-  "german-buns": ["#ffc378", "#690d30", 14, 11.5],
-  "keke-puaa": ["#753759", "#ffebcc", 13, 14],
-  "keke-saiga": ["#ff8592", "#54032a", 20, 14],
-  "koko-alaisa": ["#f5bc71", "#53052d", 24, 14],
-  "koko-samoa": ["#502138", "#ffe4bd", 22, 13],
-  "masi-popo": ["#78c8ba", "#103d45", 12, 15],
-  niu: ["#ffa27f", "#500029", 1, 22],
-  oka: ["#ed4700", "#ffebcf", 2, 23],
-  paifala: ["#ff8299", "#530428", 4, 13],
-  palolo: ["#dc465b", "#fff0d3", 21, 14.5],
-  palusami: ["#b9d56b", "#193e31", 9, 9.7],
-  panikeke: ["#154e47", "#ffe8bd", 25, 9.6],
-  "pani-popo": ["#ffb652", "#601031", 10, 15],
-  sapasui: ["#922244", "#ffedcf", 3, 11.7],
-  "siamu-popo": ["#ffc0a2", "#5f1831", 5, 14],
-  "sua-fai": ["#78d3c3", "#173753", 23, 17],
-  "supo-esi": ["#ff9565", "#5d1232", 16, 15],
-  "taro-chips": ["#67426b", "#ffedcf", 18, 14.5],
-  ulu: ["#b6dc83", "#143f3b", 15, 21],
-  puaa: ["#ffbd92", "#67142b", 30, 15],
-  vaisalo: ["#19737b", "#fff0d1", 28, 12.5],
-};
-
-function motif(tile, extra = "") {
-  const x = (tile % 4) * 100 / 3, y = (Math.floor(tile / 4) % 4) * 100 / 3;
-  return `<i aria-hidden="true" class="cutout ${tile >= 16 ? "island" : ""} ${extra}" style="background-position:${x}% ${y}%"></i>`;
-}
-
-function wave(flip = false) {
-  return `<svg class="food-wave" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
-    <path ${flip ? 'transform="translate(100) scale(-1 1)"' : ""} d="M0 9C23 7 17 15 54 5S88 4 100 5V12H0Z"/>
-  </svg>`;
-}
-
-function foodTheme(id) {
-  const [paper, ink] = foodArt[id];
-  return `--paper-food:${paper};--ink-food:${ink}`;
-}
-
 function ingredients(image) {
   const points = image === "oka" ? [
     ["Tuna", 20, 10, 26, 48], ["Lime", 88, 11, 77, 30], ["Coconut cream", 82, 90, 76, 67],
@@ -141,21 +92,21 @@ function dishPage(image) {
   const size = Math.min(33, 138 / title.length);
   return `<button class="dish-back">${icon("prev",24)}<span>Food</span></button>
     <h2${dishLanguage(image)} style="--title-size:${size}cqw">${title}</h2>
-    <div class="dish-art">${wave()}<div class="food-plate">${art(image)}${labels}</div></div>
+    <div class="dish-art"><div class="food-plate">${art(image)}${labels}</div></div>
     <div class="dish-copy"><p>${description}</p>
       ${item ? `<h3>${item.title}</h3><p>${item.body}</p>` : ""}
       ${order}
     </div>
-    <div class="dish-foot" aria-hidden="true">${wave()}${motif(3)}${motif(image === "oka" ? 1 : foodArt[image][2])}</div>`;
+    <div class="dish-foot" aria-hidden="true"></div>`;
 }
 
 // Leave the offline thumbnail in place until the full image has loaded.
-function loadDishPhoto(thumbnail, id) {
+function loadPhoto(thumbnail, id, folder = "food") {
   const photo = new Image();
   photo.alt = "";
   photo.draggable = false;
   photo.onload = () => thumbnail.replaceWith(photo);
-  photo.src = `${import.meta.env.BASE_URL}assets/handbook/food/${id}.webp`;
+  photo.src = `${import.meta.env.BASE_URL}assets/handbook/${folder}/${id}.webp`;
 }
 
 export function selectDish(panel, image) {
@@ -163,9 +114,8 @@ export function selectDish(panel, image) {
   const previous = panel.dataset.dish;
   if (image && detail.dataset.art !== image) {
     detail.dataset.art = image;
-    detail.style.cssText = foodTheme(image);
     detail.innerHTML = dishPage(image);
-    loadDishPhoto(detail.querySelector("img"), image);
+    loadPhoto(detail.querySelector("img"), image);
   }
   if (image) panel.dataset.dish = image;
   else delete panel.dataset.dish;
@@ -184,16 +134,15 @@ export function selectDish(panel, image) {
 
 function food(panel, navigation) {
   panel.innerHTML = `<div class="food-frame"><div class="food-list">
-    <div class="food-cover"><span>Handbook</span><h2>Food</h2>${motif(0)}</div>
-    ${dishes.map(([id,title],i) => `<button data-food="${id}" class="${title.includes(" ") ? "two-line" : ""}" style="${foodTheme(id)};--name-size:${foodArt[id][3]}cqw">
-      ${wave(i % 2 === 1)}${motif(foodArt[id][2])}${id === "niu" ? motif(4, "sprig") : ""}
+    <div class="food-cover"><span>Handbook</span><h2>Food</h2></div>
+    ${dishes.map(([id,title]) => `<button data-food="${id}">
       ${art(id)}<strong${dishLanguage(id)}>${title}</strong>
     </button>`).join("")}</div><article class="dish-story" inert></article></div>`;
   const photos = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting) continue;
       photos.unobserve(target);
-      loadDishPhoto(target.querySelector("img"), target.dataset.food);
+      loadPhoto(target.querySelector("img"), target.dataset.food);
     }
   }, {root: panel.parentElement, rootMargin: "160px 0px"});
   panel.querySelectorAll("[data-food]").forEach(row => photos.observe(row));
@@ -224,6 +173,7 @@ function stories(panel) {
   let index = 0;
   function draw() {
     chapter.innerHTML = customPage(index);
+    loadPhoto(chapter.querySelector("img"), customs[index][0], "fog-fern");
     bars.forEach((bar, i) => bar.classList.toggle("read", i <= index));
   }
   draw();
