@@ -1,4 +1,4 @@
-import{f as Ne,l as U,z as qe}from"./projected-image-DquS8wcM.js";import{k as Be}from"./main-CMaK4e7j.js";import{m as se,l as Oe,a as we,i as Xe}from"./index-mw0f7OVV.js";async function We(n,o){const e=n.getContext("webgl",{antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"low-power"});if(!e)return null;const f=`
+import{f as Ne,l as U,z as qe}from"./projected-image-DcEo-oVc.js";import{k as Be}from"./main-wrDHuTOD.js";import{m as se,l as Oe,a as we,i as Xe}from"./index-Bpgm8wnz.js";async function We(n,o){const e=n.getContext("webgl",{antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"low-power"});if(!e)return null;const f=`
     attribute vec2 vertex;
     uniform vec4 frame;
     varying highp vec2 position;
