@@ -26,7 +26,7 @@
   border-radius: 32px; min-width: 142px; min-height: 46px;
 }
 :root[data-visitor] :is(.tour-styles,.language-hover-preview,
-  [data-tone-picker],.plan-selector,#toggle-map-tools,.weather-open,.wave-open) { display: none !important; }
+  [data-tone-picker],.plan-selector,#toggle-map-tools,.weather-open,.wave-open,.land-open) { display: none !important; }
 .loader-flag, .loader-letterbox {
   position: absolute;
   width: var(--flag-width);

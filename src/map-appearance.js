@@ -2,6 +2,7 @@ import {icon} from "./icons.js";
 import {mapContext,record} from "./diagnostics.js";
 import {studioMarker} from "./studio-markers.js";
 import {setupWaveEditor} from "./wave-editor.js";
+import {setupLandEditor} from "./land-editor.js";
 import {ocean} from "./studio-ocean-catalog.js";
 import "./map-studio.css";
 
@@ -37,5 +38,6 @@ export function setupMapAppearance() {
     button.innerHTML = studioMarker("studio-" + button.dataset.mapIcon);
   }
   setupWaveEditor(ocean.waves);
+  setupLandEditor(atlas);
   return {artwork: document.querySelector(".tour-map-camera img").src};
 }

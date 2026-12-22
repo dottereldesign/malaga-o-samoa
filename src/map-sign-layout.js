@@ -53,7 +53,7 @@ function freeOffset({x, y}, boxes, occupied, width, height) {
 }
 
 export function setupSignLayout(map, frame, focusedElement) {
-  const controls = [...frame.querySelectorAll(".map-actions,.island-controls,.map-forecast,.weather-open,.wave-open")];
+  const controls = [...frame.querySelectorAll(".map-actions,.island-controls,.map-forecast,.weather-open,.wave-open,.land-open")];
   const markerPane = map.getPane("markerPane");
   let width, height, boxes, forecast, actions, job;
   function measure() {

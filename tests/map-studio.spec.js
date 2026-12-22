@@ -42,6 +42,46 @@ test("Map studio starts with Reef break, Rainforest and Charred oak and ignores 
   await page.locator(".wave-done").click();
 });
 
+test("Land adjusts only terrain, compares with original and remembers edits", async ({page}) => {
+  await page.goto("./");
+  await enterGuide(page);
+  await waitForMap(page);
+  const open = page.locator(".land-open");
+  const editor = page.locator("#land-editor");
+  const land = page.locator("#map .leaflet-image-layer");
+  const ocean = page.locator(".studio-natural img");
+  const filter = element => element.evaluate(el => getComputedStyle(el).filter);
+  const sea = await filter(ocean);
+  const before = await land.boundingBox();
+  await open.click();
+  expect((await land.boundingBox()).y).toBeLessThan(before.y);
+  const preset = editor.locator("select");
+  for (const label of ["Emerald ridges","Sunlit canopy","Cloud forest","Fog & Fern"]) {
+    await preset.selectOption({label});
+    expect(await filter(land)).not.toBe("none");
+    expect(await filter(ocean)).toBe(sea);
+  }
+  await editor.locator("#land-hue").fill("26");
+  await expect(preset).toHaveValue("-1");
+  const adjusted = await filter(land);
+  expect(adjusted).toContain("26deg");
+  await editor.getByText("Show original").click();
+  expect(await filter(land)).toBe("none");
+  await editor.getByText("Show edits").click();
+  expect(await filter(land)).toBe(adjusted);
+  await editor.getByText("Done").click();
+  await expect.poll(()=>land.boundingBox()).toEqual(before);
+  await page.reload();
+  await enterGuide(page);
+  await waitForMap(page);
+  expect(await filter(land)).toBe(adjusted);
+  await open.click();
+  await editor.getByText("Reset").click();
+  expect(await filter(land)).toBe("none");
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeHidden();
+});
+
 test("Map preview hides only design tools and keeps the same view and effects", async ({page}) => {
   await page.addInitScript(()=>localStorage.setItem("malaga-map-weather-v1",JSON.stringify({scene:"overcast",live:false,enabled:true})));
   await page.goto("./");
@@ -50,8 +90,8 @@ test("Map preview hides only design tools and keeps the same view and effects", 
   const eye=page.locator("#toggle-map-tools");
   const land=page.locator("#map .leaflet-image-layer");
   const before=await land.boundingBox();
-  const tools=page.locator(".studio-toolbar,.camera-open,.weather-open,.wave-open,.studio-looks");
-  await expect(tools).toHaveCount(2);
+  const tools=page.locator(".studio-toolbar,.camera-open,.weather-open,.wave-open,.land-open,.studio-looks");
+  await expect(tools).toHaveCount(3);
   await expect(eye).toHaveAccessibleName("Hide map design controls");
   expect((await eye.boundingBox()).y).toBeLessThan((await page.locator("#activity-filter").boundingBox()).y);
   await eye.click();

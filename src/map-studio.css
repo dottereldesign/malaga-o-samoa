@@ -1,10 +1,43 @@
+/* The normal terrain image and the cached canvas used for Saved zooms. */
+#map .leaflet-image-layer, #map .land-texture { filter: var(--land-filter, none); }
+#atlas .land-open { bottom: 132px; }
+@container (max-height: 530px) {
+  #atlas .land-open { bottom: 122px; }
+}
+@container (max-height: 460px) {
+  #explore[data-card-open] #atlas .land-open {
+    bottom: 96px; min-height: 42px; gap: 0; padding-block: 1px;
+  }
+}
+.land-looks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 8px 0 3px;
+}
+.land-looks :is(select,button) {
+  border: 1px solid #b8cfc4;
+  border-radius: 12px;
+  background: #f1f6f1;
+  color: #153e38;
+  padding: 0 9px;
+  min-height: 40px;
+  min-width: 0;
+  font: 600 13px var(--sans);
+}
+.land-looks button:disabled { opacity: .55; }
+/* Lift the map above the controls without changing Leaflet's zoom or centre. */
+@container (height > 365px) {
+  #explore[data-tuning="land"]:not([data-card-open]) #map { top: max(-132px, -27cqh); }
+  #explore #land-editor { inset: auto 0 0; border-radius: 21px 21px 0 0; }
+}
 .land-texture {
   position: absolute;
   inset: 0 auto auto 0;
   transform-origin: 0 0;
   pointer-events: none;
 }
-#atlas[data-preview] :is(.wave-open,.weather-open) { visibility: hidden; }
+#atlas[data-preview] :is(.wave-open,.weather-open,.land-open) { visibility: hidden; }
 #app[data-map-style="studio"] .map-actions {
   right: 12px;
   bottom: 12px;
