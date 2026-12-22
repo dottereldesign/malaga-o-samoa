@@ -64,19 +64,31 @@ test("a drag tracks the finger, snaps back or completes with fixed navigation", 
   const preview = page.locator(".topic-preview");
   const tabs = page.locator(".guide-sections");
   const bar = await tabs.boundingBox();
+  const line = tabs.locator(".topic-underline");
+  const food = await tabs.locator("[data-section=Food]").boundingBox();
+  const language = await tabs.locator("[data-section=Language]").boundingBox();
+  async function checkLine(from, to, distance) {
+    const bounds = await line.boundingBox();
+    for (const key of ["x","width"]) {
+      expect(bounds[key]).toBeCloseTo(from[key] + (to[key] - from[key]) * distance / bar.width, 1);
+    }
+  }
   await book.evaluate(el => el.scrollTop = 500);
   const scroll = await book.evaluate(el => el.scrollTop);
   await page.mouse.move(290,350);
   await page.mouse.down();
   await page.mouse.move(150,350,{steps:5});
+  await checkLine(food, language, 140);
   expect((await list.boundingBox()).x).toBeCloseTo(-140);
   expect((await preview.boundingBox()).x).toBeCloseTo(250);
   expect((await preview.boundingBox()).y).toBeCloseTo((await book.boundingBox()).y);
   await expect(preview.locator('[data-topic="Language"]')).toBeVisible();
   expect(await tabs.boundingBox()).toEqual(bar);
   await page.mouse.move(270,350);
+  await checkLine(food, language, 20);
   await page.mouse.up();
   await expect(preview).toHaveCount(0);
+  await expect(line).toHaveCount(0);
   await expect(list).toHaveAttribute("data-topic","Food");
   await expect(list).not.toHaveAttribute("data-dish");
   expect(await book.evaluate(el => el.scrollTop)).toBe(scroll);
@@ -87,6 +99,7 @@ test("a drag tracks the finger, snaps back or completes with fixed navigation", 
   await expect(preview).toHaveCount(0);
   await page.mouse.down();
   await page.mouse.move(245,350,{steps:5});
+  await checkLine(language, food, 140);
   await expect(preview.locator(".food-list")).toBeVisible();
   await page.mouse.up();
   await expect(list).toHaveAttribute("data-topic","Food");

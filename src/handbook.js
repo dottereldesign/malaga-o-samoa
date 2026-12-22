@@ -201,7 +201,7 @@ function stories(panel) {
 // Use the same navigation path as a topic tap, including scroll and focus reset.
 export function enableTopicSwipes(page, renderTopic) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let start, suppressClick, pendingTap, preview, dispose, settling;
+  let start, suppressClick, pendingTap, preview, dispose, settling, underline;
   function reset() {
     settling?.cancel();
     settling = start = pendingTap = null;
@@ -209,6 +209,13 @@ export function enableTopicSwipes(page, renderTopic) {
     dispose = null;
     preview?.remove();
     preview = null;
+    underline?.remove();
+    underline = null;
+  }
+  // Interpolate the actual button bounds so longer labels widen the line as it moves.
+  function lineTransform(progress) {
+    const {distance, scale} = start;
+    return `translateX(${distance * progress}px) scaleX(${1 + (scale - 1) * progress})`;
   }
   function move(dx) {
     const {active, width, panels} = start;
@@ -220,6 +227,10 @@ export function enableTopicSwipes(page, renderTopic) {
       preview?.remove();
       preview = null;
       start.next = next;
+      const from = active.getBoundingClientRect();
+      const to = next?.getBoundingClientRect() ?? from;
+      start.distance = to.left - from.left;
+      start.scale = to.width / from.width;
       if (next) {
         preview = document.createElement("div");
         preview.className = "topic-preview";
@@ -230,15 +241,19 @@ export function enableTopicSwipes(page, renderTopic) {
       }
     }
     start.offset = -side * Math.min(width, Math.abs(dx)) * (next ? 1 : .16);
+    underline.style.transform = lineTransform(Math.abs(start.offset) / width);
     for (const panel of panels) panel.style.translate = start.offset + "px";
     if (preview) preview.style.translate = (start.offset + side * width) + "px";
   }
   function settle(commit) {
     const {panels, offset, width, next} = start;
-    start = null;
     const side = offset < 0 ? 1 : -1;
     const end = commit && next ? -side * width : 0;
     const timing = {duration:180 + 110 * Math.abs(end - offset) / width, easing:"cubic-bezier(.2,.7,.25,1)"};
+    const fromLine = underline.style.transform;
+    underline.style.transform = lineTransform(end ? 1 : 0);
+    underline.animate([{transform:fromLine}, {transform:underline.style.transform}], timing);
+    start = null;
     for (const panel of preview ? [...panels, preview] : panels) {
       const from = panel.style.translate;
       panel.style.translate = (end + (panel === preview ? side * width : 0)) + "px";
@@ -270,6 +285,10 @@ export function enableTopicSwipes(page, renderTopic) {
       if (Math.abs(dx) < Math.abs(dy) * 1.5) { start = null; suppressClick = true; return; }
       if (e.isTrusted) page.setPointerCapture(e.pointerId);
       start.active = page.querySelector('[data-section][aria-pressed="true"]');
+      underline = document.createElement("span");
+      underline.className = "topic-underline";
+      underline.setAttribute("aria-hidden", "true");
+      start.active.append(underline);
       start.width = page.clientWidth;
       start.panels = page.querySelectorAll(":scope > :not(.guide-sections)");
       suppressClick = true;
