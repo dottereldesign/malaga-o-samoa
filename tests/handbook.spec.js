@@ -16,23 +16,32 @@ async function openBook(page, language = "en") {
   await page.locator("#nav [data-tab=Handbook]").click();
 }
 
-async function swipe(element, dx, dy = 0) {
+async function swipe(element, dx, dy = 0, x = 180) {
   for (const [type, move] of [["pointerdown",0],["pointerup",1]]) {
     await element.dispatchEvent(type, {
-      pointerId:1, pointerType:"touch", isPrimary:true, clientX:180 + dx * move, clientY:300 + dy * move,
+      pointerId:1, pointerType:"touch", isPrimary:true, clientX:x + dx * move, clientY:300 + dy * move,
     });
   }
 }
 
-test("Customs advances on tap and keeps both arrow controls", async ({page}) => {
+test("Customs turns left or right by tap position and keeps both arrows", async ({page}) => {
   await openBook(page);
   await page.emulateMedia({reducedMotion:"no-preference"});
   await topic(page,"Customs");
   const chapter = page.locator(".chapter");
   const slide = chapter.locator("article");
-  await chapter.locator("h2").click();
+  const tap = x => chapter.click({position:{x,y:100}});
+  await tap(300);
   await expect(slide).toHaveAttribute("data-art","mat");
   await expect(page.locator(".chapter-away")).toHaveCount(0);
+  await tap(300);
+  await expect(slide).toHaveAttribute("data-art","village");
+  await tap(80);
+  await expect(slide).toHaveAttribute("data-art","mat");
+  await tap(80);
+  await expect(slide).toHaveAttribute("data-art","evening");
+  await page.locator('[data-turn="1"]').click();
+  await expect(slide).toHaveAttribute("data-art","mat");
   await expect(chapter.locator("details")).toHaveCount(0);
   await expect(chapter.locator("p")).toBeVisible();
   await page.locator('[data-turn="-1"]').click();
@@ -40,8 +49,10 @@ test("Customs advances on tap and keeps both arrow controls", async ({page}) => 
   await expect(page.locator(".chapter-away")).toHaveCount(0);
   await swipe(chapter, -18);
   await expect(slide).toHaveAttribute("data-art","evening");
-  await swipe(chapter, 0);
+  await swipe(chapter, 0, 0, 300);
   await expect(slide).toHaveAttribute("data-art","mat");
+  await swipe(chapter, 0, 0, 80);
+  await expect(slide).toHaveAttribute("data-art","evening");
 });
 
 test("a drag tracks the finger, snaps back or completes with fixed navigation", async ({page}) => {
@@ -126,20 +137,20 @@ test("illustrated chapters, ingredient labels and practice cards work offline", 
   await checkArt("evening");
   await swipe(chapter, -55, 110);
   await checkArt("evening");
-  await chapter.locator("h2").click();
+  await chapter.click({position:{x:300,y:100}});
   await checkArt("mat");
   await expect(chapter.locator("p")).toContainText("UNESCO");
   await page.getByRole("button",{name:"Next page"}).click();
   await checkArt("village");
-  await chapter.locator("h2").click();
+  await chapter.click({position:{x:300,y:100}});
   await checkArt("coast");
   for (const [name,tip] of [["sunday","church"],["photos","portrait"],["beach","swimwear"],["tipping","tālā"]]) {
-    await chapter.locator("h2").click();
+    await chapter.click({position:{x:300,y:100}});
     await expect(chapter.locator("article")).toHaveAttribute("data-art", name);
     await checkArt(name);
     await expect(chapter.locator("p")).toContainText(tip);
   }
-  await chapter.locator("h2").click();
+  await chapter.click({position:{x:300,y:100}});
   await checkArt("evening");
   for (const name of ["tipping","beach","photos","sunday","coast"]) {
     await page.locator('[data-turn="-1"]').click();

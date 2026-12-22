@@ -179,7 +179,9 @@ function stories(panel) {
   draw();
   book.onclick = e => {
     if (e.target.closest("a")) return;
-    const step = Number(e.target.closest("[data-turn]")?.dataset.turn || 1);
+    const arrow = e.target.closest("[data-turn]");
+    const {left, width} = book.getBoundingClientRect();
+    const step = arrow ? Number(arrow.dataset.turn) : (e.clientX < left + width / 2 ? -1 : 1);
     const old = chapter.firstElementChild;
     index = (index + step + customs.length) % customs.length;
     draw();
@@ -300,7 +302,10 @@ export function enableTopicSwipes(page, renderTopic) {
       requestAnimationFrame(() => {
         if (pendingTap !== e || !tap.isConnected || tap.closest("[inert]")) return;
         suppressClick = true;
-        tap.click();
+        // Preserve the tap position for the two halves of a Customs story.
+        if (tap.matches(".chapter-book")) {
+          tap.dispatchEvent(new MouseEvent("click", {bubbles:true, clientX:e.clientX}));
+        } else tap.click();
       });
     }
   });
