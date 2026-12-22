@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="guide-release" content="57f47c18e6fb4b09f7ac6e9ce39da3df1157891e" />
-<meta name="guide-build" content="c417cb9845921637" data-dirty="false" />
+<meta name="guide-release" content="0ac5d40ad75400884171c183970bafac222dbbb2" />
+<meta name="guide-build" content="a1109d1b10ffd1c4" data-dirty="false" />
 <meta charset="utf-8" />
 <script>
       if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
@@ -35,7 +35,7 @@
         window.__guideBootTimeout = setTimeout(() => {
           try {
             if (localStorage.getItem("malaga-local-diagnostics") === "off" || !window.__guideFaults.length) return;
-            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"57f47c18e6fb4b09f7ac6e9ce39da3df1157891e",
+            const event = {id:crypto.randomUUID(),session:crypto.randomUUID(),at:Date.now(),release:"0ac5d40ad75400884171c183970bafac222dbbb2",
               screen:"boot",action:"boot",result:"failed",...window.__guideFaults[0]};
             const meta = document.querySelector('meta[name="guide-build"]');
             if (/^[a-f0-9]{16}$/.test(meta.content)) Object.assign(event,{build:meta.content,dirty:meta.dataset.dirty==="true"});
@@ -57,7 +57,7 @@
     />
 <title>Malaga o Samoa · Journey of Samoa</title>
 <link rel="icon" href="./compass.svg" />
-<script type="module" crossorigin src="/malaga-o-samoa/assets/index-D2WsGdlF.js"></script>
+<script type="module" crossorigin src="/malaga-o-samoa/assets/index-mw0f7OVV.js"></script>
 <link rel="stylesheet" crossorigin href="/malaga-o-samoa/assets/index-D0OJPVGy.css">
 </head>
 <body>
